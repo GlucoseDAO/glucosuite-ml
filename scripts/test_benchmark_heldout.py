@@ -60,6 +60,31 @@ class OriginsTest(unittest.TestCase):
         self.assertEqual(found.tolist(), [7, 11, 15, 19, 27, 31])
 
 
+class StreamTest(unittest.TestCase):
+    def test_every_step_up_to_an_origin_is_read_once_and_padding_is_marked(self):
+        from benchmark_heldout import Stream
+
+        class Session:
+            def __init__(self, log):
+                self.log = log
+
+            def run(self, names, feed):
+                if "history" in feed:
+                    self.log.append(feed["history"][0, feed["valid"][0], 0].tolist())
+                    return [feed[n.removesuffix("_next")] + feed["valid"].sum() for n in names]
+                return [np.full((1, 3), feed["m"][0, 0] * 1000 + np.nan_to_num(feed["glucose_tail"][0, -1]))]
+
+        stream, read = Stream.__new__(Stream), []
+        stream.history, stream.decode = Session(read), Session(read)
+        stream.chunk, stream.tail, stream.horizon = 4, 2, 3
+        stream.memory, stream.outputs = {"m": (1,)}, ["m_next"]
+        prepared, start = masked_history(record([float(v) for v in range(1, 15)]), bridge=288, carry=24)
+        out = stream.run(prepared, start, np.array([5, 9]))
+        self.assertEqual(read, [[1, 2, 3, 4], [5, 6], [7, 8, 9, 10]])
+        self.assertEqual(out[5][0], 6 * 1000 + 6)
+        self.assertEqual(out[9][0], 10 * 1000 + 10)
+
+
 class ScoreTest(unittest.TestCase):
     def test_error_is_taken_at_the_horizon_step_and_skips_missing_truth(self):
         truth = np.full(200, 100.0)

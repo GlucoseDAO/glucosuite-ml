@@ -97,19 +97,25 @@ class Stream:
         self.outputs = [name + "_next" for name in self.memory]
 
     def run(self, prepared: np.ndarray, start_of: np.ndarray, wanted: np.ndarray) -> dict[int, np.ndarray]:
-        result, wanted_set = {}, set(wanted.tolist())
+        """One pass over each stretch. The memory has read every step up to an origin when it is
+        decoded; a chunk that ends at an origin is padded with steps marked not valid, as on the phone."""
+        result = {}
         future = np.full((1, self.horizon, 4), np.nan, dtype=np.float32)
-        valid = np.ones((1, self.chunk), dtype=bool)
         for start in np.unique(start_of[wanted]) if len(wanted) else []:
-            end = int(wanted[start_of[wanted] == start].max())
             memory = {name: np.zeros((1, *shape), dtype=np.float32) for name, shape in self.memory.items()}
-            for at in range(int(start), end + 1, self.chunk):
-                feed = {"history": prepared[None, at:at + self.chunk], "valid": valid, **memory}
-                memory = dict(zip(self.memory, self.history.run(self.outputs, feed)))
-                origin = at + self.chunk - 1
-                if origin in wanted_set:
-                    tail = prepared[None, origin - self.tail + 1:origin + 1, 0]
-                    result[origin] = self.decode.run(None, {"glucose_tail": tail, "future": future, **memory})[0][0]
+            at = int(start)
+            for origin in np.sort(wanted[start_of[wanted] == start]).tolist():
+                while at <= origin:
+                    count = min(self.chunk, origin - at + 1)
+                    history = np.full((1, self.chunk, 4), np.nan, dtype=np.float32)
+                    history[0, :count] = prepared[at:at + count]
+                    valid = np.arange(self.chunk)[None] < count
+                    memory = dict(zip(self.memory, self.history.run(self.outputs, {"history": history, "valid": valid, **memory})))
+                    at += count
+                tail = np.full((1, self.tail), np.nan, dtype=np.float32)
+                seen = prepared[max(int(start), origin - self.tail + 1):origin + 1, 0]
+                tail[0, self.tail - len(seen):] = seen
+                result[origin] = self.decode.run(None, {"glucose_tail": tail, "future": future, **memory})[0][0]
         return result
 
 
@@ -171,8 +177,23 @@ def start_worker(bundles, threads, stride, warm):
                  stride=stride, warm=warm)
 
 
+def given_origins(person: pl.DataFrame, targets: pl.DataFrame, prepared: np.ndarray, start_of: np.ndarray):
+    """Origins and answers from a targets table (`time`, `target_30` ...): the truth array holds only
+    those answers, so nothing hidden in the table is read."""
+    first = int(person["time"].dt.epoch("s")[0]) // 60
+    slot = np.rint((targets["time"].dt.epoch("s").to_numpy() // 60 - first) / STEP_MINUTES).astype(np.int64)
+    longest = max(HORIZONS) // STEP_MINUTES
+    truth = np.full(len(prepared) + longest + 1, np.nan, dtype=np.float32)
+    usable = (slot >= 0) & (slot < len(prepared))
+    usable[usable] &= (start_of[slot[usable]] >= 0) & np.isfinite(prepared[slot[usable], 0])
+    for name in targets.columns:
+        if name.startswith("target_"):
+            truth[slot[usable] + int(name.removeprefix("target_")) // STEP_MINUTES] = targets[name].to_numpy()[usable]
+    return slot[usable], truth, int((~usable).sum())
+
+
 def run_person(item) -> list[dict]:
-    subject, cohort, person = item
+    subject, cohort, person, targets = item
     raw = grid(person)
     models = STATE["models"]
     rule = next((m.meta for _, m in models), {})
@@ -181,17 +202,20 @@ def run_person(item) -> list[dict]:
     prepared, start_of = masked_history(raw, bridge, carry)
     chunk = next((m.chunk for _, m in models if isinstance(m, Stream)), 12)
     longest = max(HORIZONS) // STEP_MINUTES
-    wanted = origins(prepared, start_of, chunk, STATE["stride"], STATE["warm"], longest)
-    truth = prepared[:, 0]
+    if targets is None:
+        wanted, truth, dropped = origins(prepared, start_of, chunk, STATE["stride"], STATE["warm"], longest), prepared[:, 0], 0
+    else:
+        wanted, truth, dropped = given_origins(person, targets, prepared, start_of)
     rows = []
     began = time.time()
     for name, model in models:
         for row in score(truth, model.run(prepared, start_of, wanted), model.horizon):
             rows.append(dict(subject_id=subject, cohort=cohort, model=name, **row))
-    last = {int(o): np.full(longest, truth[o]) for o in wanted}
+    last = {int(o): np.full(longest, prepared[o, 0]) for o in wanted}
     for row in score(truth, last, longest):
         rows.append(dict(subject_id=subject, cohort=cohort, model=BASELINE, **row))
-    print(f"{cohort} person done: {len(wanted)} origins, {len(raw)} steps, {time.time() - began:.0f} s", flush=True)
+    print(f"{cohort} person done: {len(wanted)} origins, {dropped} given origins unusable, {len(raw)} steps, "
+          f"{time.time() - began:.0f} s", flush=True)
     return rows
 
 
@@ -208,7 +232,10 @@ def summarise(rows: pl.DataFrame) -> pl.DataFrame:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--set", type=Path, required=True, help="One role's Parquet file of a benchmark set")
+    parser.add_argument("--set", type=Path, required=True, help="One role's Parquet file of a benchmark set, "
+                        "or with --targets a table in the MetaboNet layout")
+    parser.add_argument("--targets", type=Path, help="Origins and answers (id, source_file, date, target_30 ...): "
+                        "score these instead of origins cut from the set")
     parser.add_argument("--bundle", type=Path, action="append", required=True, help="A downloaded bundle folder")
     parser.add_argument("--out", type=Path, required=True, help="Private results folder")
     parser.add_argument("--stride-steps", type=int, default=72, help="Steps between origins in a stretch (72 = 6 h)")
@@ -218,8 +245,20 @@ def main():
     parser.add_argument("--threads", type=int, default=1, help="ONNX Runtime threads per worker")
     args = parser.parse_args()
 
-    frame = pl.read_parquet(args.set)
-    people = [(key[0], group["cohort"][0], group) for key, group in frame.group_by("subject_id", maintain_order=True)]
+    answers = {}
+    if args.targets:
+        from build_benchmark_set import COLUMNS
+        subject = pl.col("source_file") + pl.lit(":") + pl.col("id").cast(pl.Utf8)
+        frame = (pl.scan_parquet(args.set)
+                 .select(subject.alias("subject_id"), pl.col("source_file").alias("cohort"), pl.col("date").alias("time"),
+                         *(expr.cast(pl.Float32).alias(name) for name, expr in COLUMNS.items()))
+                 .sort("subject_id", "time").collect())
+        targets = pl.read_parquet(args.targets).with_columns(subject.alias("subject_id"), pl.col("date").alias("time"))
+        answers = {key[0]: group for key, group in targets.group_by("subject_id")}
+    else:
+        frame = pl.read_parquet(args.set)
+    people = [(key[0], group["cohort"][0], group, answers.get(key[0]))
+              for key, group in frame.group_by("subject_id", maintain_order=True) if not args.targets or key[0] in answers]
     people = people[:args.people] if args.people else people
     began = time.time()
     with Pool(args.workers, start_worker, (args.bundle, args.threads, args.stride_steps, args.warm_steps)) as pool:
@@ -230,7 +269,7 @@ def main():
     summary = summarise(table)
     summary.write_csv(args.out / "summary.csv")
     (args.out / "run.json").write_text(json.dumps(dict(
-        set=args.set.name, people=len(people), bundles=[b.parent.name + "@" + b.name for b in args.bundle],
+        set=args.set.name, targets=args.targets.name if args.targets else None, people=len(people), bundles=[b.parent.name + "@" + b.name for b in args.bundle],
         stride_steps=args.stride_steps, warm_steps=args.warm_steps, future="withheld",
         onnxruntime=ort.__version__, seconds=round(time.time() - began)), indent=2) + "\n")
     with pl.Config(tbl_rows=100, tbl_cols=12, tbl_width_chars=200):
