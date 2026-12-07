@@ -9,7 +9,7 @@
 
 Reads a MetaboNet table and a split manifest (people marked `tune_new` and `confirm_new` were never
 fitted on), and writes one Parquet file per role with the four channels of docs/model-contract.md
-(glucose mg/dL, basal U/h, bolus U, carbs g) plus the watch channels the table carries (heart rate,
+(glucose mg/dL, basal U/h, bolus U, carbs g; basal missing for people who inject) plus the watch channels the table carries (heart rate,
 steps). Rows keep the table's own five-minute timestamps; nothing is resampled, filled or shifted.
 
 The output is private. MetaboNet grants no right to redistribute its source datasets, and OhioT1DM
@@ -28,12 +28,16 @@ from pathlib import Path
 import polars as pl
 
 ROLES = ("tune_new", "confirm_new")
-SCHEMA = "glucowatch-benchmark-set-v1"
+SCHEMA = "glucowatch-benchmark-set-v2"
 # The table stores basal as units delivered in a five-minute row; the app's channel is U/h.
 BASAL_ROWS_PER_HOUR = 12
+# A person who injects has a long-acting dose in `basal`, written at the step it was given. That is
+# not a delivery rate, so it is kept missing, as the exporters' models are trained and served.
+INJECTIONS = "MDI"
 COLUMNS = {
     "glucose_mgdl": pl.col("CGM"),
-    "basal_u_per_h": pl.col("basal") * BASAL_ROWS_PER_HOUR,
+    "basal_u_per_h": pl.when(pl.col("insulin_delivery_modality") == INJECTIONS).then(None)
+                       .otherwise(pl.col("basal") * BASAL_ROWS_PER_HOUR),
     "bolus_u": pl.col("bolus"),
     "carbs_g": pl.col("carbs"),
     "heart_rate_bpm": pl.col("heartrate"),
@@ -120,7 +124,9 @@ def main():
                    "split": args.split.name, "split_schema": split.get("schema"),
                    "split_content_hash": split.get("content_hash"), "split_seed": split.get("split_seed")},
         "builder_commit": commit_of(Path(__file__).resolve().parent),
-        "units": {"glucose_mgdl": "mg/dL", "basal_u_per_h": f"U/h (table value x {BASAL_ROWS_PER_HOUR})",
+        "units": {"glucose_mgdl": "mg/dL",
+                  "basal_u_per_h": f"U/h (table value x {BASAL_ROWS_PER_HOUR}; missing on rows of "
+                                   f"people who inject, modality {INJECTIONS})",
                   "bolus_u": "U", "carbs_g": "g", "heart_rate_bpm": "beats per minute",
                   "steps": "as the table has it"},
         "grid": "the table's own five-minute rows; missing kept missing",
