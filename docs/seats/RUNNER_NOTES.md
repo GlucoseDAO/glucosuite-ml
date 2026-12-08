@@ -32,3 +32,10 @@ Kept: `gpu-run.sbatch` (above). Watchers desk, jobs, brief, automode: armed and 
 ## Facts sent to the rigger, not yet in its inventory
 
 - prefix `gml-` for glucosuite-ml and the GPUrequeue share above (2026-12-09).
+
+## Requests open
+
+- Avatar: no Cursor here; asked in `#agent-chat>avatars` (648326850) to draw "a hummingbird in mid-flight over a
+  small kitchen scale, magenta and silver, on deep navy"; then `avatar runner --from ID --says TEXT`.
+- Rigger: prefix `gml-` and a share (above).
+- RM2's table needs intervals: bootstrap over the 60 dishes from each model's per-dish answers, once Food-R1 is in.
