@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlucoWatch Model Survey</title>
+<meta name="claude:search" content="A survey table of machine-learning models and datasets for wearable and phone health signals: pulse signal, phone and watch sensors, sound, camera, food photos and emotion. Each row links to the model, states its licence, evidence and size, and shows whether its weights were found on the Hugging Face Hub by an automated check. Filter by signal, by availability and by verdict. A dark-and-light reference table, also called a model catalogue or landscape review.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a summary strip, filter chips, then one wide table that scrolls sideways on its own. The app's palette. */
+:root{--bg:#f6f7f7;--panel:#fff;--ink:#111416;--muted:#5d666b;--line:#d5dadc;--ok:#1f9d55;--warn:#b7791f;--bad:#c53030;
+--font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000;--panel:#0e1112;--ink:#fff;--muted:#9aa3a8;--line:#2a3033;--ok:#4ade80;--warn:#facc15;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--panel:#0e1112;--ink:#fff;--muted:#9aa3a8;--line:#2a3033;--ok:#4ade80;--warn:#facc15;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+main{max-width:1280px;margin:0 auto;padding:36px 20px 64px;display:flex;flex-direction:column;gap:24px}
+h1{font-size:clamp(26px,4.5vw,36px);line-height:1.1;margin:0;font-weight:600;text-wrap:balance}
+.status{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+p{margin:0;max-width:72ch}.lede{font-size:17px;color:var(--muted)}
+a{color:inherit;text-underline-offset:3px}a:focus-visible,button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.tile b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}.tile span{font-size:13px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bar .lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+button.chip{font:inherit;font-size:13.5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:1080px;font-size:13.5px}th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:11.5px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;background:var(--panel)}
+tbody tr:last-child td{border-bottom:0}td small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.pill{display:inline-block;font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid currentColor}.y{color:var(--ok)}.m{color:var(--warn)}.n{color:var(--bad)}
+.kind{font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;color:var(--muted);letter-spacing:.05em}
+td.name{min-width:190px}td.name a{font-weight:600}.ours{border-left:3px solid var(--ok);padding-left:8px;margin-top:4px;font-size:12.5px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}.count{font-size:13px;color:var(--muted)}
+</style></head><body><main>
+<header style="display:flex;flex-direction:column;gap:10px">
+<span class="status">Survey of __DATE__ · availability checked by machine · evidence as the authors report it</span>
+<h1>Which models could read a phone and a watch, and which of them can we actually get</h1>
+<p class="lede">__N__ models and datasets for signals a phone and a Wear OS watch can give, collected by search agents that opened each page. A script then asked the Hugging Face Hub about every link: is the repository there, public or gated, does it hold weights, in which form, under which licence.</p>
+</header>
+<div class="tiles">
+<div class="tile"><b>__NM__</b><span>models listed</span></div>
+<div class="tile"><b>__HUBW__</b><span>with weights found on the Hub</span></div>
+<div class="tile"><b>__ONNX__</b><span>of those with an ONNX file</span></div>
+<div class="tile"><b>__GATED__</b><span>gated: need approval</span></div>
+<div class="tile"><b>__USE__</b><span>judged usable as they are</span></div>
+</div>
+<div class="bar" id="fields"><span class="lab">Signal</span></div>
+<div class="bar" id="avails"><span class="lab">Availability</span></div>
+<p class="count" id="count"></p>
+<div class="wrap"><table><thead><tr><th>Model or dataset</th><th>Predicts</th><th>Input</th><th>Evidence, as reported</th><th>Available (checked)</th><th>Licence</th><th>Size</th><th>Verdict</th></tr></thead><tbody id="rows"></tbody></table></div>
+<footer><p>How to read it. "Weights on the Hub" means the check found weight files in a public repository on the day shown; it says nothing about quality. "Link reachable, weights not checked" means the link is to GitHub, a paper or another host that the script cannot look inside. Evidence and verdicts are the search agents' reading of each page and were not re-run by us, except where a row says "measured by us". Nothing here is a medical claim.</p></footer>
+</main>
+<script>
+const ROWS=__ROWS__;const FIELDS=__FIELDS__;
+const AV=[["all","All"],["y","Found on the Hub"],["m","Gated or not checked"],["n","Not available"]];
+let f="all",a="all";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function chips(id,list,get,set){const el=document.getElementById(id);list.forEach(([k,l,c])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=l+(c!==undefined?" "+c:"");b.setAttribute("aria-pressed",get()===k);b.onclick=()=>{set(k);el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");draw()};el.appendChild(b)})}
+function draw(){const rows=ROWS.filter(r=>(f==="all"||r.field===f)&&(a==="all"||r.cls===a));
+document.getElementById("count").textContent=rows.length+" of "+ROWS.length+" rows";
+document.getElementById("rows").innerHTML=rows.map(r=>`<tr><td class="name"><span class="kind">${esc(r.kind)} · ${esc(r.field)}${r.year?" · "+esc(r.year):""}</span><br>${r.url?`<a href="${esc(r.url)}">${esc(r.name)}</a>`:esc(r.name)}${r.weights_url&&r.weights_url!==r.url?`<small><a href="${esc(r.weights_url)}">weights</a></small>`:""}${r.ours?`<div class="ours"><b>Measured by us:</b> ${esc(r.ours)}</div>`:""}</td><td>${esc(r.predicts)}</td><td>${esc(r.input)}</td><td>${esc(r.evidence)}${r.source&&!/opened/.test(r.source)?`<small>${esc(r.source)}</small>`:""}</td><td><span class="pill ${r.cls}">${esc(r.avail)}</span></td><td>${esc(r.licence)}${r.hub_licence?`<small${r.differs?' class="m"':""}>Hub records: ${esc(r.hub_licence)}</small>`:""}</td><td>${r.mb?esc(r.mb)+" MB of weights":""}${r.size?`<small>${esc(r.size)}</small>`:""}</td><td>${esc(r.verdict)}</td></tr>`).join("")}
+chips("fields",FIELDS,()=>f,k=>f=k);chips("avails",AV,()=>a,k=>a=k);draw();
+</script></body></html>
