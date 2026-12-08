@@ -27,3 +27,13 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Avatar, watchers check, hello to the secretary, the message to the kit's builder: not done, the weekly window
   at 100 % on 2026-12-09 00:27 CET.
 - Tell glucowatch's lead that RM14, RM15, the benchmark and the survey are listed here (RM2-RM7), so it drops them.
+
+## Research handoff (session 65bb21b0, the owner's request of 2026-12-09)
+
+- Done: `#glucowatch > ML and data` and `#agent-chat > glucowatch models` read whole; 18 survey rows added and
+  checked (`a7fc075`); RM8-RM11 opened; the runner told RM8 first (`#glucosuite-ml > research`).
+- Next, mine, `unattended`: RM8's cases. BIG IDEAs at `kron-fm/data/input/ppg/big_ideas/big-ideas-glycemic-wearable-1.1.3/`
+  (per person: ACC, BVP, Dexcom, EDA, Food_Log, HR, IBI, TEMP csv); forecast origins on the Dexcom 5-min grid with
+  wrist features per window, written to a new versioned path under the data folder with a manifest.
+- Open for the catalogue: kron-ppg-age's licence, AGPL-3.0 on the Hub against CC BY 4.0 in the trainer's word.
+- Waiting: glucowatch's lead's answer on any other ML or data item it still holds.
