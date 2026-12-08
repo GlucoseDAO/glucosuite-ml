@@ -75,6 +75,38 @@ class Rows(unittest.TestCase):
         self.assertEqual(survey.check_url("https://example.org/paper", get=get)["state"], "reachable")
         self.assertEqual(calls, ["HEAD", "GET"])
 
+    def test_github_repository_is_searched_for_weights(self):
+        def get(url, method="GET", timeout=40):
+            if "git/trees/HEAD" in url:
+                return 200, json.dumps({"tree": [{"path": "README.md", "type": "blob", "size": 900},
+                                                 {"path": "weights/lfs.pth", "type": "blob", "size": 134}]}).encode()
+            if "/releases" in url:
+                return 200, json.dumps([{"assets": [{"name": "model.onnx", "size": 3_000_000}]}]).encode()
+            return 200, b""
+
+        result = survey.check_url("https://github.com/a/b", get=get)
+        self.assertEqual((result["state"], result["github"], result["weights"], result["onnx"]), ("reachable", "a/b", "yes", True))
+        self.assertEqual((result["weights_in"], result["weight_files"], result["weights_bytes"]), (["release", "tree"], [".onnx", ".pth"], 3_000_000))
+
+    def test_github_folder_link_asks_for_that_folder(self):
+        asked = []
+
+        def get(url, method="GET", timeout=40):
+            asked.append(url)
+            return 200, (b'{"tree": []}' if "git/trees" in url else b"[]")
+
+        result = survey.check_url("https://github.com/onnx/models/tree/main/validated/emotion_ferplus", get=get)
+        self.assertIn("https://api.github.com/repos/onnx/models/git/trees/main%3Avalidated%2Femotion_ferplus?recursive=1", asked)
+        self.assertEqual(result["weights"], "none found")
+
+    def test_github_half_an_answer_claims_nothing(self):
+        def get(url, method="GET", timeout=40):
+            return (403, b"") if "/releases" in url else (200, b'{"tree": []}')
+
+        result = survey.check_url("https://github.com/a/b", get=get)
+        self.assertEqual(result["state"], "reachable")
+        self.assertNotIn("weights", result)
+
     def test_licence_difference_is_flagged(self):
         row = {"url": "https://huggingface.co/a/b", "licence_reported": "CC BY 4.0"}
         checked = survey.check_row(row, get=hub({"cardData": {"license": "agpl-3.0"}, "siblings": []}))

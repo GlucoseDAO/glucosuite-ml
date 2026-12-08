@@ -37,10 +37,14 @@ def availability(row: dict) -> tuple[str, str, dict]:
                 return "y", "weights on the Hub" + (", ONNX" if hub.get("onnx") else ""), hub
             return "n", "Hub page, no weight files", hub
         return ("m", "gated: needs approval", hub) if state == "gated" else ("n", state, hub)
-    other = weights or url
+    other = next((c for c in (weights, url) if c and c.get("weights") == "yes"), None) or weights or url
     if not other:
         return "n", "no link", {}
     if other.get("state") == "reachable":
+        if row["kind"] == "model" and other.get("weights") == "yes":
+            return "y", "weights on GitHub" + (", ONNX" if other.get("onnx") else ""), other
+        if row["kind"] == "model" and other.get("weights") == "none found":
+            return "m", "GitHub repository, no weight files in it", other
         return "m", "link reachable, weights not checked", other
     return "n", f"link broken (HTTP {other.get('http')})", other
 

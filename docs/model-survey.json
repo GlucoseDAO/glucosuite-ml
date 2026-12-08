@@ -103,7 +103,13 @@
         "url": {
           "url": "https://github.com/Nokia-Bell-Labs/papagei-foundation-model",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "Nokia-Bell-Labs/papagei-foundation-model",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         },
         "weights_url": {
           "url": "https://zenodo.org/records/13983110",
@@ -213,7 +219,13 @@
         "url": {
           "url": "https://github.com/njacobsonlab/Pretrained-Actigraphy-Transformer",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "njacobsonlab/Pretrained-Actigraphy-Transformer",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "fine: show the licence and author (licence file still to read)"
@@ -362,7 +374,13 @@
         "weights_url": {
           "url": "https://github.com/miajov/IR-Prediction",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "miajov/IR-Prediction",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "a recipe, not a model: fine to rebuild and cite"
@@ -439,7 +457,13 @@
         "url": {
           "url": "https://github.com/felizzi/nhanes-accel-cardiometabolic-benchmark",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "felizzi/nhanes-accel-cardiometabolic-benchmark",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "no model to download: cite only"
@@ -463,7 +487,13 @@
         "url": {
           "url": "https://github.com/OxWearables/ssl-wearables",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "OxWearables/ssl-wearables",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "non-commercial, say so"
@@ -591,7 +621,13 @@
         "url": {
           "url": "https://github.com/evelyn0414/OPERA",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "evelyn0414/OPERA",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "code only: the weights' licence still to read"
@@ -812,12 +848,32 @@
         "url": {
           "url": "https://github.com/KegangWangCCNU/ME-rPPG",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "KegangWangCCNU/ME-rPPG",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 2487146
         },
         "weights_url": {
           "url": "https://github.com/KegangWangCCNU/ME-rPPG",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "KegangWangCCNU/ME-rPPG",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 2487146
         }
       },
       "may_suggest": "fine: show the licence and author"
@@ -865,7 +921,17 @@
         "url": {
           "url": "https://github.com/ubicomplab/rPPG-Toolbox",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "ubicomplab/rPPG-Toolbox",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pth"
+          ],
+          "onnx": false,
+          "weights_bytes": 339895105
         }
       },
       "may_suggest": "do not list: its terms restrict the use"
@@ -937,7 +1003,13 @@
         "url": {
           "url": "https://github.com/Health-HCI-Group/F3Mamba",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "Health-HCI-Group/F3Mamba",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "no weights released: cite only"
@@ -1289,7 +1361,13 @@
         "url": {
           "url": "https://github.com/google-research-datasets/Nutrition5k",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "google-research-datasets/Nutrition5k",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": null
@@ -1312,12 +1390,32 @@
         "url": {
           "url": "https://github.com/sb-ai-lab/EmotiEffLib",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "sb-ai-lab/EmotiEffLib",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".h5",
+            ".onnx",
+            ".pb",
+            ".pt",
+            ".tflite"
+          ],
+          "onnx": true,
+          "weights_bytes": 452759278
         },
         "weights_url": {
           "url": "https://github.com/av-savchenko/hsemotion-onnx",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "av-savchenko/hsemotion-onnx",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       },
       "may_suggest": "fine for the code; the weights' licence still to read"
@@ -1528,7 +1626,17 @@
         "url": {
           "url": "https://github.com/onnx/models/tree/main/validated/vision/body_analysis/emotion_ferplus",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "onnx/models",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": null
         }
       },
       "may_suggest": "fine: show the licence and author"
@@ -1786,7 +1894,17 @@
         "url": {
           "url": "https://github.com/ihp-lab/LibreFace",
           "state": "reachable",
-          "http": 200
+          "http": 200,
+          "github": "ihp-lab/LibreFace",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 253241774
         }
       },
       "may_suggest": "non-commercial, say so"

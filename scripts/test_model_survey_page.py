@@ -33,6 +33,13 @@ class Availability(unittest.TestCase):
         self.assertEqual(page.availability(row(url={"url": "https://example.org", "state": "error", "http": 404}))[:2], ("n", "link broken (HTTP 404)"))
         self.assertEqual(page.availability(row())[:2], ("n", "no link"))
 
+    def test_github_weights(self):
+        link = {"url": "https://github.com/a/b", "state": "reachable", "http": 200, "github": "a/b", "weights": "yes", "onnx": True}
+        self.assertEqual(page.availability(row(url=link))[:2], ("y", "weights on GitHub, ONNX"))
+        self.assertEqual(page.availability(row(url={**link, "weights": "none found"}))[:2], ("m", "GitHub repository, no weight files in it"))
+        self.assertEqual(page.availability(row(weights_url={**link, "weights": "none found"}, url=link))[0], "y")
+        self.assertEqual(page.availability(row("dataset", url=link))[:2], ("m", "link reachable, weights not checked"))
+
     def test_weights_link_is_read_before_the_paper_link(self):
         paper = {"url": "https://example.org", "state": "reachable", "http": 200}
         hub = {"hub": "models/a/b", "state": "public", "weights": "yes", "onnx": False, "weights_bytes": 24_400_000}

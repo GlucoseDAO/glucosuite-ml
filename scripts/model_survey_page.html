@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GlucoWatch Model Survey</title>
-<meta name="claude:search" content="A survey table of machine-learning models and datasets for wearable and phone health signals: pulse signal, phone and watch sensors, sound, camera, food photos and emotion. Each row links to the model, states its licence, evidence and size, and shows whether its weights were found on the Hugging Face Hub by an automated check. Filter by signal, by availability and by verdict. A dark-and-light reference table, also called a model catalogue or landscape review.">
+<meta name="claude:search" content="A survey table of machine-learning models and datasets for wearable and phone health signals: pulse signal, phone and watch sensors, sound, camera, food photos and emotion. Each row links to the model, states its licence, evidence and size, and shows whether its weights were found on the Hugging Face Hub or GitHub by an automated check. Filter by signal, by availability and by verdict. A dark-and-light reference table, also called a model catalogue or landscape review.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout: a summary strip, filter chips, then one wide table that scrolls sideways on its own. The app's palette. */
@@ -36,7 +36,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 </header>
 <div class="tiles">
 <div class="tile"><b>__NM__</b><span>models listed</span></div>
-<div class="tile"><b>__HUBW__</b><span>with weights found on the Hub</span></div>
+<div class="tile"><b>__HUBW__</b><span>with weights found, on the Hub or GitHub</span></div>
 <div class="tile"><b>__ONNX__</b><span>of those with an ONNX file</span></div>
 <div class="tile"><b>__GATED__</b><span>gated: need approval</span></div>
 <div class="tile"><b>__USE__</b><span>judged usable as they are</span></div>
@@ -49,7 +49,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 </main>
 <script>
 const ROWS=__ROWS__;const FIELDS=__FIELDS__;
-const AV=[["all","All"],["y","Found on the Hub"],["m","Gated or not checked"],["n","Not available"]];
+const AV=[["all","All"],["y","Found"],["m","Gated or not checked"],["n","Not available"]];
 let f="all",a="all";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function chips(id,list,get,set){const el=document.getElementById(id);list.forEach(([k,l,c])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=l+(c!==undefined?" "+c:"");b.setAttribute("aria-pressed",get()===k);b.onclick=()=>{set(k);el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");draw()};el.appendChild(b)})}

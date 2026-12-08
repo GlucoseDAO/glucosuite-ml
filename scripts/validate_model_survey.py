@@ -9,7 +9,8 @@
 
 For each row it looks at `url` and `weights_url`. A Hugging Face repository is asked through the Hub's public
 API: does it exist, is it private or gated, which licence does the Hub record, which weight files it holds
-(ONNX apart from the rest) and their size. Any other link gets one request and its HTTP status. The answer is
+(ONNX apart from the rest) and their size. A GitHub repository is asked through GitHub's public API for weight
+files in its tree and in its last releases. Any other link gets one request and its HTTP status. The answer is
 written back into the row under `checked`, with the date, so a reader can tell what was verified by a machine
 from what an agent read in a paper. Nothing is downloaded but metadata; no token is sent, so a gated or private
 repository reads as such. Uses the proxy from the environment (https_proxy).
@@ -21,12 +22,14 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
 
 WEIGHTS = (".onnx", ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".tflite", ".gguf", ".h5", ".pb", ".mlmodel")
 HUB = re.compile(r"https?://huggingface\.co/(datasets/|spaces/)?([\w.\-]+/[\w.\-]+)")
+GITHUB = re.compile(r"https?://github\.com/([\w.\-]+/[\w.\-]+?)(?:\.git)?(?:/tree/([^/]+)/(.+?))?/?$")
 
 
 def fetch(url: str, method: str = "GET", timeout: int = 40) -> tuple[int, bytes]:
@@ -85,6 +88,40 @@ def check_hub(kind: str, repo: str, get=fetch) -> dict:
     return result
 
 
+def check_github(url: str, get=fetch) -> dict:
+    """Weight files in a GitHub repository's tree (under the linked folder, if one) and in its last ten releases.
+
+    {} when GitHub did not answer both questions (its limit for callers without a token is 60 an hour), so a
+    repository is never reported as holding no weights on half an answer. A file kept in Git LFS reads as a
+    few hundred bytes in the tree, so sizes under 10 kB are not counted.
+    """
+    match = GITHUB.match(url or "")
+    if not match:
+        return {}
+    repo, branch, folder = match.groups()
+    tree_ish = urllib.parse.quote(f"{branch}:{folder}", safe="") if folder else "HEAD"
+    found = []  # (name, size, where)
+    for where, api in (("tree", f"git/trees/{tree_ish}?recursive=1"), ("release", "releases?per_page=10")):
+        status, body = get(f"https://api.github.com/repos/{repo}/{api}")
+        try:
+            answer = json.loads(body) if status == 200 else None
+        except ValueError:
+            answer = None
+        if answer is None:
+            return {}
+        if where == "tree":
+            if answer.get("truncated"):
+                return {}
+            found += [(e["path"], e.get("size"), where) for e in answer.get("tree", []) if e.get("type") == "blob"]
+        else:
+            found += [(a["name"], a.get("size"), where) for release in answer for a in release.get("assets", [])]
+    weights = [f for f in found if f[0].lower().endswith(WEIGHTS)]
+    sizes = [size for _, size, _ in weights if isinstance(size, int) and size > 10_000]
+    return {"github": repo, "weights": "yes" if weights else "none found", "weights_in": sorted({w for _, _, w in weights}),
+            "weight_files": sorted({Path(name).suffix.lower() for name, _, _ in weights}),
+            "onnx": any(name.lower().endswith(".onnx") for name, _, _ in weights), "weights_bytes": sum(sizes) if sizes else None}
+
+
 def check_url(url: str, get=fetch) -> dict:
     hub = hub_id(url)
     if hub:
@@ -92,7 +129,10 @@ def check_url(url: str, get=fetch) -> dict:
     status, _ = get(url, method="HEAD")
     if status in (0, 403, 405):  # some hosts refuse HEAD
         status, _ = get(url)
-    return {"url": url, "state": "reachable" if 200 <= status < 400 else ("unreachable" if status == 0 else "error"), "http": status}
+    result = {"url": url, "state": "reachable" if 200 <= status < 400 else ("unreachable" if status == 0 else "error"), "http": status}
+    if result["state"] == "reachable":
+        result.update(check_github(url, get=get))
+    return result
 
 
 def check_row(row: dict, get=fetch) -> dict:
