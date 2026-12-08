@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Score carbohydrate estimates from food photos against measured dishes (Nutrition5k).
 
-    python3 scripts/food_photo_eval.py --out DIR [--dishes 60] [--seed 7] [--estimators claude,codex]
+    python3 scripts/food_photo_eval.py --out DIR [--dishes 60] [--seed 7] [--estimators claude,codex] [--parallel 4]
+    python3 scripts/food_photo_eval.py --out DIR --keep-dishes --estimators claude-sonnet,claude-haiku
+
+--keep-dishes scores the dishes DIR's `estimates.csv` already names, photos and truth from DIR (a folder
+`food_nutritionverse_prep.py` laid out), instead of drawing from Nutrition5k. `claude` is Opus.
 
 Nutrition5k (Google, CC BY 4.0) weighed every ingredient of about 5,000 cafeteria dishes and photographed
 them from above. This takes a seeded sample of its test split that has an overhead photo, asks each
@@ -32,6 +36,9 @@ PROMPT = ("Look at the food photo{where}. Estimate the total carbohydrates in gr
 ESTIMATORS = {
     "claude": lambda image: ["claude", "-p", PROMPT.format(where=f" at {image}"), "--allowedTools", "Read",
                              "--add-dir", str(image.parent), "--model", "claude-opus-5-5", "--output-format", "text"],
+    **{f"claude-{size}": (lambda size: lambda image: [
+        "claude", "-p", PROMPT.format(where=f" at {image}"), "--allowedTools", "Read", "--add-dir", str(image.parent),
+        "--model", f"claude-{size}-5-5", "--output-format", "text"])(size) for size in ("sonnet", "haiku")},
     "codex": lambda image: ["codex", "exec", "--skip-git-repo-check", "-s", "read-only", "-m", "gpt-6.2-astra",
                             PROMPT.format(where=" attached"), "-i", str(image)],
 }
@@ -90,31 +97,43 @@ def main():
     parser.add_argument("--dishes", type=int, default=60)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--estimators", default="claude,codex")
+    parser.add_argument("--keep-dishes", action="store_true", help="score the dishes DIR/estimates.csv names")
+    parser.add_argument("--parallel", type=int, default=1, help="estimator calls at once")
     args = parser.parse_args()
     meta, images, answers = args.out / "meta", args.out / "img", args.out / "answers"
     for folder in (meta, images, answers):
         folder.mkdir(parents=True, exist_ok=True)
 
     truth = dishes(meta)
-    split = meta / "rgb_test_ids.txt"
-    if not split.exists():
-        split.write_bytes(fetch(f"{BUCKET}/dish_ids/splits/rgb_test_ids.txt"))
-    pool = sorted(set(split.read_text().split()) & overhead(meta) & {d for d, t in truth.items() if t["mass_g"] > 0})
-    sample = random.Random(args.seed).sample(pool, min(args.dishes, len(pool)))
-    print(f"{len(pool)} test dishes with an overhead photo; scoring {len(sample)}")
+    if args.keep_dishes:
+        sample = list(dict.fromkeys(row["dish"] for row in csv.DictReader((args.out / "estimates.csv").open())))
+        print(f"scoring the {len(sample)} dishes {args.out / 'estimates.csv'} names")
+    else:
+        split = meta / "rgb_test_ids.txt"
+        if not split.exists():
+            split.write_bytes(fetch(f"{BUCKET}/dish_ids/splits/rgb_test_ids.txt"))
+        pool = sorted(set(split.read_text().split()) & overhead(meta) & {d for d, t in truth.items() if t["mass_g"] > 0})
+        sample = random.Random(args.seed).sample(pool, min(args.dishes, len(pool)))
+        print(f"{len(pool)} test dishes with an overhead photo; scoring {len(sample)}")
 
     names = args.estimators.split(",")
+    calls = []
     for dish in sample:
         image = images / dish / "rgb.png"
         if not image.exists():
             image.parent.mkdir(exist_ok=True)
             image.write_bytes(fetch(f"{BUCKET}/imagery/realsense_overhead/{dish}/rgb.png"))
-        for name in names:
-            cached = answers / f"{dish}.{name}.txt"
-            if cached.exists():
-                continue
-            run = subprocess.run(ESTIMATORS[name](image), capture_output=True, text=True, timeout=600, cwd=args.out)
-            cached.write_text(run.stdout + ("\n" + run.stderr[-2000:] if run.returncode else ""))
+        calls += [(name, image, answers / f"{dish}.{name}.txt") for name in names if not (answers / f"{dish}.{name}.txt").exists()]
+
+    def call(job):
+        name, image, cached = job
+        run = subprocess.run(ESTIMATORS[name](image), capture_output=True, text=True, timeout=600, cwd=args.out)
+        cached.write_text(run.stdout + ("\n" + run.stderr[-2000:] if run.returncode else ""))
+        print(f"{cached.name} {run.returncode}", flush=True)
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(args.parallel) as pool_:
+        list(pool_.map(call, calls))
 
     rows = []
     for dish in sample:

@@ -5,7 +5,8 @@
 """Teach a small vision model to list a plate's ingredients and their grams (RM15), for the food table to turn into carbs.
 
     uv run --script scripts/food_finetune.py prepare --out DIR [--train 0]
-    uv run --script scripts/food_finetune.py train --out DIR --model Qwen/Qwen3-VL-2B-Instruct --run RUN [--epochs 2]
+    uv run --script scripts/food_finetune.py nutritionverse --out DIR --src NV_SRC --test NV_TESTDIR
+    uv run --script scripts/food_finetune.py train --out DIR --model Qwen/Qwen3-VL-2B-Instruct --run RUN [--epochs 2] [--data train.jsonl,train_nv.jsonl]
     uv run --script scripts/food_finetune.py answer --out DIR --test TESTDIR --model ... --run RUN --name NAME
 
 DIR is the Nutrition5k folder `food_photo_eval.py` filled. `prepare` downloads the overhead photo of every dish in
@@ -13,7 +14,12 @@ Nutrition5k's train split (--train limits it) and writes `finetune/train.jsonl`:
 answer to learn, its weighed ingredients with their grams in the JSON `food_ingredients_table.py` asks for. The
 60 test dishes are in the test split, so they are never trained on.
 
-`train` fits LoRA adapters on the language model (the vision encoder stays frozen) at half precision, one dish a
+`nutritionverse` adds dishes from other kitchens: every photo of every NutritionVerse-Real dish (NV_SRC, the
+unpacked Kaggle set) that is not in the 60-dish test folder NV_TESTDIR, shrunk to 640 px into `img_nv/`, with the
+dish's weighed items as the answer (hyphens in names read as spaces), to `finetune/train_nv.jsonl`. A dish has about
+four photos from different angles, so one pass shows each dish about four times.
+
+`train` reads the files --data names, one line one step (default `train.jsonl`), and fits LoRA adapters on the language model (the vision encoder stays frozen) at half precision, one dish a
 step with gradients summed over 8, only the answer's tokens in the loss. It saves the adapters and the optimiser to
 `finetune/<RUN>/` every 200 steps and resumes from there, so a preempted job (GPUrequeue) loses at most that.
 
@@ -85,6 +91,45 @@ def prepare(args):
     print(f"{kept} train dishes in {folder / 'train.jsonl'}")
 
 
+def nutritionverse(args):
+    import re
+    from PIL import Image
+    test = {row["dish"] for row in csv.DictReader((args.test / "estimates.csv").open())}
+    photos = {}
+    for p in sorted((args.src / "nutritionverse-manual/nutritionverse-manual/images").glob("*.jpg")):
+        m = re.match(r"dish_(\d+)_", p.name)
+        if m:
+            photos.setdefault("dish_" + m.group(1), []).append(p)
+    kept = dishes = 0
+    with (args.out / "finetune" / "train_nv.jsonl").open("w") as handle:
+        for r in csv.DictReader((args.src / "nutritionverse_dish_metadata3.csv").open(encoding="utf-8")):
+            dish = "dish_" + r["dish_id"].removeprefix("dish_")
+            if dish in test or dish not in photos:
+                continue
+            # An item weighed in pieces is listed once a piece: summed under one name, since a repeated name
+            # is what the first tuned model looped on.
+            grams, i = {}, 1
+            while r.get(f"food_item_type_{i}"):
+                name = r[f"food_item_type_{i}"].replace("-", " ").strip()
+                grams[name] = grams.get(name, 0.0) + float(r[f"food_weight_g_{i}"] or 0)
+                i += 1
+            items = [{"name": n, "grams": round(g)} for n, g in grams.items() if g >= 1]
+            if not items:
+                continue
+            answer = json.dumps({"ingredients": items})
+            dishes += 1
+            for n, src in enumerate(photos[dish]):
+                photo = args.out / "img_nv" / dish / f"{n}.png"
+                if not photo.exists():
+                    photo.parent.mkdir(parents=True, exist_ok=True)
+                    image = Image.open(src).convert("RGB")
+                    image.thumbnail((640, 640))
+                    image.save(photo)
+                handle.write(json.dumps({"dish": f"nv-{dish}-{n}", "photo": str(photo.relative_to(args.out)), "answer": answer}) + "\n")
+                kept += 1
+    print(f"{kept} photos of {dishes} NutritionVerse-Real dishes in {args.out / 'finetune' / 'train_nv.jsonl'}")
+
+
 def load(model_id: str):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -112,7 +157,7 @@ def train(args):
     from peft import LoraConfig, PeftModel, get_peft_model
     from PIL import Image
 
-    rows = [json.loads(line) for line in (args.out / "finetune" / "train.jsonl").open()]
+    rows = [json.loads(line) for name in args.data.split(",") for line in (args.out / "finetune" / name).open()]
     run = args.out / "finetune" / args.run
     run.mkdir(parents=True, exist_ok=True)
     processor, model, dtype = load(args.model)
@@ -169,7 +214,7 @@ def train(args):
         if step % SAVE_EVERY == 0 or step == total:
             model.save_pretrained(run)
             torch.save({"optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(), "step": step}, state)
-    (run / "done.json").write_text(json.dumps({"model": args.model, "steps": step, "dishes": len(rows), "epochs": args.epochs, "lr": args.lr}) + "\n")
+    (run / "done.json").write_text(json.dumps({"model": args.model, "steps": step, "dishes": len(rows), "data": args.data, "epochs": args.epochs, "lr": args.lr}) + "\n")
     print(f"done: {step} steps, adapters in {run}")
 
 
@@ -198,7 +243,7 @@ def answer(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("step", choices=["prepare", "train", "answer"])
+    parser.add_argument("step", choices=["prepare", "nutritionverse", "train", "answer"])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--train", type=int, default=0, help="prepare: at most this many train dishes (0: all)")
     parser.add_argument("--model", default="Qwen/Qwen3-VL-2B-Instruct")
@@ -206,12 +251,14 @@ def main():
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--max-steps", type=int, default=0, help="train: stop after this many steps (a smoke test)")
-    parser.add_argument("--test", type=Path, help="answer: the test folder")
+    parser.add_argument("--test", type=Path, help="answer: the test folder; nutritionverse: its 60-dish test folder, left out")
+    parser.add_argument("--src", type=Path, help="nutritionverse: the unpacked Kaggle set")
+    parser.add_argument("--data", default="train.jsonl", help="train: comma-separated files in finetune/")
     parser.add_argument("--name", help="answer: the name the answers are filed under")
     parser.add_argument("--repetition-penalty", type=float, default=1.0,
                         help="answer: >1 lowers every token already written (1.0: off); a tuned model can loop off its domain")
     args = parser.parse_args()
-    {"prepare": prepare, "train": train, "answer": answer}[args.step](args)
+    {"prepare": prepare, "nutritionverse": nutritionverse, "train": train, "answer": answer}[args.step](args)
 
 
 if __name__ == "__main__":
