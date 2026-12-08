@@ -1360,7 +1360,38 @@
       "verdict": "measured: no help to carbs as used",
       "source": "our run",
       "measured_by_us": "Nutrition5k, the same 60 test dishes; a least-squares fit from the food's volume and area above the table (plane fitted on the image border) to grams, on 399 train dishes (2026-12-08, scripts/food_portion_depth.py, on CPU). Mass MAE: from the photo's estimated depth 101.7 g, from the dataset's depth camera 85.9 g, guessing the train mean 117.4 g; the models' own guesses are better (Codex 39, Claude 56, Qwen3-VL 4B 68). Carbs, each model's carb share times a mass: Codex 4.0 g with its own mass, 4.3 with the true mass, 8.3 with sensor depth, 10.4 with photo depth; Claude 6.6, 4.9, 9.5, 12.3; Qwen3-VL 4B 30.7, 28.5, 31.5, 38.1. The rig is at a fixed height, which a phone is not.",
-      "may_suggest": "no: as used here it makes every model worse"
+      "may_suggest": "no: as used here it makes every model worse",
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "hub": "models/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2024-08-27",
+          "files": 5,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 99173660,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2024-08-27",
+          "files": 5,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 99173660,
+          "weights": "yes"
+        }
+      }
     },
     {
       "field": "ppg",
@@ -2288,8 +2319,8 @@
         "date": "2026-12-08",
         "url": {
           "url": "https://data.mendeley.com/datasets/98kpkwy698/2",
-          "state": "error",
-          "http": 500
+          "state": "reachable",
+          "http": 200
         }
       }
     },
