@@ -59,7 +59,8 @@ def page_rows(rows: list[dict]) -> list[dict]:
                     "licence": row.get("licence_reported", ""), "hub_licence": check.get("licence_on_hub"),
                     "differs": "licence_differs" in row.get("checked", {}), "avail": label, "cls": cls,
                     "mb": round(size / 1e6) if size else None, "size": row.get("size", ""), "verdict": row.get("verdict", ""),
-                    "year": row.get("year", ""), "source": row.get("source", ""), "ours": as_text(row.get("measured_by_us"))})
+                    "year": row.get("year", ""), "source": row.get("source", ""), "ours": as_text(row.get("measured_by_us")),
+                    "suggest": as_text(row.get("may_suggest"))})
     return out
 
 
