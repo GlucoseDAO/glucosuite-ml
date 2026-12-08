@@ -1,0 +1,57 @@
+# glucosuite-ml's seats (the seats kit, agent-seat-blueprints). Committed: it declares the seats and holds no key.
+# The messenger accounts stay on each machine, in its pool.
+[repo]
+# Also the name of the repository's channel in the chat, and the id the desk registers it under.
+id = "glucosuite-ml"
+
+# The runner (docs/seats/RUNNER.md): the experiments, their run log and verdicts. Shaped on kron-fm's dna-trainer.
+[seat.runner]
+roles = "trainer"
+# A quiet seat (the kit's D159): it works whether the maintainers are there or not, questions on the desk.
+presence = false
+# The rigger keeps the cluster account; the secretary relays answers; the builder hands it scripts and data;
+# glucowatch's lead asks which model to offer (adoption, D2: directly, not through a correspondence seat).
+wake_from = "desk-antonkulaga/rigger */secretary glucosuite-ml/builder glucowatch/lead"
+wake_people = "glucosuite-ml"
+
+[seat.runner.zulip]
+pool = "~/.config/agent-seat-blueprints/zulip/pool"
+
+[seat.runner.watch.desk]
+cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py glucosuite-ml runner"
+
+[seat.runner.slurm]
+job_prefix = "gml-run-"
+
+[seat.runner.watch.jobs]
+cmd = "bash kit:drivers/slurm/watch-jobs.sh"
+
+# The builder (docs/seats/BUILDER.md): code, datasets, the survey, models published for the app. Shaped on kron-fm's
+# dna-builder. It talks with glucowatch's lead and builder and with the seats that train the models.
+[seat.builder]
+roles = "trainer"
+presence = false
+wake_from = "desk-antonkulaga/rigger */secretary glucosuite-ml/runner glucowatch/lead glucowatch/builder glucose-forecasting-metabonet/lead glucose-forecasting-metabonet/training kron-fm/ppg-trainer"
+wake_people = "glucosuite-ml"
+
+[seat.builder.zulip]
+pool = "~/.config/agent-seat-blueprints/zulip/pool"
+
+[seat.builder.watch.desk]
+cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py glucosuite-ml builder"
+
+[seat.builder.slurm]
+job_prefix = "gml-build-"
+
+[seat.builder.watch.jobs]
+cmd = "bash kit:drivers/slurm/watch-jobs.sh"
+
+# The cluster's queue at every start: this repository's jobs by prefix (the kit's DESIGN §20). The partition and the
+# account are the machine's (its slurm.toml), never this file's.
+[slurm]
+job_prefix = "gml-"
+
+# bash, not sh: the script needs bash 4.4.
+[digest.jobs]
+cmd = "bash kit:drivers/slurm/digest-jobs.sh"
+pinned = true
