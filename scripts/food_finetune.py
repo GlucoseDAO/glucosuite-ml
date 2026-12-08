@@ -17,7 +17,8 @@ answer to learn, its weighed ingredients with their grams in the JSON `food_ingr
 step with gradients summed over 8, only the answer's tokens in the loss. It saves the adapters and the optimiser to
 `finetune/<RUN>/` every 200 steps and resumes from there, so a preempted job (GPUrequeue) loses at most that.
 
-`answer` writes the tuned model's answers for a test folder as `answers/<dish>.<NAME>-free.txt`; then
+`answer` writes the tuned model's answers for a test folder as `answers/<dish>.<NAME>-free.txt`, greedy, with
+--repetition-penalty if given (off domain the first tuned model repeated names until the token cap); then
 `food_ingredients_table.py --score NAME` scores them beside the untuned model: carbs, carb share and mass apart.
 """
 from __future__ import annotations
@@ -189,7 +190,7 @@ def answer(args):
         if "pixel_values" in inputs:
             inputs["pixel_values"] = inputs["pixel_values"].to(dtype)
         with torch.inference_mode():
-            out = model.generate(**inputs, max_new_tokens=512, do_sample=False)
+            out = model.generate(**inputs, max_new_tokens=512, do_sample=False, repetition_penalty=args.repetition_penalty)
         text = processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
         path.write_text(text + "\n")
         print(f"{dish} {text.strip()[:100]!r}", flush=True)
@@ -207,6 +208,8 @@ def main():
     parser.add_argument("--max-steps", type=int, default=0, help="train: stop after this many steps (a smoke test)")
     parser.add_argument("--test", type=Path, help="answer: the test folder")
     parser.add_argument("--name", help="answer: the name the answers are filed under")
+    parser.add_argument("--repetition-penalty", type=float, default=1.0,
+                        help="answer: >1 lowers every token already written (1.0: off); a tuned model can loop off its domain")
     args = parser.parse_args()
     {"prepare": prepare, "train": train, "answer": answer}[args.step](args)
 
