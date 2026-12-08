@@ -63,6 +63,8 @@ def check_hub(kind: str, repo: str, get=fetch) -> dict:
     weights = [f for f in files if f.get("rfilename", "").lower().endswith(WEIGHTS)]
     card = info.get("cardData") or {}
     licence = card.get("license") or next((t.split(":", 1)[1] for t in info.get("tags", []) if t.startswith("license:")), None)
+    if isinstance(licence, list):  # a card may name several
+        licence = ", ".join(str(item) for item in licence)
     gated = info.get("gated")
     result = {
         "hub": f"{kind}/{repo}",
@@ -99,7 +101,8 @@ def check_row(row: dict, get=fetch) -> dict:
         if row.get(key):
             checked[key] = check_url(row[key], get=get)
     reported, on_hub = row.get("licence_reported"), (checked.get("weights_url") or checked.get("url") or {}).get("licence_on_hub")
-    if reported and on_hub and on_hub.lower().replace("-", "") not in reported.lower().replace("-", "").replace(" ", ""):
+    squash = lambda text: text.lower().replace("-", "").replace(" ", "")
+    if reported and on_hub and not any(squash(one) in squash(reported) for one in on_hub.split(", ")):
         checked["licence_differs"] = f"reported {reported!r}, the Hub records {on_hub!r}"
     return checked
 

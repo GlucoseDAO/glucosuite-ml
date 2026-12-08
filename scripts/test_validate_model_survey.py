@@ -56,6 +56,14 @@ class HubChecks(unittest.TestCase):
         self.assertNotIn("weights", result)
 
 
+class Licences(unittest.TestCase):
+    def test_a_card_naming_several_licences(self):
+        result = survey.check_hub("datasets", "a/b", get=hub({"cardData": {"license": ["cc-by-4.0", "odc-by"]}, "siblings": []}))
+        self.assertEqual(result["licence_on_hub"], "cc-by-4.0, odc-by")
+        row = {"url": "https://huggingface.co/datasets/a/b", "licence_reported": "CC BY 4.0"}
+        self.assertNotIn("licence_differs", survey.check_row(row, get=hub({"cardData": {"license": ["cc-by-4.0", "odc-by"]}, "siblings": []})))
+
+
 class Rows(unittest.TestCase):
     def test_other_link_falls_back_to_get_when_head_is_refused(self):
         calls = []
