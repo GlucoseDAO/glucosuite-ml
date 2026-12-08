@@ -1,0 +1,215 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "accelerate", "peft>=0.13", "pillow", "num2words"]
+# ///
+"""Teach a small vision model to list a plate's ingredients and their grams (RM15), for the food table to turn into carbs.
+
+    uv run --script scripts/food_finetune.py prepare --out DIR [--train 0]
+    uv run --script scripts/food_finetune.py train --out DIR --model Qwen/Qwen3-VL-2B-Instruct --run RUN [--epochs 2]
+    uv run --script scripts/food_finetune.py answer --out DIR --test TESTDIR --model ... --run RUN --name NAME
+
+DIR is the Nutrition5k folder `food_photo_eval.py` filled. `prepare` downloads the overhead photo of every dish in
+Nutrition5k's train split (--train limits it) and writes `finetune/train.jsonl`: each dish's photo and, as the
+answer to learn, its weighed ingredients with their grams in the JSON `food_ingredients_table.py` asks for. The
+60 test dishes are in the test split, so they are never trained on.
+
+`train` fits LoRA adapters on the language model (the vision encoder stays frozen) at half precision, one dish a
+step with gradients summed over 8, only the answer's tokens in the loss. It saves the adapters and the optimiser to
+`finetune/<RUN>/` every 200 steps and resumes from there, so a preempted job (GPUrequeue) loses at most that.
+
+`answer` writes the tuned model's answers for a test folder as `answers/<dish>.<NAME>-free.txt`; then
+`food_ingredients_table.py --score NAME` scores them beside the untuned model: carbs, carb share and mass apart.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from food_ingredients_table import FREE  # noqa: E402  the question the untuned model was asked
+from food_photo_eval import BUCKET, overhead  # noqa: E402
+
+SAVE_EVERY = 200
+ACCUMULATE = 8
+
+
+def weighed(meta: Path) -> dict[str, list[tuple[str, float]]]:
+    """Each dish's ingredients and grams, from the metadata tables (after six totals, seven columns an ingredient)."""
+    out = {}
+    for name in ("dish_metadata_cafe1.csv", "dish_metadata_cafe2.csv"):
+        for row in csv.reader((meta / name).open()):
+            items = []
+            for i in range(6, len(row) - 6, 7):
+                grams = float(row[i + 2])
+                if grams >= 1:
+                    items.append((row[i + 1].strip(), round(grams)))
+            if items:
+                out[row[0]] = items
+    return out
+
+
+def prepare(args):
+    meta, images = args.out / "meta", args.out / "img"
+    dishes = weighed(meta)
+    split = meta / "rgb_train_ids.txt"
+    if not split.exists():
+        split.write_bytes(urllib.request.urlopen(f"{BUCKET}/dish_ids/splits/rgb_train_ids.txt", timeout=120).read())
+    pool = sorted(set(split.read_text().split()) & overhead(meta) & set(dishes))
+    if args.train:
+        pool = random.Random(7).sample(pool, min(args.train, len(pool)))
+    folder = args.out / "finetune"
+    folder.mkdir(exist_ok=True)
+    kept = 0
+    with (folder / "train.jsonl").open("w") as handle:
+        for i, dish in enumerate(pool):
+            photo = images / dish / "rgb.png"
+            if not photo.exists():
+                photo.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    photo.write_bytes(urllib.request.urlopen(f"{BUCKET}/imagery/realsense_overhead/{dish}/rgb.png", timeout=120).read())
+                except Exception as error:
+                    print(f"skip {dish}: {error}", flush=True)
+                    continue
+            answer = json.dumps({"ingredients": [{"name": n, "grams": g} for n, g in dishes[dish]]})
+            handle.write(json.dumps({"dish": dish, "photo": str(photo.relative_to(args.out)), "answer": answer}) + "\n")
+            kept += 1
+            if i % 250 == 0:
+                print(f"{i}/{len(pool)} {dish}", flush=True)
+    print(f"{kept} train dishes in {folder / 'train.jsonl'}")
+
+
+def load(model_id: str):
+    import torch
+    from transformers import AutoModelForImageTextToText, AutoProcessor
+    dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16  # Turing emulates bf16, slowly
+    processor = AutoProcessor.from_pretrained(model_id)
+    model = AutoModelForImageTextToText.from_pretrained(model_id, dtype=dtype, device_map="cuda")
+    return processor, model, dtype
+
+
+def encode(processor, image, answer: str | None):
+    user = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": FREE}]}]
+    prompt = processor.apply_chat_template(user, add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors="pt")
+    if answer is None:
+        return prompt
+    whole = processor.apply_chat_template(user + [{"role": "assistant", "content": [{"type": "text", "text": answer}]}],
+                                          tokenize=True, return_dict=True, return_tensors="pt")
+    labels = whole["input_ids"].clone()
+    labels[:, : prompt["input_ids"].shape[1]] = -100
+    whole["labels"] = labels
+    return whole
+
+
+def train(args):
+    import torch
+    from peft import LoraConfig, PeftModel, get_peft_model
+    from PIL import Image
+
+    rows = [json.loads(line) for line in (args.out / "finetune" / "train.jsonl").open()]
+    run = args.out / "finetune" / args.run
+    run.mkdir(parents=True, exist_ok=True)
+    processor, model, dtype = load(args.model)
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    model.enable_input_require_grads()
+    state = run / "state.pt"
+    if (run / "adapter_config.json").exists():
+        model = PeftModel.from_pretrained(model, run, is_trainable=True)
+    else:
+        config = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM",
+                            target_modules=r".*language_model.*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)")
+        model = get_peft_model(model, config)
+    model.print_trainable_parameters()
+    params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0)
+    scaler = torch.amp.GradScaler("cuda", enabled=dtype == torch.float16)
+    total = args.epochs * len(rows)
+    if args.max_steps:
+        total = min(total, args.max_steps)
+    step = 0
+    if state.exists():
+        saved = torch.load(state, map_location="cuda", weights_only=False)
+        optimizer.load_state_dict(saved["optimizer"])
+        scaler.load_state_dict(saved["scaler"])
+        step = saved["step"]
+        print(f"resumed at step {step} of {total}", flush=True)
+    order = [i for epoch in range(args.epochs) for i in random.Random(epoch).sample(range(len(rows)), len(rows))]
+    model.train()
+    losses, start = [], time.time()
+    while step < total:
+        row = rows[order[step]]
+        image = Image.open(args.out / row["photo"]).convert("RGB")
+        batch = encode(processor, image, row["answer"]).to(model.device)
+        if "pixel_values" in batch:
+            batch["pixel_values"] = batch["pixel_values"].to(dtype)
+        # A linear warm-up over the first 100 steps, then a linear decay to zero.
+        lr = args.lr * min(1.0, (step + 1) / 100) * max(0.0, 1 - step / total)
+        for group in optimizer.param_groups:
+            group["lr"] = lr
+        with torch.autocast("cuda", dtype=dtype):
+            loss = model(**batch).loss / ACCUMULATE
+        scaler.scale(loss).backward()
+        losses.append(loss.item() * ACCUMULATE)
+        step += 1
+        if step % ACCUMULATE == 0 or step == total:
+            scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad(set_to_none=True)
+        if step % 50 == 0:
+            print(f"step {step}/{total} loss {sum(losses[-50:]) / len(losses[-50:]):.3f} {(time.time() - start) / len(losses):.2f}s a step, "
+                  f"{torch.cuda.max_memory_allocated() / 2**30:.1f} GiB at most", flush=True)
+        if step % SAVE_EVERY == 0 or step == total:
+            model.save_pretrained(run)
+            torch.save({"optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(), "step": step}, state)
+    (run / "done.json").write_text(json.dumps({"model": args.model, "steps": step, "dishes": len(rows), "epochs": args.epochs, "lr": args.lr}) + "\n")
+    print(f"done: {step} steps, adapters in {run}")
+
+
+def answer(args):
+    import torch
+    from peft import PeftModel
+    from PIL import Image
+
+    processor, model, dtype = load(args.model)
+    model = PeftModel.from_pretrained(model, args.out / "finetune" / args.run).eval()
+    test = sorted({row["dish"] for row in csv.DictReader((args.test / "estimates.csv").open())})
+    for dish in test:
+        path = args.test / "answers" / f"{dish}.{args.name}-free.txt"
+        if path.exists():
+            continue
+        image = Image.open(args.test / "img" / dish / "rgb.png").convert("RGB")
+        inputs = encode(processor, image, None).to(model.device)
+        if "pixel_values" in inputs:
+            inputs["pixel_values"] = inputs["pixel_values"].to(dtype)
+        with torch.inference_mode():
+            out = model.generate(**inputs, max_new_tokens=512, do_sample=False)
+        text = processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
+        path.write_text(text + "\n")
+        print(f"{dish} {text.strip()[:100]!r}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("step", choices=["prepare", "train", "answer"])
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--train", type=int, default=0, help="prepare: at most this many train dishes (0: all)")
+    parser.add_argument("--model", default="Qwen/Qwen3-VL-2B-Instruct")
+    parser.add_argument("--run", default="qwen3-vl-2b-lora")
+    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--max-steps", type=int, default=0, help="train: stop after this many steps (a smoke test)")
+    parser.add_argument("--test", type=Path, help="answer: the test folder")
+    parser.add_argument("--name", help="answer: the name the answers are filed under")
+    args = parser.parse_args()
+    {"prepare": prepare, "train": train, "answer": answer}[args.step](args)
+
+
+if __name__ == "__main__":
+    main()

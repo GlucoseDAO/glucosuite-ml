@@ -37,7 +37,7 @@ def main():
     print(f"{args.name}: {len(dishes)} photos, {len(todo)} to ask", flush=True)
     if not todo:
         return
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16  # Turing emulates bf16, slowly
     processor = AutoProcessor.from_pretrained(args.model)
     model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=dtype, device_map="cuda").eval()
     question = PROMPT.format(where="")

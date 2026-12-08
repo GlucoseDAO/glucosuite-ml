@@ -142,7 +142,7 @@ def ask(args, names: list[str]):
     from transformers import AutoModelForImageTextToText, AutoProcessor
 
     test = sorted({row["dish"] for row in csv.DictReader((args.out / "estimates.csv").open())})
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16  # Turing emulates bf16, slowly
     processor = AutoProcessor.from_pretrained(args.model)
     model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=dtype, device_map="cuda").eval()
     questions = {"free": FREE, "pick": PICK.format(names="; ".join(names))}
@@ -173,7 +173,9 @@ def score(args, foods: dict[str, dict[str, float]], usda: Usda | None = None):
     for model in args.score.split(","):
         direct = {}
         for d in test:
-            got = answer((args.out / "answers" / f"{d}.{model}.txt").read_text())
+            direct_path = args.out / "answers" / f"{d}.{model}.txt"
+            # A tuned model has no direct answer of its own: only its ingredient answers are scored.
+            got = answer(direct_path.read_text()) if direct_path.exists() else None
             try:
                 direct[d] = (float(got["carbs_g"]), float(got["mass_g"]))
             except (TypeError, KeyError, ValueError):
