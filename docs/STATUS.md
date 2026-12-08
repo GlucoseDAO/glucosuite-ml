@@ -14,9 +14,11 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 - Then: score both on the three tests; one summary table of all three tests for the owner (glucowatch/lead's
   first ask).
 
-## After that, in order (glucowatch/lead's list)
+## After that, in order (builder, 2026-12-09)
 
-1. Larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
+1. RM8 (BIG IDEAs, wrist and glucose): the control first, R.80 glucose-only and last value, once builder hands the
+   cases. Then RM9 (HRV against chest ECG, CPU).
+2. RM4, larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
 
 ## Waiting on others
 
