@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "accelerate", "pillow", "num2words"]
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "accelerate", "bitsandbytes", "pillow", "num2words"]
 # ///
 """Carbs from ingredients and a food table, with no training (RM14 on the photo test).
 
@@ -139,12 +139,12 @@ def ingredients(text: str) -> list[tuple[str, float]] | None:
 def ask(args, names: list[str]):
     import torch
     from PIL import Image
-    from transformers import AutoModelForImageTextToText, AutoProcessor
+    from transformers import AutoProcessor
+    from food_photo_vlm import load_model
 
     test = sorted({row["dish"] for row in csv.DictReader((args.out / "estimates.csv").open())})
-    dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16  # Turing emulates bf16, slowly
     processor = AutoProcessor.from_pretrained(args.model)
-    model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=dtype, device_map="cuda").eval()
+    model, dtype = load_model(args.model, args.bits)
     questions = {"free": FREE, "pick": PICK.format(names="; ".join(names))}
     for dish in test:
         image = Image.open(args.out / "img" / dish / "rgb.png").convert("RGB")
@@ -159,7 +159,7 @@ def ask(args, names: list[str]):
                 inputs["pixel_values"] = inputs["pixel_values"].to(dtype)
             start = time.time()
             with torch.inference_mode():
-                out = model.generate(**inputs, max_new_tokens=512, do_sample=False)
+                out = model.generate(**inputs, max_new_tokens=args.max_new_tokens, do_sample=False)
             text = processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
             path.write_text(text + "\n")
             print(f"{dish} {way} {time.time() - start:.1f}s {text.strip()[:100]!r}", flush=True)
@@ -237,6 +237,8 @@ def main():
     parser.add_argument("--model")
     parser.add_argument("--name")
     parser.add_argument("--score")
+    parser.add_argument("--bits", type=int, choices=[16, 8, 4], default=16, help="weights in 8 or 4 bits for a model too big for the card")
+    parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--usda", type=Path, help="SR Legacy CSV folder: score against the USDA table instead of Nutrition5k's")
     args = parser.parse_args()
     foods = table(args.out / "meta")
