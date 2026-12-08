@@ -47,3 +47,44 @@ bundles over them. Read where it lies on the cluster; nothing copied out or publ
 State: `unattended`. Owner: `builder` (rows checked against the Hub and GitHub), `runner` (the measured columns).
 `docs/model-survey.json` and its page. The food numbers of RM2 and RM3 go into it once read; glucowatch's lead
 collects the trainers' best models by data type (its RM9) and hands the list here.
+
+## Research beyond food
+
+The owner, 2026-12-09: "start research not only on food models but also and HRV, PPG and others". What we hold is
+in `docs/model-survey.json`; the datasets below already lie on the cluster in kron-fm's data folder
+(`kron-fm/data/input/ppg/`), read there in place, nothing of them committed. Known before starting: no run of the
+forecasting repository gains from heart rate, steps, sleep or exercise (the maintainer's records, MetaboNet), and
+kron-ppg-age reads a wrist worse than guessing the median (kron-fm's ppg-trainer; that model stays theirs).
+
+## RM8 — Glucose and the wrist together: BIG IDEAs
+
+State: `unattended`; the runner's first research item. Owner: `builder` (the cases), `runner` (the runs).
+Question: do wrist signals (Empatica E4: pulse 64 Hz, beat intervals, heart rate, skin conductance, temperature,
+accelerometer) say anything about glucose that its own history does not, (a) for a 30 to 120 min forecast, (b) for
+a rise after a logged meal? A different test from the forecasting repository's: denser signals, skin conductance and
+beat intervals, which its data did not have. Data: BIG IDEAs glycemic-wearable 1.1.3, 16 people, about 10 days each,
+Dexcom G6 and food logs; ODC-By (its `LICENSE.txt`, read 2026-12-09). Control: the same model without the wrist
+features on the same origins, R.80 fed glucose only, and the last value; intervals by person (16 people make them
+wide, and that is said).
+
+## RM9 — HRV from a watch's pulse signal, against chest ECG: GalaxyPPG
+
+State: `unattended`. Owner: `builder` (the beat-detection pipeline, an open library), `runner` (the scoring).
+Question: does HRV (RMSSD, SDNN, over 1 to 5 min) from a Galaxy Watch5's 25 Hz green PPG agree with a Polar H10
+chest ECG, at rest and in motion? It decides whether the suite can show HRV from a watch at all (the app reads no raw
+PPG yet). Data: GalaxyPPG, 24 people aged 20 to 29, CC BY 4.0 (Zenodo 14635823), 442 MB. Control: the ECG's own
+HRV as truth; the E4's 64 Hz pulse as a second wrist; the watch's own reported heart rate.
+
+## RM10 — Sleep stages from the wrist: DREAMT
+
+State: `unattended`, after RM8 and RM9. Owner: `runner`.
+Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
+stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its PhysioNet licence is not yet read and is read
+before any run. Control: the majority stage and an actigraphy rule (Cole-Kripke).
+
+## RM11 — Heart rhythm from a watch: PulseWatch
+
+State: `unattended`, after RM10. Owner: `runner`.
+Question: does an open PPG atrial-fibrillation detector hold on Galaxy Watch PPG? Data: PulseWatch (538 GB, already
+on the cluster); its terms are not yet read. Control: the detector's published numbers, quoted as not reproduced
+here, and the majority class.

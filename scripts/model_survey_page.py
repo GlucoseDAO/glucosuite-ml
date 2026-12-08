@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 FIELDS = [("all", "Everything"), ("ppg", "Pulse signal"), ("phone-watch", "Phone and watch signals"), ("sound", "Sound"),
-          ("camera", "Camera and video"), ("food", "Food photos"), ("emotion", "Emotion from voice and face")]
+          ("camera", "Camera and video"), ("food", "Food photos"), ("glucose", "Glucose"), ("emotion", "Emotion from voice and face")]
 
 
 def availability(row: dict) -> tuple[str, str, dict]:

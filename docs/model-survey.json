@@ -1,7 +1,7 @@
 {
   "title": "GlucoWatch model survey",
   "built": "2026-12-08",
-  "by": "builder seat; three search agents (sound, camera, phone and watch) plus the PPG trainer's notes",
+  "by": "builder seat; three search agents (sound, camera, phone and watch) plus the PPG trainer's notes; our own glucose models and food runs added by glucosuite-ml's builder, 2026-12-09",
   "rule": "every number is as its authors report it unless measured_by_us says otherwise; licence_reported is what the page said, not a legal reading; source says whether an agent opened the page; may_suggest groups licence_reported as the correspondence seat set out on 2026-12-08: no model is shipped inside the app, so a licence decides only whether we suggest it and with what warning",
   "rows": [
     {
@@ -20,7 +20,7 @@
       "source": "opened",
       "measured_by_us": "evaluated by the PPG trainer on wrist cohorts: as published it reads a wrist worse than guessing the median; a head fitted on open wrist data works on one device and does not carry to a new one. Numbers kept in the trainer's private notes until a data agreement is read.",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/GlucoseDao/kron-ppg-age",
           "state": "public",
@@ -70,7 +70,7 @@
       "source": "opened",
       "measured_by_us": "in the PPG trainer's comparison it carried less age than our own encoder on a wrist cohort",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2502.01108",
           "state": "reachable",
@@ -99,7 +99,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/Nokia-Bell-Labs/papagei-foundation-model",
           "state": "reachable",
@@ -134,7 +134,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2511.01747",
           "state": "reachable",
@@ -158,7 +158,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/Ngks03/PPG-VascularAge",
           "state": "public",
@@ -191,7 +191,7 @@
       "verdict": "research only",
       "source": "aggregator and trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://huggingface.co/papers?q=NormWear",
           "state": "reachable",
@@ -1407,7 +1407,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "datasets/GlucoseDao/ppg-windows",
           "state": "public",
@@ -1434,7 +1434,7 @@
       "verdict": "data",
       "source": "Zenodo record read 2026-12-08",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://zenodo.org/records/14635823",
           "state": "reachable",
@@ -1457,7 +1457,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://physionet.org/content/dreamt/2.2.0/",
           "state": "reachable",
@@ -2368,6 +2368,492 @@
           "state": "reachable",
           "http": 200
         }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "KronLSTM what-if forecaster R.80",
+      "year": 2026,
+      "predicts": "glucose every 5 min for 10 h; an announced meal raises it, a planned dose lowers it",
+      "input": "glucose, basal, bolus, carbs on a 5-min grid, whole record streamed (history.onnx + decode.onnx)",
+      "evidence": "MetaboNet sandbox test: mean MARD 15.52 over 30-120 min (last value about 25.6); iLet 18.45",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency",
+      "weights_url": "https://huggingface.co/GlucoseDao/WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency/tree/dce2aea1",
+      "size": null,
+      "verdict": "the forecasting lead's first recommendation for the phone's default (the owner's call)",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.12/16.53/20.45/22.75 (last value 13.83/22.38/28.10/31.94); iLet origins: 18.45 averaged, matching its card. glucowatch's builder, 2026-12-07",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-10-28",
+          "files": 11,
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 43043047,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-10-28",
+          "files": 11,
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 43043047,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "Timestral-28M what-if forecaster R.81",
+      "year": 2026,
+      "predicts": "median glucose for 2 h; a 60 g meal raises the 2 h forecast by about 53 mg/dL",
+      "input": "72 h of glucose, insulin and carbs, plus announced carbs",
+      "evidence": "MetaboNet sandbox test 15.54; full iLet 18.20",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency",
+      "weights_url": "https://huggingface.co/GlucoseDao/WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency/tree/13bded1c",
+      "size": null,
+      "verdict": "offer, second",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.13/16.53/20.35/22.59; iLet origins: 18.21 averaged (card 18.20). glucowatch's builder, 2026-12-07",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-10-28",
+          "files": 9,
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 113966919,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-10-28",
+          "files": 9,
+          "weight_files": [
+            ".onnx"
+          ],
+          "onnx": true,
+          "weights_bytes": 113966919,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "SugarOne dual mode R.28",
+      "year": 2026,
+      "predicts": "fills a glucose gap or forecasts past it",
+      "input": "72 h before a gap and 4 h after",
+      "evidence": "no number given",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42",
+      "weights_url": "https://huggingface.co/GlucoseDao/DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42/tree/bf1e4225",
+      "size": null,
+      "verdict": "current export; not scored by us",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "TFT forecaster with announced carbs",
+      "year": null,
+      "predicts": "glucose forecast",
+      "input": "glucose, insulin, carbs, 576-step context, future carbs",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42",
+      "weights_url": "https://huggingface.co/GlucoseDao/NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42/tree/2934223c9ff80c06f18e858de81a143597e3e3ad/onnx",
+      "size": "6.7 MB ONNX",
+      "verdict": "older export, valid, not for the default",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "CITRAS-FM dual mode W38.7",
+      "year": null,
+      "predicts": "fills a gap or forecasts past it",
+      "input": "120 h past, 116 h after",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43",
+      "weights_url": "https://huggingface.co/GlucoseDao/DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43/tree/063cd7d6236e0a57bb72d3eb8d7f0e67a074b9e2",
+      "size": "about 30 MB ONNX",
+      "verdict": "older export, in the app today, not for the default",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43",
+          "state": "not found, gated or private",
+          "http": 401
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43",
+          "state": "not found, gated or private",
+          "http": 401
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "CITRAS inpainter",
+      "year": null,
+      "predicts": "glucose inside a gap",
+      "input": "120 h past, 116 h after, one sensor wear",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42",
+      "weights_url": "https://huggingface.co/GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42/tree/f3a164774eff5c49f6743e410de0ef32a72502d5/onnx",
+      "size": null,
+      "verdict": "gap filling only",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "CITRAS conditional forecaster (upper bound)",
+      "year": null,
+      "predicts": "glucose, reading the future of every channel",
+      "input": "all channels, past and future",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42",
+      "weights_url": "https://huggingface.co/GlucoseDao/CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42/tree/267db866277860b81d9f53229de7547c9557d0eb/onnx",
+      "size": null,
+      "verdict": "do not offer: reads the future, an upper bound",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        },
+        "weights_url": {
+          "hub": "models/GlucoseDao/CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42",
+          "state": "not found, gated or private",
+          "http": 401
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "glumind-global-h12",
+      "year": null,
+      "predicts": "glucose 60 min ahead",
+      "input": "glucose, heart rate, steps, 80 steps of history",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/GlucoseDao/glumind-global-h12",
+      "weights_url": null,
+      "size": null,
+      "verdict": "not loadable on the phone: PyTorch weights only, no ONNX graph",
+      "source": "glucowatch's builder, #glucowatch > ML and data, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/GlucoseDao/glumind-global-h12",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2026-04-11",
+          "files": 11,
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 846670,
+          "weights": "yes"
+        },
+        "licence_differs": "reported 'not read', the Hub records 'apache-2.0'"
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "Food-R1",
+      "year": 2026,
+      "predicts": "food and nutrients from a photo",
+      "input": "one photo (Qwen3-VL 8B)",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/zy12123/Food-R1",
+      "weights_url": null,
+      "size": null,
+      "verdict": "being scored on the three food tests (RM2)",
+      "source": "named in glucowatch's RM15",
+      "may_suggest": null
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "calorie-lens",
+      "year": null,
+      "predicts": "nutrients from a photo",
+      "input": "one photo",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/shalev396/calorie-lens",
+      "weights_url": null,
+      "size": null,
+      "verdict": "measured, see measured_by_us",
+      "source": "our run, pinned in scripts/food_calorie_lens.py",
+      "may_suggest": null,
+      "measured_by_us": "carb MAE: Nutrition5k test 3.6 g, NutritionVerse-Real 60 dishes 32.4 g (mean guess 30.6); FPB plate grams 320 (mean plate 191). glucowatch's builder, 2026-12-08"
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "boba-0.8b food (GGUF)",
+      "year": null,
+      "predicts": "items and portion grams from a photo",
+      "input": "one photo, llama.cpp",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/Doses-AI/boba-0.8b-food-GGUF",
+      "weights_url": null,
+      "size": null,
+      "verdict": "measured, see measured_by_us",
+      "source": "our run, scripts/food_gguf.py",
+      "may_suggest": null,
+      "measured_by_us": "Nutrition5k test: carb MAE 3.3 g on 54 of 60 dishes. glucowatch's builder, 2026-12-08"
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "Our Qwen3-VL 2B LoRA (Nutrition5k, then the mix)",
+      "year": 2026,
+      "predicts": "ingredients and grams, a food table doing the arithmetic",
+      "input": "one photo",
+      "evidence": "",
+      "licence_reported": "ours, unpublished",
+      "url": null,
+      "weights_url": null,
+      "size": null,
+      "verdict": "a menu learned, not portions",
+      "source": "our run, scripts/food_finetune.py",
+      "may_suggest": null,
+      "measured_by_us": "carb MAE: Nutrition5k test 3.7 g; NutritionVerse-Real 15.3 g with the NV table (all 41 test foods seen in training); FPB plate grams 198 (mix) and 220 (Nutrition5k only), mean plate 191. glucowatch's builder, 2026-12-08"
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "Maintainer's records, pre-pump (livia-prepump-public)",
+      "year": null,
+      "predicts": null,
+      "input": "glucose, insulin, carbs with watch heart rate, workout heart rate, steps, exercise, sleep, cycle; 1 person",
+      "evidence": "",
+      "licence_reported": "Hub field 'other', terms not read; published with consent",
+      "url": "https://huggingface.co/datasets/GlucoseDao/livia-prepump-public",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "datasets/GlucoseDao/livia-prepump-public",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "other",
+          "last_modified": "2026-10-26",
+          "files": 11,
+          "data_files": 4
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "Maintainer's records, Dexcom G6 + MiniMed 720G (livia-dexcom-g6-minimed-720g-public)",
+      "year": null,
+      "predicts": null,
+      "input": "the same signals; 1 person",
+      "evidence": "",
+      "licence_reported": "Hub field 'other', terms not read; published with consent",
+      "url": "https://huggingface.co/datasets/GlucoseDao/livia-dexcom-g6-minimed-720g-public",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "datasets/GlucoseDao/livia-dexcom-g6-minimed-720g-public",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "other",
+          "last_modified": "2026-10-26",
+          "files": 17,
+          "data_files": 8
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "Simulated type 1 people (glucose_synthetic)",
+      "year": null,
+      "predicts": null,
+      "input": "glucose, insulin, carbs; 4,000 people, 90 days each",
+      "evidence": "",
+      "licence_reported": "ours to share",
+      "url": "https://github.com/GlucoseDAO/glucose_synthetic",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/GlucoseDAO/glucose_synthetic",
+          "state": "reachable",
+          "http": 200,
+          "github": "GlucoseDAO/glucose_synthetic",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 1374995
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "MetaboNet competition corpus",
+      "year": null,
+      "predicts": null,
+      "input": "CGM, basal, bolus, carbs (heart rate on under 1 % of rows); 1,725 training people",
+      "evidence": "",
+      "licence_reported": "competition terms: no republishing, stays on the cluster",
+      "url": null,
+      "weights_url": null,
+      "size": null,
+      "verdict": "data, private; the held-out benchmark set is cut from it",
+      "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09"
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "Food Portion Benchmark (FPB)",
+      "year": null,
+      "predicts": null,
+      "input": "photos with per-item weighed grams, no nutrition",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/datasets/issai/Food_Portion_Benchmark",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data; our third food test (60 plates, seed 7) and training photos",
+      "source": "our use, scripts/food_fpb_prep.py",
+      "may_suggest": null
+    },
+    {
+      "field": "ppg",
+      "kind": "dataset",
+      "name": "PulseWatch",
+      "year": null,
+      "predicts": null,
+      "input": "Galaxy Watch PPG and accelerometer with atrial-fibrillation labels, 882 GB",
+      "evidence": "",
+      "licence_reported": "not read",
+      "url": null,
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the PPG trainer, via glucowatch's lead, #glucowatch > ML and data, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09"
       }
     }
   ]
