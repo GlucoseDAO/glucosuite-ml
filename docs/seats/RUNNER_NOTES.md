@@ -1,3 +1,34 @@
 # runner notes
 
-Not yet seated.
+State the last holder left; the rules are `RUNNER.md` and the kit's roles.
+
+First seated 2026-12-09, on the cluster login node.
+
+## Where things are
+
+- `$DATA_ROOT` is `glucowatch-data` in the account's large-file area (kept the name from glucowatch; not
+  moved). Food tests under `food/`, job logs `jobs/logs/`, job scripts `jobs/tmp/`.
+- Jobs run from builder's worktree `.worktrees/builder` (branch `builder`, `21de07e` not on `main` yet).
+- Card launcher: `$DATA_ROOT/jobs/gpu-run.sbatch DIR CMD...` claims a free 2080 Ti under a node lock and touches
+  it in its first seconds. Kept: it does what the kit's `gpu-probe.sh` guard does, for these cards.
+
+## Share (as glucowatch/builder used it; not yet in the rigger's inventory, asked)
+
+- GPU: `--partition=GPUrequeue --account=cluster --constraint=gpu --nodelist=<the node>`, one 2080 Ti (11 GB),
+  4 cores, 32 GB. Never the A100s. Preemptible: checkpoint.
+- CPU: `compute`, `--nice=100`.
+
+## Running jobs and their watchers
+
+- 6778293 food-r1 (not `gml-`, the seat's job watcher does not see it): one-shot watcher armed.
+- 6778294 food-ft-fpb (likewise): one-shot watcher armed.
+- 6778495 gml-run-fpb-answer: the seat's jobs watcher.
+
+## Tools, at the first seating
+
+Nothing retired or moved: the repository has no hooks, watchers or scripts of its own beyond the kit plugin.
+Kept: `gpu-run.sbatch` (above). Watchers desk, jobs, brief, automode: armed and alive, 2026-12-09.
+
+## Facts sent to the rigger, not yet in its inventory
+
+- prefix `gml-` for glucosuite-ml and the GPUrequeue share above (2026-12-09).

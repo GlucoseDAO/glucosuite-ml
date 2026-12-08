@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The runner seated: `docs/RUN_LOG.md` (the food controls carried from glucowatch, the runs handed over) and
+  `docs/STATUS.md`.
 - `food_finetune.py fpb`: Food Portion Benchmark photos for training, none holding a class of its test plates
   (glucowatch's builder, landed by this repository's builder).
 - The roadmap lists the ML work taken over from glucowatch (RM2-RM7, each with its owner); RM1, the listing, is done.

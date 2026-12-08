@@ -1,0 +1,26 @@
+# Status
+
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 00:45.
+
+## Running now
+
+- `6778293` Food-R1 (8B, 8 bits) on the three food tests, direct and table; one 2080 Ti. Expected end
+  about 02:37. Handed over by glucowatch/builder.
+
+## Next, queued
+
+- `6778294` the 2B LoRA with Food Portion Benchmark photos (test classes out), about 80 min, after `6778293`.
+- `6778495` `gml-run-fpb-answer`: that run answering the three tests, after `6778294` succeeds. About 04:30.
+- Then: score both on the three tests; one summary table of all three tests for the owner (glucowatch/lead's
+  first ask).
+
+## After that, in order (glucowatch/lead's list)
+
+1. Larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
+
+## Waiting on others
+
+- Opus, Sonnet, Haiku on the FPB test: the account's weekly window (the lead held them).
+- Whether Claude or Codex may label photos for training; whether DFood-TJ is fetched by hand: the owner
+  (`#glucowatch > human decisions`). Not this seat's to chase.
+- This repository's prefix `gml-` and a share in the rigger's inventory: asked of the rigger.

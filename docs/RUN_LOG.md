@@ -1,0 +1,48 @@
+# Run log
+
+One entry per run: inputs, code revision, job ids, result or failure and its cause. Newest first within each
+section. Results live under the data folder the runner's notes name, never in git. Clock: the scheduler's (CET).
+
+## Food: carbs from a photo (RM1; glucowatch's RM14 and RM15)
+
+Three tests, 60 dishes each; the error is the mean absolute error over the dishes, in grams.
+
+- **N5k**: Nutrition5k's test split, one cafeteria, overhead photos (`food/nutrition5k`). Carbs.
+- **NV**: NutritionVerse-Real, 60 home-style dishes from other kitchens (`food/nutritionverse-real/test60`). Carbs.
+- **FPB**: Food Portion Benchmark, 60 weighed multi-item test plates, seed 7 (`food/fpb/test60`). Plate grams, since
+  only 2 of 60 plates get carbs from a table.
+
+"Table" means the model lists items and grams and a food table does the arithmetic (`food_ingredients_table.py`).
+
+### Controls carried from glucowatch (before the split, 2026-12-08)
+
+Read from glucowatch's roadmap RM14/RM15 (`83d156d`) and its builder's handoff of 2026-12-09; run by
+glucowatch/builder. Not re-run here. Job ids are from the job logs under the data folder where one was found;
+the endpoints (Opus, Sonnet, Haiku, Codex) ran through `food_photo_eval.py` on the login node, no job. No interval
+was computed for any of them: each is a point estimate on 60 dishes.
+
+| Model | N5k carbs | NV carbs | FPB grams | Jobs |
+|---|---|---|---|---|
+| mean guess | 12.8 | 30.6 | 191 | - |
+| Opus | 6.6 | 18.1 | not run | - |
+| Sonnet | 7.0 | 19.2 | not run | - |
+| Haiku | 8.7 | 22.1 | not run | - |
+| Codex | 4.0 | 17.9 | 142 | - |
+| Qwen3-VL 4B untuned, direct | 30.7 | - | 142 | 6768940 (NV) |
+| Qwen3-VL 4B untuned, table | 6.8 (USDA 8.2) | 23.6 | 131 | 6767919, 6769139, 6772386 |
+| 2B LoRA on N5k (`qwen3-vl-2b-lora`) | 3.7 (USDA 8.0) | 25 (rp 1.1, 54 of 60) | 220 | 6770575 train, 6770576, 6771169 |
+| 2B LoRA on N5k + 165 NV dishes (`-mix`) | 3.8 | 15.3 with NV table | 198 | 6771328 train, 6771511 |
+| calorie-lens (pinned) | 3.6 | 32.4 | 320 | - |
+| boba-0.8b | 3.3 (54 dishes) | 27.4 | - | 6772315 |
+
+Caveats as written there: the `-mix` model's 15.3 g on NV is a closed menu (all 41 NV test foods are in its training
+dishes); boba's training split may hold N5k test dishes; Nutrition5k's official split leaks a few re-scanned plates.
+Conclusion carried: the fine-tunes learn a menu, not portions; only FPB, with foods no model trained on, shows it.
+
+### Runs of this seat
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `builder` worktree | running |
+| queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | pending |
+| queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | pending |
