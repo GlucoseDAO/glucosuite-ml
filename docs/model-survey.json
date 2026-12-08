@@ -2060,13 +2060,13 @@
       "predicts": null,
       "input": "packaged shop products with nutrition per 100 g and per serving, barcodes, package photos",
       "evidence": "",
-      "licence_reported": "database ODbL, photos CC BY-SA (from memory, terms not read)",
+      "licence_reported": "database ODbL, entries DbCL, photos CC BY-SA",
       "url": "https://world.openfoodfacts.org/data",
       "weights_url": null,
       "size": null,
       "verdict": "data",
-      "source": "the lead, from memory, 2026-12-08",
-      "may_suggest": null,
+      "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
+      "may_suggest": "fine with attribution as a barcode lookup at run time; a copy we ship stays under ODbL",
       "checked": {
         "date": "2026-12-08",
         "url": {
@@ -2083,13 +2083,13 @@
       "predicts": null,
       "input": "US branded products and reference foods, nutrients per 100 g; no photos",
       "evidence": "",
-      "licence_reported": "public domain (from memory, terms not read)",
+      "licence_reported": "public domain, CC0 1.0; asks to be cited",
       "url": "https://fdc.nal.usda.gov/download-datasets",
       "weights_url": null,
       "size": null,
       "verdict": "data",
-      "source": "the lead, from memory, 2026-12-08",
-      "may_suggest": null,
+      "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
+      "may_suggest": "fine: may ship inside the app",
       "checked": {
         "date": "2026-12-08",
         "url": {
@@ -2106,13 +2106,13 @@
       "predicts": null,
       "input": "menu items of the 100 largest US restaurant chains with carbs, fat, protein, fibre and serving size as the chains publish them; no photos",
       "evidence": "years appear to end in 2018",
-      "licence_reported": "none stated on the catalogue page",
+      "licence_reported": "none stated",
       "url": "https://catalog.data.gov/dataset/dohmh-menustat-historical",
       "weights_url": null,
       "size": null,
       "verdict": "data",
-      "source": "web search by the lead, 2026-12-08; the page not opened",
-      "may_suggest": null,
+      "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
+      "may_suggest": "ask first: no licence on its page",
       "checked": {
         "date": "2026-12-08",
         "url": {
@@ -2129,13 +2129,13 @@
       "predicts": null,
       "input": "100,000 food photos with dish, ingredients, portion and kcal, protein, fat, carbs",
       "evidence": "labels are estimates, not weighed; a 2026 paper (CalorieBench-80K) reports noisy calorie labels",
-      "licence_reported": "non-commercial, as one Hub page says (terms not read)",
+      "licence_reported": "OpenRAIL-M, non-commercial; commercial use needs a separate licence",
       "url": "https://huggingface.co/datasets/Humanbased-AI/MM-Food-100K",
       "weights_url": null,
       "size": null,
       "verdict": "data",
-      "source": "web search by the lead, 2026-12-08; the page not opened",
-      "may_suggest": null,
+      "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
+      "may_suggest": "research only: not for a model we publish",
       "checked": {
         "date": "2026-12-08",
         "url": {
@@ -2146,8 +2146,7 @@
           "last_modified": "2025-08-18",
           "files": 3,
           "data_files": 1
-        },
-        "licence_differs": "reported 'non-commercial, as one Hub page says (terms not read)', the Hub records 'openrail'"
+        }
       }
     }
   ]
