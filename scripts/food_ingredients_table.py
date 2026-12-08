@@ -39,9 +39,13 @@ PICK = ("Look at the food photo. List every ingredient on the plate and estimate
         'Answer with one line of JSON only: {{"ingredients": [{{"name": string, "grams": number}}]}}')
 
 
-def table(meta: Path) -> dict[str, dict[str, float]]:
+def table(meta: Path, extra: Path | None = None) -> dict[str, dict[str, float]]:
     rows = csv.DictReader((meta / "ingredients_metadata.csv").open())
-    return {r["ingr"].strip().lower(): {"carbs": float(r["carb(g)"]), "kcal": float(r["cal/g"])} for r in rows}
+    foods = {r["ingr"].strip().lower(): {"carbs": float(r["carb(g)"]), "kcal": float(r["cal/g"])} for r in rows}
+    if extra:  # name, carbs per gram: more foods beside Nutrition5k's (a name already there keeps its value)
+        for r in csv.DictReader(extra.open()):
+            foods.setdefault(r["name"].strip().lower(), {"carbs": float(r["carbs_per_g"]), "kcal": float("nan")})
+    return foods
 
 
 # USDA SR Legacy categories left out: baby foods, American Indian foods, branded products, test materials.
@@ -227,7 +231,7 @@ def score(args, foods: dict[str, dict[str, float]], usda: Usda | None = None):
     folder.mkdir(exist_ok=True)
     if usda is not None:
         (folder / "usda_matches.tsv").write_text("".join(f"{k}\t{v[0] if v else ''}\t{v[1] if v else ''}\n" for k, v in sorted(usda.cache.items())))
-    (folder / ("summary_usda.json" if usda is not None else "summary.json")).write_text(json.dumps(summary, indent=2) + "\n")
+    (folder / ("summary_usda.json" if usda is not None else "summary_extra.json" if args.extra_table else "summary.json")).write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 
 
@@ -239,9 +243,10 @@ def main():
     parser.add_argument("--score")
     parser.add_argument("--bits", type=int, choices=[16, 8, 4], default=16, help="weights in 8 or 4 bits for a model too big for the card")
     parser.add_argument("--max-new-tokens", type=int, default=512)
+    parser.add_argument("--extra-table", type=Path, help="CSV name,carbs_per_g of foods to add to Nutrition5k's table")
     parser.add_argument("--usda", type=Path, help="SR Legacy CSV folder: score against the USDA table instead of Nutrition5k's")
     args = parser.parse_args()
-    foods = table(args.out / "meta")
+    foods = table(args.out / "meta", args.extra_table)
     if args.model:
         ask(args, list(foods))
     if args.score:

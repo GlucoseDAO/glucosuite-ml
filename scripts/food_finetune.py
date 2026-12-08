@@ -17,7 +17,8 @@ answer to learn, its weighed ingredients with their grams in the JSON `food_ingr
 `nutritionverse` adds dishes from other kitchens: every photo of every NutritionVerse-Real dish (NV_SRC, the
 unpacked Kaggle set) that is not in the 60-dish test folder NV_TESTDIR, shrunk to 640 px into `img_nv/`, with the
 dish's weighed items as the answer (hyphens in names read as spaces), to `finetune/train_nv.jsonl`. A dish has about
-four photos from different angles, so one pass shows each dish about four times.
+four photos from different angles, so one pass shows each dish about four times. The carbs per gram of the
+foods in those dishes go to `finetune/nv_table.csv`, for `food_ingredients_table.py --extra-table`.
 
 `train` reads the files --data names, one line one step (default `train.jsonl`), and fits LoRA adapters on the language model (the vision encoder stays frozen) at half precision, one dish a
 step with gradients summed over 8, only the answer's tokens in the loss. It saves the adapters and the optimiser to
@@ -101,6 +102,7 @@ def nutritionverse(args):
         if m:
             photos.setdefault("dish_" + m.group(1), []).append(p)
     kept = dishes = 0
+    per_gram: dict[str, list[float]] = {}  # name -> [carbs, grams] over the training dishes only
     with (args.out / "finetune" / "train_nv.jsonl").open("w") as handle:
         for r in csv.DictReader((args.src / "nutritionverse_dish_metadata3.csv").open(encoding="utf-8")):
             dish = "dish_" + r["dish_id"].removeprefix("dish_")
@@ -112,6 +114,9 @@ def nutritionverse(args):
             while r.get(f"food_item_type_{i}"):
                 name = r[f"food_item_type_{i}"].replace("-", " ").strip()
                 grams[name] = grams.get(name, 0.0) + float(r[f"food_weight_g_{i}"] or 0)
+                weighed = per_gram.setdefault(name.lower(), [0.0, 0.0])
+                weighed[0] += float(r[f"carbohydrates(g)_{i}"] or 0)
+                weighed[1] += float(r[f"food_weight_g_{i}"] or 0)
                 i += 1
             items = [{"name": n, "grams": round(g)} for n, g in grams.items() if g >= 1]
             if not items:
@@ -127,7 +132,12 @@ def nutritionverse(args):
                     image.save(photo)
                 handle.write(json.dumps({"dish": f"nv-{dish}-{n}", "photo": str(photo.relative_to(args.out)), "answer": answer}) + "\n")
                 kept += 1
-    print(f"{kept} photos of {dishes} NutritionVerse-Real dishes in {args.out / 'finetune' / 'train_nv.jsonl'}")
+    with (args.out / "finetune" / "nv_table.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["name", "carbs_per_g"])
+        writer.writerows((n, round(c / g, 5)) for n, (c, g) in sorted(per_gram.items()) if g > 0)
+    print(f"{kept} photos of {dishes} NutritionVerse-Real dishes in {args.out / 'finetune' / 'train_nv.jsonl'}; "
+          f"{len(per_gram)} of its foods, carbs per gram from the same dishes, in nv_table.csv")
 
 
 def load(model_id: str):
