@@ -2177,6 +2177,150 @@
           "weights_bytes": null
         }
       }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "MenuTracker (UK chains)",
+      "predicts": null,
+      "input": "nutrition per menu item of UK chains with over 250 staff, collected quarterly since 2021, comparable to MenuStat; no photos",
+      "evidence": "unknown whether the compiled table or only the collecting scripts are public",
+      "licence_reported": "not read",
+      "url": "https://github.com/MRC-Epid-it24/Menu_Tracker",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://github.com/MRC-Epid-it24/Menu_Tracker",
+          "state": "reachable",
+          "http": 200,
+          "github": "MRC-Epid-it24/Menu_Tracker",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "Snackly restaurant index",
+      "predicts": null,
+      "input": "1,850 items of 50 US chains parsed from the chains' own nutrition PDFs; no photos",
+      "evidence": "made by a commercial app; its page states CC BY 4.0",
+      "licence_reported": "not read",
+      "url": "https://dev.to/snacklyapp/how-i-parsed-1545-official-us-restaurant-nutrition-pdfs-and-built-an-open-0-100-nutrient-density-4pgn",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://dev.to/snacklyapp/how-i-parsed-1545-official-us-restaurant-nutrition-pdfs-and-built-an-open-0-100-nutrient-density-4pgn",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "NutritionVerse-Real",
+      "predicts": null,
+      "input": "889 photos of 251 dishes, every ingredient weighed",
+      "evidence": "a candidate second test set",
+      "licence_reported": "not read",
+      "url": "https://arxiv.org/abs/2401.08598",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://arxiv.org/abs/2401.08598",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "Danish meal images with carbohydrate content",
+      "predicts": null,
+      "input": "240 photos of Nordic meals with carbohydrate per meal and a size reference in the picture",
+      "evidence": "a candidate second test set; small",
+      "licence_reported": "not read",
+      "url": "https://data.mendeley.com/datasets/98kpkwy698/2",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://data.mendeley.com/datasets/98kpkwy698/2",
+          "state": "error",
+          "http": 500
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "Chinese food images for diabetes management",
+      "predicts": null,
+      "input": "weighed hospital meals, phone photos, nutrients per image",
+      "evidence": "a candidate second test set",
+      "licence_reported": "not read",
+      "url": "https://www.nature.com/articles/s41597-026-07334-9",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://www.nature.com/articles/s41597-026-07334-9",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "MetaFood3D",
+      "predicts": null,
+      "input": "743 food objects scanned in 3D with weight and nutrition",
+      "evidence": "objects, not plates",
+      "licence_reported": "not read",
+      "url": "https://arxiv.org/abs/2409.01966",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://arxiv.org/abs/2409.01966",
+          "state": "reachable",
+          "http": 200
+        }
+      }
     }
   ]
 }
