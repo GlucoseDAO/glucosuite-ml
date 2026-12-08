@@ -2052,6 +2052,103 @@
         }
       },
       "may_suggest": "non-commercial, say so"
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "Open Food Facts",
+      "predicts": null,
+      "input": "packaged shop products with nutrition per 100 g and per serving, barcodes, package photos",
+      "evidence": "",
+      "licence_reported": "database ODbL, photos CC BY-SA (from memory, terms not read)",
+      "url": "https://world.openfoodfacts.org/data",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the lead, from memory, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://world.openfoodfacts.org/data",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "USDA FoodData Central",
+      "predicts": null,
+      "input": "US branded products and reference foods, nutrients per 100 g; no photos",
+      "evidence": "",
+      "licence_reported": "public domain (from memory, terms not read)",
+      "url": "https://fdc.nal.usda.gov/download-datasets",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the lead, from memory, 2026-12-08",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://fdc.nal.usda.gov/download-datasets",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "MenuStat",
+      "predicts": null,
+      "input": "menu items of the 100 largest US restaurant chains with carbs, fat, protein, fibre and serving size as the chains publish them; no photos",
+      "evidence": "years appear to end in 2018",
+      "licence_reported": "none stated on the catalogue page",
+      "url": "https://catalog.data.gov/dataset/dohmh-menustat-historical",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://catalog.data.gov/dataset/dohmh-menustat-historical",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "MM-Food-100K",
+      "predicts": null,
+      "input": "100,000 food photos with dish, ingredients, portion and kcal, protein, fat, carbs",
+      "evidence": "labels are estimates, not weighed; a 2026 paper (CalorieBench-80K) reports noisy calorie labels",
+      "licence_reported": "non-commercial, as one Hub page says (terms not read)",
+      "url": "https://huggingface.co/datasets/Humanbased-AI/MM-Food-100K",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "web search by the lead, 2026-12-08; the page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "hub": "datasets/Humanbased-AI/MM-Food-100K",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "openrail",
+          "last_modified": "2025-08-18",
+          "files": 3,
+          "data_files": 1
+        },
+        "licence_differs": "reported 'non-commercial, as one Hub page says (terms not read)', the Hub records 'openrail'"
+      }
     }
   ]
 }
