@@ -1216,7 +1216,38 @@
       "verdict": "measured: worse than guessing the mean",
       "source": "our run",
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 56: carbs MAE 31.3 g, bias +27.8 g, 52% within 10 g. Always guessing the mean: 12.8 g.",
-      "may_suggest": "no: worse than guessing the mean"
+      "may_suggest": "no: worse than guessing the mean",
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "hub": "models/Qwen/Qwen3-VL-2B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2025-10-23",
+          "files": 12,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 4255140312,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/Qwen/Qwen3-VL-2B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2025-10-23",
+          "files": 12,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 4255140312,
+          "weights": "yes"
+        }
+      }
     },
     {
       "field": "food",
@@ -1233,7 +1264,38 @@
       "verdict": "measured: worse than guessing the mean",
       "source": "our run",
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 60: carbs MAE 30.7 g, bias +29.5 g, 33% within 10 g; about 11 s a photo on an RTX 2080 Ti.",
-      "may_suggest": "no: worse than guessing the mean"
+      "may_suggest": "no: worse than guessing the mean",
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "hub": "models/Qwen/Qwen3-VL-4B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2025-10-15",
+          "files": 14,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 8875719344,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/Qwen/Qwen3-VL-4B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2025-10-15",
+          "files": 14,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 8875719344,
+          "weights": "yes"
+        }
+      }
     },
     {
       "field": "food",
@@ -1250,7 +1312,38 @@
       "verdict": "measured: does not answer the question reliably",
       "source": "our run",
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. A usable answer for only 22 of 60 (it lists items instead of totals); on those 22 carbs MAE 10.8 g, bias -8.2 g, a number not comparable with the others.",
-      "may_suggest": "no: answers too rarely"
+      "may_suggest": "no: answers too rarely",
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "hub": "models/HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2026-11-12",
+          "files": 16,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 8987224056,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2026-11-12",
+          "files": 16,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 8987224056,
+          "weights": "yes"
+        }
+      }
     },
     {
       "field": "ppg",
