@@ -133,7 +133,8 @@ def ingredients(text: str) -> list[tuple[str, float]] | None:
         out = []
         for item in got.get("ingredients", []):
             try:
-                out.append((str(item["name"]).strip().lower(), float(item["grams"])))
+                # "portion_g": boba-0.8b's own name for the grams, kept as it answers
+                out.append((str(item["name"]).strip().lower(), float(item["grams"] if "grams" in item else item["portion_g"])))
             except (KeyError, TypeError, ValueError):
                 continue
         return out
