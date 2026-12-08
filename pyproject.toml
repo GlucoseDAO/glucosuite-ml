@@ -1,0 +1,17 @@
+[project]
+name = "glucosuite-ml"
+version = "0.0.0"
+description = "GlucoseDAO's ML and data-processing scripts; each script also carries its own dependencies for uv run --script"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+# What the tests under scripts/ import, directly or through the modules they test. `uv run pytest` takes it.
+dev = ["pytest>=8", "numpy>=2.0", "polars>=1.0", "onnxruntime>=1.22"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["scripts"]
+pythonpath = ["scripts"]
