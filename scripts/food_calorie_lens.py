@@ -13,6 +13,10 @@ the plate's totals, carbs from Nutrition5k's own per-gram table. It was trained 
 train split (overhead and side-camera frames) and FlavoriaFoodWeight1700; our 60 Nutrition5k dishes are from
 the official test split.
 
+It runs code downloaded from that model repository (its `model.py`, imported to build and load the network),
+pinned to the revision in REVISION, the one read before it was first run (2026-12-08); a newer revision is
+read before REVISION moves.
+
 Two answers per dish: `answers/<dish>.calorie-lens.txt`, its own totals as {"carbs_g", "mass_g"}, scored
 as the direct answer; and `answers/<dish>.calorie-lens-free.txt`, its ingredients and grams, which
 `food_ingredients_table.py --score calorie-lens` turns into carbs through our table (or USDA's).
@@ -26,6 +30,9 @@ import sys
 from pathlib import Path
 
 
+REVISION = "f0d34a638b6b572e2df601067881b56fe6848c79"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -33,7 +40,7 @@ def main():
     parser.add_argument("--name", default="calorie-lens")
     args = parser.parse_args()
     from huggingface_hub import snapshot_download
-    path = snapshot_download("shalev396/calorie-lens")
+    path = snapshot_download("shalev396/calorie-lens", revision=REVISION)
     sys.path.insert(0, path)
     import model  # the repository's own loader
 

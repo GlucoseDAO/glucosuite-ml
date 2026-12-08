@@ -1,0 +1,17 @@
+class,usda_food,aliases,note
+rice,"Rice, white, cooked, NS as to fat",white rice;steamed rice;boiled rice,FNDDS; plain
+mashed_potato,"Potato, mashed, NFS",mashed potatoes;potato puree;potatoes,FNDDS; plain
+ketchup,Ketchup,tomato sauce;catsup,FNDDS; plain
+mayonnaise,"Mayonnaise, regular",mayo;white sauce,FNDDS; plain
+green_tea,"Tea, hot, leaf, green",tea;green tea,FNDDS; plain, unsweetened assumed
+cheesecake,"Cheesecake, plain",cheese cake;cake,FNDDS; plain
+taba_nan,"Bread, naan",bread;flatbread;naan;round bread,FNDDS; Kazakh round wheat bread read as naan, the nearest plain wheat bread
+beefstroganov,,beef stroganoff;beef stroganov;beef in sauce;beef,mixed dish: no carbs until a recipe is chosen
+chicken_in_plum,,chicken in plum sauce;chicken with plums;chicken,mixed dish
+fried_dumplings,,dumplings;fried dumplings;pelmeni;potstickers,mixed dish
+fried_lagman,,lagman;fried noodles;noodles;stir fried noodles,mixed dish
+kirieshki_shashlyk,,croutons;crackers;rusks,flavoured croutons: brand product
+meatball,,meatballs;meat balls;kofta,mixed dish (filler unknown)
+napoleon,,napoleon cake;mille feuille;layered cake;cake,layered cake: no plain match
+orama_nan,,meat roll;rolled bread;stuffed bread;bread roll,rolled bread filled with meat: mixed
+shorpa,,soup;meat soup;broth,soup: mixed
