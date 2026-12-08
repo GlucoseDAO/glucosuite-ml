@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_bigideas_cases.py` (RM8): BIG IDEAs cut into a 5-minute grid of Dexcom glucose, logged carbs and
+  E4 wrist features (heart rate and RMSSD from beat intervals, skin conductance, temperature, movement), with hourly
+  forecast origins after a day of record and two checks of the clocks; tested on a real slice of person 001.
 - The model survey gains its glucose field and 18 rows: our forecasters (R.80, R.81, R.28, the older exports, the
   upper bound not to offer), glumind, Food-R1, calorie-lens, boba, our 2B fine-tune, and the datasets named in
   `#glucowatch > ML and data`; each checked against the Hub. The roadmap opens research beyond food: RM8-RM11
