@@ -2148,6 +2148,35 @@
           "data_files": 1
         }
       }
+    },
+    {
+      "field": "food",
+      "kind": "dataset",
+      "name": "FooDI-ML (Glovo)",
+      "predicts": null,
+      "input": "over 1.5 million listing photos of dishes, drinks and groceries from the Glovo app in 37 countries and 33 languages, with product name, menu section and, for part of them, a free-text description with ingredients; no nutrition values, no amounts; 316 GB",
+      "evidence": "",
+      "licence_reported": "CC BY-NC-SA (2.0 in the repository, 4.0 on the paper's page)",
+      "url": "https://github.com/Glovo/foodi-ml-dataset",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "the repository and the paper's page read on 2026-12-08; the paper's body not opened",
+      "may_suggest": "research only: non-commercial; ask Glovo before publishing a model trained on it",
+      "checked": {
+        "date": "2026-12-08",
+        "url": {
+          "url": "https://github.com/Glovo/foodi-ml-dataset",
+          "state": "reachable",
+          "http": 200,
+          "github": "Glovo/foodi-ml-dataset",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
     }
   ]
 }
