@@ -1,11 +1,12 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "accelerate", "peft>=0.13", "pillow", "num2words"]
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "accelerate", "peft>=0.13", "pillow", "huggingface_hub", "num2words"]
 # ///
 """Teach a small vision model to list a plate's ingredients and their grams (RM15), for the food table to turn into carbs.
 
     uv run --script scripts/food_finetune.py prepare --out DIR [--train 0]
     uv run --script scripts/food_finetune.py nutritionverse --out DIR --src NV_SRC --test NV_TESTDIR
+    uv run --script scripts/food_finetune.py fpb --out DIR --src FPB/FPB_Dataset/RGB --test FPB_TESTDIR [--fpb-photos 3000]
     uv run --script scripts/food_finetune.py train --out DIR --model Qwen/Qwen3-VL-2B-Instruct --run RUN [--epochs 2] [--data train.jsonl,train_nv.jsonl]
     uv run --script scripts/food_finetune.py answer --out DIR --test TESTDIR --model ... --run RUN --name NAME
 
@@ -19,6 +20,11 @@ unpacked Kaggle set) that is not in the 60-dish test folder NV_TESTDIR, shrunk t
 dish's weighed items as the answer (hyphens in names read as spaces), to `finetune/train_nv.jsonl`. A dish has about
 four photos from different angles, so one pass shows each dish about four times. The carbs per gram of the
 foods in those dishes go to `finetune/nv_table.csv`, for `food_ingredients_table.py --extra-table`.
+
+`fpb` adds Food Portion Benchmark photos (its train and val splits; grams only, no nutrition): every photo whose
+items are all weighed and none of whose classes is on the FPB test plates (TESTDIR's `truth_items.csv`), so that
+test stays foods the model never saw; all with several items, then single-food photos up to --fpb-photos, seed 7;
+to `finetune/train_fpb.jsonl`.
 
 `train` reads the files --data names, one line one step (default `train.jsonl`), and fits LoRA adapters on the language model (the vision encoder stays frozen) at half precision, one dish a
 step with gradients summed over 8, only the answer's tokens in the loss. It saves the adapters and the optimiser to
@@ -140,6 +146,47 @@ def nutritionverse(args):
           f"{len(per_gram)} of its foods, carbs per gram from the same dishes, in nv_table.csv")
 
 
+def fpb(args):
+    """Food Portion Benchmark photos for training (grams only: it holds no nutrition), none with a test class."""
+    import re
+    from huggingface_hub import hf_hub_download
+    from PIL import Image
+    names = re.search(r"names: \[(.*)\]", (args.src / "data.yaml").read_text()).group(1).replace("'", "").split(", ")
+    held = {r["class"] for r in csv.DictReader((args.test / "truth_items.csv").open())}
+    multi, single = [], []
+    for split in ("train", "val"):
+        for f in sorted((args.src / split / "labels").iterdir()):
+            rows = [line.split() for line in f.read_text().splitlines() if line.strip()]
+            if not rows or not all(len(r) > 5 and float(r[5]) > 0 for r in rows) or any(names[int(r[0])] in held for r in rows):
+                continue
+            grams: dict[str, float] = {}
+            for r in rows:
+                name = names[int(r[0])].replace("_", " ")
+                grams[name] = grams.get(name, 0.0) + float(r[5])
+            (multi if len(rows) > 1 else single).append((split, f.stem, grams))
+    rng = random.Random(7)
+    pool = multi + rng.sample(single, max(0, min(len(single), args.fpb_photos - len(multi))))
+    kept = 0
+    with (args.out / "finetune" / "train_fpb.jsonl").open("w") as handle:
+        for split, stem, grams in pool:
+            photo = args.out / "img_fpb" / f"{stem}.png"
+            if not photo.exists():
+                photo.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    src = hf_hub_download("issai/Food_Portion_Benchmark", f"FPB_Dataset/RGB/{split}/images/{stem}.jpg", repo_type="dataset")
+                except Exception as error:
+                    print(f"skip {stem}: {error}", flush=True)
+                    continue
+                image = Image.open(src).convert("RGB")
+                image.thumbnail((640, 640))
+                image.save(photo)
+            answer = json.dumps({"ingredients": [{"name": n, "grams": round(g)} for n, g in grams.items() if g >= 1]})
+            handle.write(json.dumps({"dish": f"fpb-{stem}", "photo": str(photo.relative_to(args.out)), "answer": answer}) + "\n")
+            kept += 1
+    print(f"{kept} Food Portion Benchmark photos ({len(multi)} with several items) in {args.out / 'finetune' / 'train_fpb.jsonl'}; "
+          f"left out: every photo holding one of the test's {len(held)} classes")
+
+
 def load(model_id: str):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -253,7 +300,7 @@ def answer(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("step", choices=["prepare", "nutritionverse", "train", "answer"])
+    parser.add_argument("step", choices=["prepare", "nutritionverse", "fpb", "train", "answer"])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--train", type=int, default=0, help="prepare: at most this many train dishes (0: all)")
     parser.add_argument("--model", default="Qwen/Qwen3-VL-2B-Instruct")
@@ -262,13 +309,14 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--max-steps", type=int, default=0, help="train: stop after this many steps (a smoke test)")
     parser.add_argument("--test", type=Path, help="answer: the test folder; nutritionverse: its 60-dish test folder, left out")
-    parser.add_argument("--src", type=Path, help="nutritionverse: the unpacked Kaggle set")
+    parser.add_argument("--src", type=Path, help="nutritionverse: the unpacked Kaggle set; fpb: FPB_Dataset/RGB with its labels")
+    parser.add_argument("--fpb-photos", type=int, default=3000, help="fpb: every photo with several items, then single ones up to this")
     parser.add_argument("--data", default="train.jsonl", help="train: comma-separated files in finetune/")
     parser.add_argument("--name", help="answer: the name the answers are filed under")
     parser.add_argument("--repetition-penalty", type=float, default=1.0,
                         help="answer: >1 lowers every token already written (1.0: off); a tuned model can loop off its domain")
     args = parser.parse_args()
-    {"prepare": prepare, "nutritionverse": nutritionverse, "train": train, "answer": answer}[args.step](args)
+    {"prepare": prepare, "nutritionverse": nutritionverse, "fpb": fpb, "train": train, "answer": answer}[args.step](args)
 
 
 if __name__ == "__main__":
