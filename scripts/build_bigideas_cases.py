@@ -74,8 +74,21 @@ def wrist(folder: Path, pid: str) -> pl.DataFrame:
     return out.sort("t")
 
 
+# Release 1.1.3's food log of person 003 has no header and 11 columns; read against its calories, the 9th is total
+# carbs (gumdrops: 130 kcal, 33 g). Any other layout without a header is refused.
+HEADERLESS_11 = ["date", "time", "time_begin", "logged_food", "amount", "unit", "searched_food", "calorie", "total_carb",
+                 "sugar", "protein"]
+HEADERLESS_READ: list[str] = []
+
+
 def meals(path: Path) -> pl.DataFrame:
     df = pl.read_csv(path, infer_schema_length=0)
+    if "time_begin" not in df.columns:
+        if len(df.columns) != len(HEADERLESS_11):
+            raise SystemExit(f"{path}: no header and {len(df.columns)} columns, a layout this script does not know")
+        df = pl.read_csv(path, infer_schema_length=0, has_header=False, new_columns=HEADERLESS_11)
+        HEADERLESS_READ.append(path.name)
+        print(f"{path.name}: no header; read as {', '.join(HEADERLESS_11)}", flush=True)
     return (df.select(pl.col("time_begin").str.to_datetime(strict=False).alias("t"),
                       pl.col("total_carb").cast(pl.Float64, strict=False).alias("carbs_g"))
             .drop_nulls("t").fill_null(0.0))
@@ -140,6 +153,7 @@ def main():
     manifest = {"source": str(args.src), "release": args.src.name, "licence": "ODC-By 1.0 (LICENSE.txt of the release)",
                 "code": f"scripts/build_bigideas_cases.py at {commit}", "bin": "5 min, [t, t+5 min)",
                 "clock": "Dexcom, food log and E4 taken as one local clock; the release names no time zone",
+                "food_logs_without_header": {"files": HEADERLESS_READ, "read_as": HEADERLESS_11},
                 "people": per.to_dicts(), "origins": orig.height,
                 "origins_with_truth_120": orig["truth_120"].count(), "checks": checks(grid)}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=1, default=str) + "\n")

@@ -104,3 +104,15 @@ def test_every_wrist_signal_keeps_its_own_bins(built):
     lo, hi = grid["t"].min(), grid["t"].max()
     eda = {floor5(datetime.fromisoformat(r[0])) for r in csv.reader((person / "EDA_001.csv").open()) if r[0][:1].isdigit()}
     assert grid.drop_nulls("eda")["t"].to_list() == sorted(b for b in eda if lo <= b <= hi)
+
+
+def test_a_food_log_without_header_is_read_by_its_known_layout_or_refused(tmp_path):
+    import build_bigideas_cases as b
+    raw = SRC / "003" / "Food_Log_003.csv"
+    rows = [r for r in csv.reader(raw.open()) if r]
+    got = b.meals(raw)
+    assert got.height == len(rows) and math.isclose(got["carbs_g"].sum(), sum(float(r[8] or 0) for r in rows))
+    odd = tmp_path / "Food_Log_x.csv"
+    odd.write_text("\n".join(",".join(r[:10]) for r in rows[:3]) + "\n")
+    with pytest.raises(SystemExit, match="does not know"):
+        b.meals(odd)
