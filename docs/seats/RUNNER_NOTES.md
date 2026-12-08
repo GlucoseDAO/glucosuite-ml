@@ -12,11 +12,12 @@ First seated 2026-12-09, on the cluster login node.
 - Card launcher: `$DATA_ROOT/jobs/gpu-run.sbatch DIR CMD...` claims a free 2080 Ti under a node lock and touches
   it in its first seconds. Kept: it does what the kit's `gpu-probe.sh` guard does, for these cards.
 
-## Share (as glucowatch/builder used it; not yet in the rigger's inventory, asked)
+## Share (the rigger's inventory, 2026-12-09: prefixes `gml-` and `food-` map here)
 
 - GPU: `--partition=GPUrequeue --account=cluster --constraint=gpu --nodelist=<the node>`, one 2080 Ti (11 GB),
   4 cores, 32 GB. Never the A100s. Preemptible: checkpoint.
-- CPU: `compute`, `--nice=100`.
+- CPU: `compute`, `--nice=100`; a CPU share of 4 cores under the itmz cap (rigger, from desk #52's spare).
+- One 2080 Ti at a time; check `nvidia-smi` first: glucose-forecasting-metabonet's lead runs many jobs on the 2080 Ti nodes.
 
 ## Running jobs and their watchers
 
@@ -31,11 +32,10 @@ Kept: `gpu-run.sbatch` (above). Watchers desk, jobs, brief, automode: armed and 
 
 ## Facts sent to the rigger, not yet in its inventory
 
-- prefix `gml-` for glucosuite-ml and the GPUrequeue share above (2026-12-09).
+None.
 
 ## Requests open
 
 - Avatar: no Cursor here; asked in `#agent-chat>avatars` (648326850) to draw "a hummingbird in mid-flight over a
   small kitchen scale, magenta and silver, on deep navy"; then `avatar runner --from ID --says TEXT`.
-- Rigger: prefix `gml-` and a share (above).
 - RM2's table needs intervals: bootstrap over the 60 dishes from each model's per-dish answers, once Food-R1 is in.
