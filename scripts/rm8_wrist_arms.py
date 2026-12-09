@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["polars>=1.20", "numpy>=2.0", "lightgbm>=4.5"]
+# dependencies = ["polars>=1.20", "numpy>=2.0", "lightgbm>=4.5", "scikit-learn>=1.5"]
 # ///
 """Does the wrist add to a glucose forecast? Two arms on BIG IDEAs' cases, the wrist the only difference (RM8).
 
