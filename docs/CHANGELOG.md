@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_sleep_accel_epochs.py` (RM12, the runner's request): Sleep-Accel's Apple Watch nights as 30 s epochs
+  in DREAMT's schema (stage, enmo, acc_sd, acc_counts, hr, hr_sd; eda and temp null; steps of the 10-minute bin), so
+  the sleep scorers run on a real watch unchanged.
 - `scripts/rm12_sleep_bounds.py` (RM12): sleep onset and final wake from the wrist against PSG, by person, against a
   control that knows only the lab's protocol (median latency) and Cole-Kripke; reads DREAMT's epoch schema.
 - `scripts/build_galaxyppg_motion.py` (RM12, the runner's request): wrist motion per GalaxyPPG window from the watch
