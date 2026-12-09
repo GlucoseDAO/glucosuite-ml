@@ -81,7 +81,8 @@ HRV as truth; the E4's 64 Hz pulse as a second wrist; the watch's own reported h
 ## RM10 — Sleep stages from the wrist: DREAMT
 
 State: epochs built (`dreamt-epochs-v1`, job 6779396, code `11169e2`); the runs `unattended`. Owner: `runner`, with
-`builder` for any survey model it wants wired in.
+`builder` for any survey model it wants wired in. The one open model that fits, Oxford's `asleep`, runs outside
+code at load (a pickle, torch.hub): `blocked: desk #159`, default skip, its published numbers quoted.
 Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
 stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its licence, read 2026-12-09, is the PhysioNet
 Restricted Health Data License 1.5.0: research only, access never shared, no attempt to identify anyone; so it stays
