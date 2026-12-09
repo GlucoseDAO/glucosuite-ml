@@ -70,3 +70,7 @@ This is the control the wrist features must beat. R.80 trained on people with ty
 non-diabetic and prediabetic, with no insulin, so the MARD is lower than on MetaboNet (flatter glucose). The
 scorer's rows at 240 to 600 min are not a designed result: the cases carry truth to 120 min only, and those rows
 read neighbouring origins' answers. Ignore them.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 01:50 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 `gml-run-bigideas-arms`, compute, 4 cores | `b95d0f4` | running |
