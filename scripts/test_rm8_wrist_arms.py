@@ -52,3 +52,16 @@ def test_the_bootstrap_difference_of_an_arm_with_itself_is_zero_and_signs_follow
     assert bootstrap_difference(f, "a", "a") == (0.0, 0.0, 0.0)
     d, lo, hi = bootstrap_difference(f, "a", "b")
     assert d < 0 and lo <= d <= hi < 0
+
+
+def test_ridge_recovers_a_linear_relation_shrinks_to_the_mean_and_survives_missing_values():
+    from rm8_wrist_arms import ridge_fit_predict
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=(400, 3))
+    y = 2 * x[:, 0] - x[:, 2] + 5
+    test = rng.normal(size=(50, 3))
+    np.testing.assert_allclose(ridge_fit_predict(x, y, test, 1e-9), 2 * test[:, 0] - test[:, 2] + 5, atol=1e-6)
+    np.testing.assert_allclose(ridge_fit_predict(x, y, test, 1e12), y.mean(), atol=1e-3)
+    x[::7, 1] = np.nan
+    test[::3, 1] = np.nan
+    assert np.isfinite(ridge_fit_predict(x, y, test, 10.0)).all()

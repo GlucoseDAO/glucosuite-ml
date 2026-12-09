@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- RM8's arms take `--model gbm-shrunk` and `--model ridge`, fixed before rescoring: the first run's correction
+  (`gbm`) lost to R.80 alone by 0.6 to 1.3 points, which could hide a small wrist gain.
+- RM9 gains the source `watch_ppg_slope`: beats timed at the steepest rise before each peak, between samples, each
+  run at its measured sample period: the first scoring found peak-timed HRV from the watch at the null.
 - `scripts/rm9_hrv_score.py`: wrist HRV scored against the chest ECG, with a within-person shuffled null (RM9).
 - `scripts/build_galaxyppg_hrv.py` (RM9): GalaxyPPG's sessions cut into 60 s and 300 s windows, heart rate, RMSSD and
   SDNN from four beat sources (Polar H10 chest as reference, the watch's own intervals, beats we find in its 25 Hz

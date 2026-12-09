@@ -45,6 +45,7 @@ def test_the_beats_found_do_not_depend_on_the_signal_sign():
     assert len(a_t) > 100
     np.testing.assert_array_equal(a_t, b_t)
     assert a["runs"] == b["runs"] and a["flipped"] + b["flipped"] == a["runs"]
+    np.testing.assert_array_equal(ppg_beats(t, x, "slope")[0], ppg_beats(t, -x, "slope")[0])
 
 
 @real
@@ -66,3 +67,14 @@ def test_best_lag_finds_a_known_shift_of_the_real_chest_signal():
     lag, err = best_lag(ref, beat_hr(t - 37_000, rr))
     assert lag == 37 and err == 0
     assert best_lag(ref.head(100), ref) == (None, None)
+
+
+def test_steepest_rise_is_found_between_samples():
+    from build_galaxyppg_hrv import steepest_rise
+    step = 10.0
+    t = np.arange(0, 1000, step)
+    for true in (503.7, 512.0, 498.2):
+        x = np.tanh((t - true) / 40.0)  # steepest exactly at `true`
+        peak = len(t) - 1
+        got = steepest_rise(x, t, int(np.searchsorted(t, true + 150)), step)
+        assert abs(got - true) < 1.0, (true, got)

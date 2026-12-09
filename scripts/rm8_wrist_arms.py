@@ -7,7 +7,7 @@
     uv run --script scripts/rm8_wrist_arms.py --cases CASES_DIR --out OUT_DIR [--predictions R80/predictions.parquet]
 
 CASES_DIR is what `build_bigideas_cases.py` wrote (`grid.parquet`, `origins.parquet`). For each origin and
-horizon (30, 60, 90, 120 min) a gradient-boosted model learns the error of a base forecast: R.80's when
+horizon (30, 60, 90, 120 min) a model (--model: gradient-boosted, a shrunk one, or ridge) learns the error of a base forecast: R.80's when
 --predictions gives it (`benchmark_heldout.py --predictions`, subject_id `<cohort>:<person>`), else the last value.
 
 - arm `glucose`: the glucose history (last value, its change over 15, 30 and 60 min, mean and spread over 2 h),
@@ -34,8 +34,15 @@ import polars as pl
 
 HORIZONS = (30, 60, 90, 120)
 STEP = 5
-PARAMS = dict(n_estimators=300, learning_rate=0.03, num_leaves=15, min_child_samples=40, subsample=0.8, subsample_freq=1,
-              colsample_bytree=0.8, random_state=7, verbose=-1)
+# --model gbm: the first run's settings (4762178) overfitted 16 people and lost to R.80 alone; --model gbm-shrunk and
+# ridge were fixed before any rescoring (2026-12-09), for a correction that can keep R.80's level
+MODELS = {
+    "gbm": dict(n_estimators=300, learning_rate=0.03, num_leaves=15, min_child_samples=40, subsample=0.8, subsample_freq=1,
+                colsample_bytree=0.8, random_state=7, verbose=-1),
+    "gbm-shrunk": dict(n_estimators=100, learning_rate=0.02, num_leaves=4, min_child_samples=150, subsample=0.8,
+                       subsample_freq=1, colsample_bytree=0.8, reg_lambda=10.0, random_state=7, verbose=-1),
+    "ridge": dict(alpha=100.0),
+}
 WRIST = ("hr", "rmssd_ms", "eda", "temp", "acc_mean", "acc_sd")
 
 
@@ -80,12 +87,31 @@ def features(grid: pl.DataFrame, origins: pl.DataFrame) -> pl.DataFrame:
     return pl.DataFrame(out)
 
 
-def leave_one_person_out(x: np.ndarray, y: np.ndarray, people: np.ndarray) -> np.ndarray:
-    from lightgbm import LGBMRegressor
+def ridge_fit_predict(x_train, y_train, x_test, alpha: float) -> np.ndarray:
+    """Ridge on standardised features; a missing value becomes the training median, with a 0/1 column saying so."""
+    med = np.nanmedian(x_train, axis=0)
+    med = np.where(np.isfinite(med), med, 0.0)
+
+    def prep(x):
+        miss = ~np.isfinite(x)
+        return np.hstack([np.where(miss, med, x), miss.astype(float)])
+    a, b = prep(x_train), prep(x_test)
+    mu, sd = a.mean(0), a.std(0)
+    sd[sd == 0] = 1.0
+    a, b = (a - mu) / sd, (b - mu) / sd
+    coef = np.linalg.solve(a.T @ a + alpha * np.eye(a.shape[1]), a.T @ (y_train - y_train.mean()))
+    return y_train.mean() + b @ coef
+
+
+def leave_one_person_out(x: np.ndarray, y: np.ndarray, people: np.ndarray, model: str = "gbm") -> np.ndarray:
     pred = np.full(len(y), np.nan)
     for p in np.unique(people):
         test, train = people == p, (people != p) & np.isfinite(y)
-        pred[test] = LGBMRegressor(**PARAMS).fit(x[train], y[train]).predict(x[test])
+        if model == "ridge":
+            pred[test] = ridge_fit_predict(x[train], y[train], x[test], MODELS["ridge"]["alpha"])
+        else:
+            from lightgbm import LGBMRegressor
+            pred[test] = LGBMRegressor(**MODELS[model]).fit(x[train], y[train]).predict(x[test])
     return pred
 
 
@@ -105,6 +131,7 @@ def main():
     parser.add_argument("--cases", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--predictions", type=Path, help="R.80's forecasts per origin (benchmark_heldout.py --predictions)")
+    parser.add_argument("--model", choices=list(MODELS), default="gbm", help="the correction model, the same in both arms")
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version")
@@ -140,7 +167,7 @@ def main():
         arms = {"glucose": g_cols, "glucose+wrist": g_cols + w_cols}
         for arm, cols in arms.items():
             x = frame.select(cols).to_numpy().astype(np.float64)
-            frame = frame.with_columns(pl.Series(arm, frame["base"].to_numpy() + leave_one_person_out(x, y, people)))
+            frame = frame.with_columns(pl.Series(arm, frame["base"].to_numpy() + leave_one_person_out(x, y, people, args.model)))
         parts.append(frame.select("person", "t", pl.lit(h).alias("minutes"), "truth", "base", "glucose", "glucose+wrist"))
         print(f"{h} min done, {time.time() - began:.0f} s", flush=True)
     preds = pl.concat(parts)
@@ -159,7 +186,7 @@ def main():
     preds.write_parquet(args.out / "predictions.parquet")
     summary.write_csv(args.out / "summary.csv")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
-    (args.out / "run.json").write_text(json.dumps({"cases": str(args.cases), "base": base_name, "code": commit, "params": PARAMS,
+    (args.out / "run.json").write_text(json.dumps({"cases": str(args.cases), "base": base_name, "code": commit, "model": args.model, "params": MODELS[args.model],
                                                     "glucose_features": g_cols, "wrist_features": w_cols,
                                                     "seconds": round(time.time() - began)}, indent=1) + "\n")
     with pl.Config(tbl_cols=20, tbl_width_chars=220):

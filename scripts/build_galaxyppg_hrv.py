@@ -16,6 +16,8 @@ beat intervals give mean heart rate, RMSSD and SDNN:
   100 Hz and cleaned, its sign chosen so the cleaned pulse is skewed upward (a pulse rises fast and falls slowly;
   Elgendi 2016's skewness index), peaks found by NeuroKit2 (Elgendi), intervals between successive peaks. The sign
   is read from the watch signal alone, never from the chest's; the manifest counts the runs flipped;
+- `watch_ppg_slope`: the same beats timed at the steepest rise before each peak, between samples (added after the
+  first scoring found the peak-timed HRV at the null; chosen from the literature before rescoring, not tuned);
 - `e4_ibi`: the Empatica E4's beat intervals.
 
 Every source is cleaned by one rule: intervals of 300 to 2000 ms, and none that differs by more than 20 % from the
@@ -44,7 +46,7 @@ import numpy as np
 import polars as pl
 
 POLAR_OFFSET_MS = 9 * 3600 * 1000
-SOURCES = ("polar", "watch_ibi", "watch_ppg", "e4_ibi")
+SOURCES = ("polar", "watch_ibi", "watch_ppg", "watch_ppg_slope", "e4_ibi")
 FLIPS: dict[str, dict] = {}
 MAX_ALIGN_BPM = 5.0
 
@@ -95,8 +97,33 @@ def watch_ppg(z, uid):
     return t, rr
 
 
-def ppg_beats(t: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Beat times and intervals (ms) from a 25 Hz PPG, and how many runs were read with their sign flipped."""
+def watch_ppg_slope(z, uid):
+    df = read(z, f"Dataset/{uid}/GalaxyWatch/PPG.csv")
+    if df is None:
+        return None
+    df = df.filter(pl.col("status") == 0).sort("timestamp")
+    t, rr, _ = ppg_beats(df["timestamp"].to_numpy().astype(np.float64), df["ppg"].to_numpy().astype(np.float64), "slope")
+    return t, rr
+
+
+def steepest_rise(cleaned: np.ndarray, up_t: np.ndarray, peak: int, step_ms: float) -> float | None:
+    """The time of the steepest rise in the 300 ms before a peak, between samples by a parabola through the slope."""
+    lo = max(0, peak - int(round(300 / step_ms)))
+    d = np.diff(cleaned[lo: peak + 1])
+    if len(d) < 3:
+        return None
+    k = int(np.argmax(d))
+    offset = 0.0
+    if 0 < k < len(d) - 1:
+        den = d[k - 1] - 2 * d[k] + d[k + 1]
+        offset = 0.5 * (d[k - 1] - d[k + 1]) / den if den != 0 else 0.0
+    return float(up_t[lo + k] + (0.5 + offset) * step_ms) if -0.5 <= offset <= 0.5 else None
+
+
+def ppg_beats(t: np.ndarray, x: np.ndarray, fiducial: str = "peak") -> tuple[np.ndarray, np.ndarray, dict]:
+    """Beat times and intervals (ms) from a 25 Hz PPG, and how many runs were read with their sign flipped.
+    fiducial `peak`: the systolic peak; `slope`: the steepest rise before it (Peralta et al. 2019 recommend it for
+    pulse-rate variability), timed between samples. A run's sample period is its own measured mean (40.1 to 40.4 ms)."""
     import neurokit2 as nk
     from scipy.signal import resample_poly
     beats_t, flipped, runs = [], 0, 0
@@ -105,16 +132,21 @@ def ppg_beats(t: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray, dic
     for seg_t, seg_x in zip(np.split(t, cuts), np.split(x, cuts)):
         if len(seg_t) < 250:
             continue
+        step = (seg_t[-1] - seg_t[0]) / (len(seg_t) - 1) / 4
         up = resample_poly(seg_x, 4, 1)
-        up_t = np.linspace(seg_t[0], seg_t[0] + (len(up) - 1) * 10.0, len(up))
+        up_t = seg_t[0] + np.arange(len(up)) * step
         cleaned = nk.ppg_clean(up, sampling_rate=100)
         runs += 1
         if skew(cleaned) < 0:
             cleaned, flipped = -cleaned, flipped + 1
         _, info = nk.ppg_peaks(cleaned, sampling_rate=100, method="elgendi")
         peaks = np.asarray(info["PPG_Peaks"], dtype=int)
-        if len(peaks) > 1:
+        if fiducial == "slope":
+            found = [steepest_rise(cleaned, up_t, p, step) for p in peaks]
+            pt = np.array([f for f in found if f is not None])
+        else:
             pt = up_t[peaks]
+        if len(pt) > 1:
             beats_t.append(np.column_stack([pt[1:], np.diff(pt)]))
     counts = {"runs": runs, "flipped": flipped}
     if not beats_t:
@@ -194,7 +226,8 @@ def main():
     people = args.people.split(",") if args.people else sorted({n.split("/")[1] for n in z.namelist() if n.count("/") >= 2 and n.split("/")[1].startswith("P")})
     rows, lags, missing = [], {}, {}
     for uid in people:
-        beats = {"polar": polar(z, uid), "watch_ibi": watch_ibi(z, uid), "watch_ppg": watch_ppg(z, uid), "e4_ibi": e4_ibi(z, uid)}
+        beats = {"polar": polar(z, uid), "watch_ibi": watch_ibi(z, uid), "watch_ppg": watch_ppg(z, uid),
+                 "watch_ppg_slope": watch_ppg_slope(z, uid), "e4_ibi": e4_ibi(z, uid)}
         missing[uid] = sorted(k for k, v in beats.items() if v is None)
         # the watch's clock is the reference (the session log shares it): the chest is moved onto it by heart rate,
         # then the E4's beats onto the moved chest
