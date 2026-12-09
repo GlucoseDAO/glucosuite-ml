@@ -86,3 +86,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - State: survey search running (one agent, 2026-12-09); rows checked by `validate_model_survey.py` before they go in;
   shortlist then posted in research. Glucose-linked candidates named to the runner: PAT on NHANES 2011-14 for HbA1c,
   Jovanova's watch recipe for insulin resistance (needs AI-READI's wearable files: the owner's access step), AI-PPG Age.
+- The owner, next message: "Ask astra for additional ideas and then implement. It is especially important that model
+  should run with either watch or phone data as there are many datasets and models trained on expensive medical
+  hardware that doesn't translate to watch or phone". Astra (Codex) asked 2026-12-09; every survey row says whether
+  it needs medical hardware (finger PPG 125 Hz, ECG, PSG, E4 skin conductance, hip accelerometer).
