@@ -91,5 +91,7 @@ on the cluster and only aggregates are reported. The release's beat intervals ar
 
 State: `unattended`, after RM10. Owner: `runner`.
 Question: does an open PPG atrial-fibrillation detector hold on Galaxy Watch PPG? Data: PulseWatch (538 GB, already
-on the cluster); its terms are not yet read. Control: the detector's published numbers, quoted as not reproduced
+on the cluster; Samsung Gear S3 and Galaxy Watch 3, 50 Hz, 30 s segments, adjudicated NSR, AF and PAC/PVC labels, stroke
+survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared by the authors on request, no data
+licence in the folder (code MIT); so restricted: research only, never redistributed, aggregates only. Control: the detector's published numbers, quoted as not reproduced
 here, and the majority class.
