@@ -182,3 +182,5 @@ machine and this project that reading the code does not reveal.
 This repository runs seats of the seats kit (agent-seat-blueprints): `runner` and `builder`. The seat table is
 `.blueprints.toml`; each seat's priming lives under `docs/seats/`, with the table of seats in
 `docs/seats/README.md`.
+- Topics in `#glucosuite-ml`: food reports go to `food`, research beyond food to `research`. The owner, 2026-12-09:
+  "please put research beyong food to research topic".
