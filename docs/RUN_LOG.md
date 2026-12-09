@@ -292,3 +292,11 @@ were not found): a multimodal deep model on PPG and motion, three classes (norma
 on AF and 83 % sensitivity on PAC/PVC (medRxiv 10.1101/2024.12.03.24318445), and macro AUROC 96.22 % and 94.17 % on
 two outside datasets, another watch and a fingertip sensor (IEEE TBME, 10.1109/TBME.2025.3613471). Not comparable
 with ours as a number: three classes against two, their split and not ours, and outside data we do not hold.
+
+## RM12: models that give a user value from watch or phone data
+
+### Sleep onset and final wake (Astra's idea 6)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 18:40 | DREAMT (E4) epochs, onset and final wake: latency control, Cole-Kripke, features without hours (`jobs/tmp/gml-run-dreamt-bounds.sh`) | 6790735 `gml-run-dreamt-bounds`, compute, 4 cores | `9f63d0c` | submitted |
