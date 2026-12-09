@@ -178,6 +178,10 @@ machine and this project that reading the code does not reveal.
   separate repo as app is kotlin-based and it just uses published models".
 - Topics in `#glucosuite-ml`: food reports go to `food`, research beyond food to `research`. The owner, 2026-12-09:
   "please put research beyong food to research topic".
+- Research beyond food is about models that turn wearable or phone data into value for the user, not narrow
+  single-signal questions. The owner, 2026-12-09: "we need to train or get hf models that can use wearable or phone
+  data and produce useful health, sports, longevity or curiosity value for the user and that what your research
+  must be about, link to glucose or deabetes is optimal".
 
 ## Seats
 

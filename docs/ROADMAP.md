@@ -40,6 +40,21 @@ in `docs/model-survey.json`; the datasets below already lie on the cluster in kr
 forecasting repository gains from heart rate, steps, sleep or exercise (the maintainer's records, MetaboNet), and
 kron-ppg-age reads a wrist worse than guessing the median (kron-fm's ppg-trainer; that model stays theirs).
 
+## RM12 — Models that give a user value from wearable or phone data
+
+State: `unattended`. Owner: `builder` (step 1, the survey rows), `runner` (steps 2 and 3).
+The owner, 2026-12-09, redirecting the research: "we need to train or get hf models that can use wearable or phone
+data and produce useful health, sports, longevity or curiosity value for the user"; a link to glucose or diabetes is
+a plus, not a must. RM8 to RM11 are scored and become building blocks (AF from the watch works, sleep/wake is
+moderate, the watch's HRV is not usable).
+
+1. Survey open models (Hugging Face, GitHub) that take PPG, accelerometer, heart rate, sleep or steps and give a
+   user-facing output: fitness (VO2max, recovery), sleep, activity, stress, biological age, rhythm. Licence and
+   weights checked for each, into `docs/model-survey.json`. Candidates named before any check: PaPaGei, NormWear,
+   Oxford's activity models, kron-ppg-age (licence open).
+2. Run each usable one on the public data we hold, against a simple control; rank by what it gives the user.
+3. Fine-tune the best foundation model on the outputs that matter, glucose-linked first where the data allow.
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
