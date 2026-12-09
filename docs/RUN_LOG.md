@@ -46,3 +46,12 @@ Conclusion carried: the fine-tunes learn a menu, not portions; only FPB, with fo
 | 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `builder` worktree | running |
 | queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | pending |
 | queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | pending |
+
+## RM8: glucose and the wrist (BIG IDEAs)
+
+Cases: `benchmark/bigideas-wrist-v1/` under the data folder (builder, code `fb8d0aa`, job 6778910): 16 people,
+2,708 hourly origins after 24 h of record.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 01:20 | control: R.80 (`dce2aea1`) fed glucose only (insulin, carbs, heart rate missing) and the last value, on the given origins; `benchmark_heldout.py --targets` over the cases converted to its MetaboNet layout (`jobs/tmp/gml-run-bigideas-control.sh`) | 6779022 `gml-run-bigideas-control`, compute, 4 cores | `cf7018f` | running |
