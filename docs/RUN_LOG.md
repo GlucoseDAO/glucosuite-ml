@@ -43,9 +43,18 @@ Conclusion carried: the fine-tunes learn a menu, not portions; only FPB, with fo
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `builder` worktree | running |
+| 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `21de07e` (`builder` worktree) | direct done; table failed: out of GPU memory on the third dish of each test, 07:10 |
 | queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | pending |
 | queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | pending |
+| queued | Food-R1 table again, 4 bits, `expandable_segments`, answers `food-r1-4bit` (`jobs/tmp/gml-run-foodr1-table.sh`) | 6782053 `gml-run-foodr1-table` (afterany 6778495) | main | pending |
+
+Food-R1 direct (6778293): the photo step asked every photo in the N5k folder (2,816), not the 60 test dishes, so
+it ran 7 h against an estimate of 2.5 h; only the 60 are scored. Carbs MAE in grams, 95 % bootstrap over dishes:
+N5k 7.3 [4.6, 11.0], bias +4.6, 60 of 60 answers parsed; NV 21.6 [12.6, 35.8], bias -14.4, 57 of 60 parsed. FPB
+plate grams 167.9 on 59 of 60 plates (`food_fpb_score.py`, which gave the earlier rows' 142.4, 131.1, 198.4,
+220.3 and 319.9 again, so the numbers compare). Against the controls: no better than Opus on carbs (6.6, 18.1),
+and on FPB under the mean guess (190.7) but behind Codex (142.4) and the untuned 4B table (131.1). The 8-bit
+table step held 10.5 of 10.6 GB and stopped on the third dish; it runs again at 4 bits as its own answers.
 
 ## RM8: glucose and the wrist (BIG IDEAs)
 
