@@ -79,10 +79,17 @@ The owner, 2026-12-09, widening the inputs: "Also as phone has audio, camera and
 account. Also take that we can combine stuff with strava or Samsung health import". Candidates to check: pulse from
 a fingertip on the phone camera (HRV where the watch failed); fitness from Strava or Samsung Health workouts (VO2max
 estimate, heart-rate recovery, training load, their trend; FitRec's Endomondo workouts to train on); voice and cough
-models. The builder asks Astra about these.
+models. The builder's Astra run on these (2026-12-09, 14 ideas; survey rows with `runs_on`, `runs_from_export`, 3fe2516):
+rank two meals by likely 2 h glucose rise from a food photo and watch summaries (CGMacros, CC BY-NC-SA); a
+diabetic-foot wound photo flagged for review (DFUC2021); which workouts lower glucose in youth with T1D (T1DEXIP,
+Vivli); expected heart rate along a repeated run (FitRec/Endomondo); morning readiness from daily summaries
+(PMData); commute modes (SHL); night breathing from bedside audio (HeAR); cough count (COUGHVID); wheeze (SMART-Ped);
+voice steadiness (mPower); typing disruption (Mobile-Stress); mood from routine change (GLOBEM, weak); pulse and
+low oxygen from face or fingertip video (MMPD, M3PD, UW).
 
-Order taken (runner, 2026-12-09): 6 (a consumer watch against PSG, the scorer of RM10 reused), 5 (data held),
-7 (the glucose link: meals), then PAT on NHANES and 3. Datasets fetched and features built by the builder.
+Order taken (runner, 2026-12-09): Astra's 6, sleep onset and wake on an Apple Watch (Sleep-Accel fetched; epochs
+in DREAMT's schema asked of the builder); 5, the heart-rate flag (motion features, job 6790692); the meal ranking by
+2 h glucose rise (CGMacros, fetch asked); 7, the meal reminder (WISDM fetched); then PAT on NHANES and 3.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
