@@ -99,3 +99,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   `benchmark/galaxyppg-motion-v1/`. CGMacros (CC BY-NC-SA) fetching to `raw/cgmacros/` unasked, for the meal-glucose idea.
 - Survey: 27 watch-or-phone rows in 3fe2516 (`runs_on`, `runs_from_export`). Astra's 14 audio/camera/import ideas
   sent to the runner for RM12 (648638694); the brief and answer are not kept in git.
+- Built 2026-12-09 for RM12: `benchmark/sleep-accel-epochs-v1/` (1da2851, 31 people, 26,773 epochs, DREAMT schema),
+  `benchmark/cgmacros-meals-v1/` (a150dc6, 45 people, 1,706 meals; files differ in columns by participant),
+  `benchmark/galaxyppg-motion-v1/` (9da9991). All handed to the runner.
+- Samsung Health exports of the owner and of Livia (2026-10-24) sit in the large-file area under `private/`
+  (`anton_samsung/`, `livia_samsung/`): `com.samsung.health.hrv` holds hourly records, mostly at night, of the watch's
+  own SDNN and RMSSD per 5-min window stepped 30 s (4,666 and 5,218 records over 577 and 663 days). No reference but
+  a few 30 s spot ECGs. Personal data: counts only in chat, nothing into git.
+- Open: a public set with watch-reported HRV beside an ECG (search running, for the runner).
