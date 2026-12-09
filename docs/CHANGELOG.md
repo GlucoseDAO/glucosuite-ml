@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_pulsewatch_features.py` (RM11): beat-interval irregularity per PulseWatch segment (RMSSD, CV, pNN50,
+  turning-point ratio, Shannon entropy, beat count, usable share), the classical AF features; no successive-interval
+  filter, since that irregularity is AF.
 - `scripts/build_pulsewatch_segments.py` (RM11): PulseWatch's adjudicated 30 s watch PPG segments (50 Hz) with
   their labels (normal, AF, PAC/PVC), read from the raw tars in their three layouts (one column; time, PPG and 0
   from subject 035 on; time, PPG, a small integer and time in the AF trial); undocumented negative codes and conflicting labels left out and counted; tested
