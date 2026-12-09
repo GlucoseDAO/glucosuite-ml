@@ -124,3 +124,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Correction (runner, 2bf6897): on self-chosen CGMacros meals nothing ranks meals by rise (watch 0.48, photo 0.53,
   true macros 0.52, held out by person); the earlier signal was the study's set meals. Meal compare: no; told
   `#glucowatch>ui` (its honest form is "My spikes").
+- Dryad: the owner downloads it by hand (648649084) into `raw/finnish-loneliness/` (made). Then: unpack, build
+  per-person-night Samsung against Oura night HRV for the runner. Waits on the owner's upload.
