@@ -192,3 +192,13 @@ read from the abstract, not checked against its tables): macro F1 0.75 +- 0.10 s
 wake/NREM/REM on 1,373 internal PSG nights; 0.67 +- 0.11 sleep/wake on 53 external nights. Ours on DREAMT: 0.69
 and 0.49. Different people (a general cohort against sleep-clinic patients), different devices (wrist accelerometer
 alone against the E4's four signals), and their F1 may be pooled differently: not comparable as a ranking.
+
+## RM11: atrial fibrillation from a watch's PPG (PulseWatch)
+
+Features: `benchmark/pulsewatch-features-v1/` (builder, code `0f86285`, job 6779554): beat irregularity per 30 s
+segment of 50 Hz watch PPG; 106 subjects; AF in about 13 subjects, nearly all of their segments. Shared by the
+authors on request, no data licence: aggregates only.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 02:22 | `rm11_af_score.py` (its tests first): never-AF, nRMSSD, Shannon entropy and turning-point ratio alone, LightGBM on all features; AF against the rest; 5 folds by subject; intervals over subjects | 6779741 `gml-run-pulsewatch-af` | `eb0f7df` | running |
