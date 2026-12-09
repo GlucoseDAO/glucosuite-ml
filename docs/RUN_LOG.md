@@ -201,4 +201,24 @@ authors on request, no data licence: aggregates only.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:22 | `rm11_af_score.py` (its tests first): never-AF, nRMSSD, Shannon entropy and turning-point ratio alone, LightGBM on all features; AF against the rest; 5 folds by subject; intervals over subjects | 6779741 `gml-run-pulsewatch-af` | `eb0f7df` | running |
+| 2026-12-09 02:22 | `rm11_af_score.py` (its tests first): never-AF, nRMSSD, Shannon entropy and turning-point ratio alone, LightGBM on all features; AF against the rest; 5 folds by subject; intervals over subjects | 6779741 `gml-run-pulsewatch-af`, 1 min, 5 tests passed | `eb0f7df` | done |
+
+Result (`results/pulsewatch-af-v1/`): 158,029 segments with usable beats (coverage 93 % normal, 99 % AF, 97 %
+PAC/PVC), 106 subjects, 24,267 AF segments in 34 subjects. AF against the rest; 95 % intervals over subjects.
+
+| Method | AUROC | Sensitivity | Specificity | PAC/PVC called AF |
+|---|---|---|---|---|
+| never AF | 0.500 | 0 | 1 | 0 |
+| turning-point ratio alone | 0.798 [0.762, 0.830] | 0.857 | 0.639 | 0.62 |
+| nRMSSD alone | 0.843 [0.766, 0.899] | 0.940 | 0.668 | 0.91 |
+| Shannon entropy alone | 0.944 [0.921, 0.963] | 0.926 [0.892, 0.965] | 0.842 [0.790, 0.882] | 0.24 |
+| LightGBM, all features | 0.982 [0.973, 0.990] | 0.946 [0.913, 0.978] | 0.944 [0.923, 0.959] | 0.18 |
+
+Null check, since AF sits in one trial's subjects (4xx: 23,951 of 24,267 AF segments) and a score could tell trials
+apart rather than rhythms. Within each trial that has both classes, Shannon entropy alone, fitted on nothing, still
+separates AF: AUROC 0.962 in trial 0xx (168 AF segments), 0.929 in 3xx (148), 0.902 in 4xx. Features that carry no
+rhythm do not: usable share 0.506 and mean interval 0.406 over all. So beat irregularity carries AF on this watch.
+The LightGBM's extra over Shannon may partly read trial differences (mean interval is 0.03 within 4xx, a fast rate in
+AF), so Shannon's 0.944 is the safer number. PAC/PVC is as irregular as AF by RMSSD (91 % called AF by it) but not by
+entropy (24 %), as the builder saw. Control not reproduced here: the authors' published numbers (Han et al., ICASSP
+2025), not yet quoted.
