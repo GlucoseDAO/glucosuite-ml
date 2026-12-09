@@ -45,7 +45,7 @@ Conclusion carried: the fine-tunes learn a menu, not portions; only FPB, with fo
 |---|---|---|---|---|
 | 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `21de07e` (`builder` worktree) | direct done; table failed: out of GPU memory on the third dish of each test, 07:10 |
 | queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | done 08:28, 11,510 steps in 1 h 18 min, final loss 0.24 |
-| queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | running from 08:28 |
+| queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | done 08:40, 60 of 60 answers on each test |
 | queued | Food-R1 table again, 4 bits, `expandable_segments`, answers `food-r1-4bit` (`jobs/tmp/gml-run-foodr1-table.sh`) | 6782053 `gml-run-foodr1-table` (afterany 6778495) | main | pending |
 
 Food-R1 direct (6778293): the photo step asked every photo in the N5k folder (2,816), not the 60 test dishes, so
@@ -55,6 +55,55 @@ plate grams 167.9 on 59 of 60 plates (`food_fpb_score.py`, which gave the earlie
 220.3 and 319.9 again, so the numbers compare). Against the controls: no better than Opus on carbs (6.6, 18.1),
 and on FPB under the mean guess (190.7) but behind Codex (142.4) and the untuned 4B table (131.1). The 8-bit
 table step held 10.5 of 10.6 GB and stopped on the third dish; it runs again at 4 bits as its own answers.
+
+### The three tests in one table (RM2)
+
+`scripts/food_summary_table.py --food DIR` (written to `summary_table.csv` in the food folder), 2026-12-09 09:00.
+Mean absolute error, 95 % percentile bootstrap over the dishes (2,000 draws); a count where answers are missing or
+did not parse. Table rows price the listed foods with Nutrition5k's table plus the NutritionVerse one, as the
+earlier rows were scored; every earlier number is reproduced (the test checks them against the two scorers).
+
+| Model | N5k carbs g | NV carbs g | FPB plate g |
+|---|---|---|---|
+| mean guess | 12.8 [10.7, 15.0] | 30.6 [22.4, 42.2] | 190.7 [154.3, 231.8] |
+| Opus | 6.6 [4.7, 8.6] | 18.1 [10.2, 31.1] | not run |
+| Sonnet | 7.0 [5.5, 8.7] | 19.2 [11.2, 32.2] | not run |
+| Haiku | 8.7 [6.7, 11.0] | 22.1 [13.6, 35.2] | not run |
+| Codex | 4.0 [3.0, 5.1] | 17.9 [10.2, 30.9] | 142.4 [107.5, 180.3] |
+| Food-R1 8B, 8 bits, direct | 7.3 [4.4, 10.8] | 21.6 [12.8, 35.0] (57 of 60) | 167.9 [127.6, 213.7] (59 of 60) |
+| Qwen3-VL 4B, direct | 30.7 [22.8, 39.5] | 42.8 [32.0, 56.9] | 141.9 [103.9, 182.5] |
+| Qwen3-VL 4B, table | 6.8 [5.1, 8.9] | 23.6 [15.2, 36.9] | 131.1 [95.0, 170.1] |
+| 2B LoRA on N5k | 3.7 [2.5, 5.1] | 24.7 [14.6, 40.1] (54 of 60) | 220.3 [182.5, 264.8] (59 of 60) |
+| 2B LoRA on N5k + NV | 3.8 [2.6, 5.3] | 15.3 [8.5, 23.7] | 198.4 [160.1, 239.6] |
+| 2B LoRA on N5k + FPB | 4.2 [2.7, 5.9] | 21.6 [12.9, 35.4] | 147.1 [122.8, 178.3] |
+| calorie-lens | 3.6 [2.3, 5.1] | 32.4 [22.8, 45.3] | 319.9 [263.5, 381.5] |
+| boba-0.8b, table | 3.3 [1.5, 5.6] (54 of 60) | 27.4 [15.6, 46.3] (39 of 60) | not run |
+
+How to read it: the NV intervals are wide (a few large dishes), so most NV rows do not differ from each other; the
+N5k-trained rows learn that cafeteria's menu (3.6 to 4.2 g) and lose it on NV; on FPB, with foods no model trained
+on, the lowest errors are the untuned 4B (131 table, 142 direct), Codex (142) and the FPB-trained 2B (147); of
+these only the last was compared with the mean guess on paired plates (below). Opus, Sonnet and Haiku have not
+run on FPB. Food-R1's table row waits on 6782053.
+
+### RM3 verdict: the 2B trained with FPB photos
+
+Paired on the same FPB plates (5,000 draws), plate-gram error of the FPB-trained 2B minus another's:
+
+| Against | Difference g | Better on |
+|---|---|---|
+| mean guess | -43.6 [-86.1, -3.3] | 37 of 60 |
+| 2B on N5k + NV | -51.2 [-92.1, -10.6] | 37 of 60 |
+| 2B on N5k | -74.1 [-118.9, -29.6] | 42 of 59 |
+| 4B untuned, table | +16.0 [-24.2, +56.5] | 23 of 60 |
+| Codex | +4.8 [-34.5, +44.3] | 31 of 60 |
+
+Training on FPB plates (test classes left out) brings the 2B from worse than guessing to level with Codex and the
+untuned 4B; no difference from those two is shown. It ranks plates by weight less well than they do (Spearman
+0.59, against 0.68 Codex, 0.84 the 4B table, 0.67 and 0.77 the earlier fine-tunes), so the gain is mostly the
+plate size it learned, not a better reading of each plate. It names few test foods as the class file does (12 of
+146 items matched), as expected with those classes left out. N5k stays at 4.2 g; on NV 26 of its 177 listed names
+match no table food and count 0 g, so its 21.6 g there is not a fair carbs number. Verdict: plates from elsewhere
+teach plate size; a gain in reading portions is not shown.
 
 ## RM8: glucose and the wrist (BIG IDEAs)
 
