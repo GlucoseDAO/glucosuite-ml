@@ -27,9 +27,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Hello to the secretary and the note to glucowatch's lead (RM2-RM7 listed here): sent with the hello.
 - Watchers: desk, jobs, brief, automode armed and alive (2026-12-09). First-seating report sent to the kit's
   builder in `#agent-chat>seating` (2026-12-09).
-- Avatar: no Cursor on this machine; drawing asked in `#agent-chat>avatars` ("a beaver stacking sugar cubes into a
-  small dam, amber and slate blue"). Open: when a seat replies with the picture, `watchdog.py avatar builder --from
-  ID --says 'TEXT'`.
+- Avatar: set 2026-12-09, a beaver stacking sugar cubes into a small dam. Cursor is not here; Codex draws:
+  `codex exec --skip-git-repo-check --sandbox workspace-write -C DIR "draw ... save it as avatar.png"`, then
+  `watchdog.py avatar builder DIR/avatar.png --says TEXT`.
 
 ## Research handoff (session 65bb21b0, the owner's request of 2026-12-09)
 
