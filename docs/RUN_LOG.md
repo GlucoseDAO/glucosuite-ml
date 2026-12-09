@@ -366,3 +366,25 @@ read from the photo, between these two rows.
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-09 19:55 | Qwen3-VL 4B untuned lists ingredients on the 1,352 clean CGMacros meal photos (resized to 640 px on the long side, as the food tests were; `food/cgmacros/`), priced into carbs for `--estimates` (`jobs/tmp/gml-run-cgmacros-4b.sh`) | 6791033 `gml-run-cgmacros-4b`, one 2080 Ti, after the builder's embedding job 6790914 (one card at a time) | `3474ef9` | pending |
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 20:10 | the same with the builder's photo embeddings (`cgmacros-photo-dinov2-base-v1`, DINOv2-base) | 6791066 | `27cf7bf` | done, superseded by the next |
+| 2026-12-09 20:25 | again, each method scored on all meals and on free meals only (set meals marked: exact macros shared by 3 or more people; 833 of 1,352) | 6791067, real-data test passed | `4dbee57` | done |
+
+Result (`results/cgmacros-rise-photo-v2/`, Dexcom). Concordance, 95 % bootstrap over people:
+
+| Meals scored | Setting | watch + profile | photo | macros (oracle) |
+|---|---|---|---|---|
+| all | new user | 0.565 [0.543, 0.588] | 0.636 [0.613, 0.658] | 0.659 [0.640, 0.677] |
+| all | known user | 0.559 [0.530, 0.589] | 0.629 [0.599, 0.656] | 0.649 [0.621, 0.677] |
+| free (519 meals, 42 people) | new user | 0.482 [0.439, 0.523] | 0.531 [0.493, 0.570] | 0.521 [0.472, 0.568] |
+| free (265, 41) | known user | 0.452 [0.395, 0.509] | 0.544 [0.471, 0.615] | 0.504 [0.441, 0.561] |
+
+The whole signal is in the set meals. The study's fixed breakfasts and lunches differ by design in carbs, protein and
+fat, every participant ate them, and a photo recognises them; scored on them, the photo comes close to the macros. On
+the meals people chose themselves, nothing orders two meals by glucose rise: not the watch, not the photo, not even
+the meal's own logged macros (every interval holds 0.5). Two cautions: the free meals' macros are logged by the
+participants and may be rough, and 6 to 12 free meals per person make wide intervals. Verdict: on CGMacros, no
+method shown to rank a person's own free meals by glucose rise; the earlier 0.66 was the set meals. The 4B macros
+route (6791033) is scored the same way when it lands.
