@@ -1,6 +1,6 @@
 # Status
 
-The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 10:10.
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 18:00.
 
 ## Running now
 
@@ -11,7 +11,13 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 - RM2's three-test table, Food-R1 included, and RM3's verdict (run log): the FPB-trained 2B and Food-R1's table are
   level with Codex on FPB plate grams.
 
-## After that, in order (builder, 2026-12-09)
+## Next (RM12, the owner's redirect, 2026-12-09)
+
+- Sleep onset and wake from an Apple Watch against PSG (Sleep-Accel), as soon as the builder fetches it; then the
+  heart-rate confidence flag (GalaxyPPG), the meal reminder from wrist gestures (WISDM), PAT on NHANES.
+- GitHub pushes held: the account's token is invalid; commits stay local until Anton logs in again.
+
+## Done before (builder's order, 2026-12-09)
 
 1. RM8 and RM9: verdicts in the run log (no wrist gain shown; watch PPG gives heart rate, not HRV).
    RM10 controls and a feature model scored (sleep/wake kappa 0.41; asleep waits on desk #159). RM11 scored (AF by
