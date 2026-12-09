@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm10_sleep_score.py`: sleep stages from the wrist against the majority stage and Cole-Kripke, by person (RM10).
 - `scripts/build_pulsewatch_features.py` (RM11): beat-interval irregularity per PulseWatch segment (RMSSD, CV, pNN50,
   turning-point ratio, Shannon entropy, beat count, usable share), the classical AF features; no successive-interval
   filter, since that irregularity is AF.

@@ -153,3 +153,15 @@ from the chest) and not HRV: with two beat timings fixed in advance, RMSSD from 
 the same person's other windows are (44 ms against a null of 46), reading about 44 ms high. The E4's 64 Hz
 intervals do track the chest at rest (RMSSD 7.4 ms against 11.2). In motion no wrist source gives either. The
 builder stops tuning the pipeline on this test (a third timing picked by score would be a fork).
+
+## RM10: sleep stages from the wrist (DREAMT)
+
+Epochs: `benchmark/dreamt-epochs-v1/` (builder, code `11169e2`, job 6779396): 100 people, 80,247 epochs of 30 s.
+Sleep-clinic patients, many with apnea: every number here is for them. PhysioNet Restricted licence: aggregates only.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 02:05 | `rm10_sleep_score.py` (with its tests on the real epochs first): majority, Cole-Kripke (scale fitted on the training people), LightGBM on wrist features; 5 folds grouped by person; tasks 2, 3, 4 classes | 6779586 `gml-run-dreamt-sleep` | this file's commit | running |
+
+Note: a first try ran the scorer's real-data test on the login node, where LightGBM took 5 cores for 18 min; it was
+stopped and the test moved into the job.
