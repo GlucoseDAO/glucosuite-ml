@@ -69,7 +69,7 @@ def test_majority_is_level_with_chance_on_the_real_epochs():
     pytest.importorskip("sklearn")
     epochs = pl.read_parquet(EPOCHS)
     people = epochs["sid"].unique().sort()[:12]
-    scores = pl.DataFrame(list(score.run(epochs.filter(pl.col("sid").is_in(people)), folds=3, seed=0)))
+    scores = pl.DataFrame(list(score.run(epochs.filter(pl.col("sid").is_in(people.to_list())), folds=3, seed=0)))
     majority = scores.filter(pl.col("method") == "majority")
     assert majority["kappa"].abs().max() < 1e-9
     assert set(scores["method"]) == {"majority", "features", "cole-kripke"}

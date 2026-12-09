@@ -161,7 +161,26 @@ Sleep-clinic patients, many with apnea: every number here is for them. PhysioNet
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:05 | `rm10_sleep_score.py` (with its tests on the real epochs first): majority, Cole-Kripke (scale fitted on the training people), LightGBM on wrist features; 5 folds grouped by person; tasks 2, 3, 4 classes | 6779586 `gml-run-dreamt-sleep` | `4480660` | running |
+| 2026-12-09 02:05 | `rm10_sleep_score.py` (with its tests on the real epochs first): majority, Cole-Kripke (scale fitted on the training people), LightGBM on wrist features; 5 folds grouped by person; tasks 2, 3, 4 classes | 6779586 `gml-run-dreamt-sleep`, 1 min, 6 tests passed | `4480660` | done |
 
 Note: a first try ran the scorer's real-data test on the login node, where LightGBM took 5 cores for 18 min; it was
 stopped and the test moved into the job.
+
+Result (`results/dreamt-sleep-v1/summary.csv`): mean over 100 people, 95 % bootstrap interval over people.
+
+| Task | Method | Accuracy | Cohen's kappa | Macro F1 |
+|---|---|---|---|---|
+| sleep / wake | majority | 0.748 [0.713, 0.782] | 0 | 0.421 |
+| sleep / wake | Cole-Kripke | 0.798 [0.766, 0.825] | 0.321 [0.284, 0.359] | 0.632 [0.605, 0.658] |
+| sleep / wake | features | 0.807 [0.781, 0.832] | 0.414 [0.377, 0.451] | 0.690 [0.666, 0.713] |
+| wake / NREM / REM | majority | 0.644 [0.614, 0.672] | 0 | 0.273 |
+| wake / NREM / REM | features | 0.700 [0.678, 0.720] | 0.298 [0.267, 0.330] | 0.491 [0.470, 0.513] |
+| wake / light / deep / REM | majority | 0.611 [0.583, 0.638] | 0 | 0.227 |
+| wake / light / deep / REM | features | 0.666 [0.644, 0.687] | 0.273 [0.242, 0.303] | 0.420 [0.398, 0.442] |
+
+Paired, sleep/wake, features minus Cole-Kripke: kappa +0.093 [0.066, 0.120], better in 81 of 100 people; accuracy
++0.010 [0.000, 0.019]. So wrist heart rate, skin conductance and temperature add to movement for telling wake from
+sleep, but only modestly (kappa 0.41, "moderate"), and staging beyond sleep/wake is weak (kappa 0.27 to 0.30). These are
+the controls and a plain reference; the roadmap's question, whether the survey's open sleep models beat the movement
+rule, waits on one wired in (builder's, on request). The test's polars deprecation (`is_in` with a Series) fixed in the
+next commit.
