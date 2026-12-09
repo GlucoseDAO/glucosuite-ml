@@ -68,3 +68,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   AF sits in about 13 subjects (4xx): splits must be by subject. Tests need `PULSEWATCH_DIR` (the Synapse folder).
 - A pipe ending in `| tail` hides pytest's exit: check `$?` of pytest itself before a commit (it let one through
   with the runner's unfinished, untracked test failing; main itself passed).
+- RM11 features: `benchmark/pulsewatch-features-v1/` (job 6779554, `0f86285`), handed to the runner. Pretrained AF
+  detectors checked (survey `7ba1a5a`): none usable without the owner's word. RM10's open model (`asleep`) waits on
+  desk #159 (filed 2026-12-09, default skip); check it daily while open.
