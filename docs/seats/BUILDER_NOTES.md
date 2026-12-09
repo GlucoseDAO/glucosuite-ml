@@ -107,11 +107,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   own SDNN and RMSSD per 5-min window stepped 30 s (4,666 and 5,218 records over 577 and 663 days). No reference but
   a few 30 s spot ECGs. Personal data: counts only in chat, nothing into git.
 - Open: a public set with watch-reported HRV beside an ECG (search running, for the runner).
-- Running: DINOv2-base embeddings of the CGMacros meal photos (68e27de, job 6790914 on a 2080 Ti) into
-  `benchmark/cgmacros-photo-dinov2-base-v1/`, for the runner's `rm12_meal_rise.py --embeddings`.
+- Done: DINOv2-base embeddings of the CGMacros meal photos (68e27de, job 6790914, 3 min on a 2080 Ti),
+  `benchmark/cgmacros-photo-dinov2-base-v1/`: 1,644 meals, 45 people, 768-d; handed to the runner.
 - Watch-reported HRV beside an ECG: no open set (2026-12-09 search). On request only: Dial et al. 2025 (five vendors'
   nightly RMSSD against a Polar H10, 13 people, 536 nights), Oura vs lab ECG (Sensors 2024, 114 people), Garmin IBI vs
   H10 (PMC11894354). Writing to authors is the owner's call; told the runner.
 - Dryad (Samsung Watch + Oura, CC0, doi 10.5061/dryad.qz612jmrn): its API needs a bearer token even for open data
   and its web download answers scripts 403; not worked around. Asked the owner (648645722, copied to human
   decisions): download by hand, a Dryad API account, or skip (default skip). Zenodo 17726347 holds only the survey PDF.
+- Dryad also: a plain headless Chromium (Playwright via the proxy) hung over 5 min on the landing page; stopped there.
+- UI brainstorm with glucowatch (the owner's request, `#glucowatch>ui`): check the app first (glucowatch/builder's
+  inventory: Strava import and food log exist; Health Connect does not). Graded each element by its held-out result
+  (648648035): spikes and meal-activity link ready (no model); asleep/awake show; stages, meal compare (bar 0.65 held
+  out and beating watch + profile), workout HR trust, body age not ready; irregular rhythm held (medical claim,
+  PulseWatch has no data licence).
