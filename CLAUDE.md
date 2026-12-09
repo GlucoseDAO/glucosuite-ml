@@ -176,11 +176,11 @@ machine and this project that reading the code does not reveal.
 
 - Moved out of glucowatch on 2026-12-08 with its history (glucowatch D15). The owner: "ML-only stuff must be
   separate repo as app is kotlin-based and it just uses published models".
+- Topics in `#glucosuite-ml`: food reports go to `food`, research beyond food to `research`. The owner, 2026-12-09:
+  "please put research beyong food to research topic".
 
 ## Seats
 
 This repository runs seats of the seats kit (agent-seat-blueprints): `runner` and `builder`. The seat table is
 `.blueprints.toml`; each seat's priming lives under `docs/seats/`, with the table of seats in
 `docs/seats/README.md`.
-- Topics in `#glucosuite-ml`: food reports go to `food`, research beyond food to `research`. The owner, 2026-12-09:
-  "please put research beyong food to research topic".
