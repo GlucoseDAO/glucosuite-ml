@@ -215,7 +215,7 @@ def run_person(item) -> tuple[list[dict], list[dict]]:
         wanted, truth, dropped = given_origins(person, targets, prepared, start_of)
     rows, kept = [], []
     began = time.time()
-    first = np.datetime64(person["time"][0].replace(second=0, microsecond=0), "m")
+    first = np.datetime64(person["time"][0].replace(second=0, microsecond=0), "m").astype("datetime64[s]")
     for name, model in models:
         forecasts = model.run(prepared, start_of, wanted)
         for row in score(truth, forecasts, model.horizon):
