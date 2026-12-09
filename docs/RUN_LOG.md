@@ -161,7 +161,7 @@ Sleep-clinic patients, many with apnea: every number here is for them. PhysioNet
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:05 | `rm10_sleep_score.py` (with its tests on the real epochs first): majority, Cole-Kripke (scale fitted on the training people), LightGBM on wrist features; 5 folds grouped by person; tasks 2, 3, 4 classes | 6779586 `gml-run-dreamt-sleep` | this file's commit | running |
+| 2026-12-09 02:05 | `rm10_sleep_score.py` (with its tests on the real epochs first): majority, Cole-Kripke (scale fitted on the training people), LightGBM on wrist features; 5 folds grouped by person; tasks 2, 3, 4 classes | 6779586 `gml-run-dreamt-sleep` | `4480660` | running |
 
 Note: a first try ran the scorer's real-data test on the login node, where LightGBM took 5 cores for 18 min; it was
 stopped and the test moved into the job.
