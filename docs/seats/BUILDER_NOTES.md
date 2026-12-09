@@ -40,3 +40,15 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   wrist features per window, written to a new versioned path under the data folder with a manifest.
 - Open for the catalogue: kron-ppg-age's licence, AGPL-3.0 on the Hub against CC BY 4.0 in the trainer's word.
 - Waiting: glucowatch's lead's answer on any other ML or data item it still holds.
+
+## Research, 2026-12-09 night
+
+- Licences (glucowatch's correspondence, its D14): they don't hold back research; read before anything ships.
+- RM8: the wrist arms `scripts/rm8_wrist_arms.py` (`b95d0f4`, dependency fix `2bef0ae`); the runner runs them over
+  R.80 (job 6779198). R.80 glucose-only control: 9.62 % MARD at 60 min (last value 12.29).
+- RM9: `scripts/build_galaxyppg_hrv.py` (`52ab44d`); full build job 6779233 to `benchmark/galaxyppg-hrv-v1/`.
+  Found: the chest's clock is UTC+9 (README), P03's watch lags it by 8 s. Beats from the watch PPG read RMSSD too
+  high (timing jitter); the sign of the green signal differs between people and runs, now chosen by skewness.
+  Tests need `GALAXYPPG_ZIP` (and neurokit2: `uv run --with neurokit2 --with scipy --with pandas pytest`).
+- Heavy work never on the login node: the PPG variant check was killed there (exit 137); NeuroKit's `bishop`
+  peaks ran out of 32 GB on a 40-minute signal.
