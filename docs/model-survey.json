@@ -2855,6 +2855,142 @@
       "checked": {
         "date": "2026-12-09"
       }
+    },
+    {
+      "field": "ppg",
+      "kind": "model",
+      "name": "FELA-PPG",
+      "year": null,
+      "predicts": "atrial fibrillation from a PPG window",
+      "input": "single-channel wrist or finger PPG, 25 s window",
+      "evidence": "",
+      "licence_reported": "Lowdown Labs Lovely License 1.0 per search snippet (research preview); terms not read",
+      "url": "https://huggingface.co/lowdown-labs/fela-ppg",
+      "weights_url": null,
+      "size": null,
+      "verdict": "candidate for RM11",
+      "source": "web search 2026-12-09, page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/lowdown-labs/fela-ppg",
+          "state": "gated",
+          "http": 200,
+          "licence_on_hub": "other",
+          "last_modified": "2026-07-06",
+          "files": 14,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 4609900,
+          "weights": "gated"
+        },
+        "licence_differs": "reported 'Lowdown Labs Lovely License 1.0 per search snippet (research preview); terms not read', the Hub records 'other'"
+      }
+    },
+    {
+      "field": "ppg",
+      "kind": "model",
+      "name": "revised DeepBeat",
+      "year": null,
+      "predicts": "atrial fibrillation from a PPG window",
+      "input": "PPG at 32 Hz",
+      "evidence": "AF and signal quality, multi-task (after Torres Soto and Ashley 2020)",
+      "licence_reported": "not read",
+      "url": "https://huggingface.co/llan00/revised_deepbeat",
+      "weights_url": null,
+      "size": "about 112k parameters",
+      "verdict": "candidate for RM11",
+      "source": "web search 2026-12-09, page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/llan00/revised_deepbeat",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-04-18",
+          "files": 4,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 457844,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "ppg",
+      "kind": "model",
+      "name": "SiamAF",
+      "year": null,
+      "predicts": "atrial fibrillation from a PPG window",
+      "input": "ECG and PPG, siamese",
+      "evidence": "arXiv 2310.09203",
+      "licence_reported": "not read",
+      "url": "https://github.com/chengstark/SiamAF",
+      "weights_url": null,
+      "size": null,
+      "verdict": "candidate for RM11",
+      "source": "web search 2026-12-09, page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/chengstark/SiamAF",
+          "state": "reachable",
+          "http": 200,
+          "github": "chengstark/SiamAF",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".h5",
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 62760811
+        }
+      }
+    },
+    {
+      "field": "ppg",
+      "kind": "model",
+      "name": "BayesBeat",
+      "year": null,
+      "predicts": "atrial fibrillation from a PPG window",
+      "input": "noisy PPG",
+      "evidence": "arXiv 2011.00753; paper says weights and code are public",
+      "licence_reported": "not read",
+      "url": "https://github.com/Sarathismg/BayesBeat",
+      "weights_url": null,
+      "size": null,
+      "verdict": "candidate for RM11",
+      "source": "web search 2026-12-09, page not opened",
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/Sarathismg/BayesBeat",
+          "state": "reachable",
+          "http": 200,
+          "github": "Sarathismg/BayesBeat",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 738019
+        }
+      }
     }
   ]
 }
