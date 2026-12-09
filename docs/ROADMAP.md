@@ -10,7 +10,7 @@ seed 7) and every number so far are in `#glucowatch > carbs and food`.
 
 ## RM2 — One table of all three food tests: Food-R1's table row
 
-State: `unattended`, after job 6782053. Owner: `runner`.
+State: `unattended`, after the builder fixes the ingredient-list reader (run log). Owner: `runner`.
 The table is built (`scripts/food_summary_table.py`, run log). Left: Food-R1's ingredient-table answers, run again
 at 4 bits after 8 bits ran out of memory, as one more row; and Opus, Sonnet and Haiku on FPB, held by glucowatch's
 lead for the account's weekly window.
