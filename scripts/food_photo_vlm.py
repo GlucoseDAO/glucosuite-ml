@@ -7,7 +7,9 @@
     uv run --script scripts/food_photo_vlm.py --out DIR --model Qwen/Qwen3-VL-2B-Instruct --name qwen3-vl-2b
 
 DIR is the folder `food_photo_eval.py` filled: its photos in `img/<dish>/rgb.png` and its answers in
-`answers/`. Each answer is written as `answers/<dish>.<name>.txt`, so `food_photo_eval.py --estimators NAME`
+`answers/`. Only the dishes its `estimates.csv` names (the test dishes) are asked, as
+`food_ingredients_table.py` does; without that file it refuses, and --all-photos asks every photo in `img/`
+on purpose (a folder of 2,816 photos took 7 h when only 60 were scored). Each answer is written as `answers/<dish>.<name>.txt`, so `food_photo_eval.py --estimators NAME`
 scores it beside Claude and Codex. An answer already there is not asked again. The model runs at half
 precision on a GPU (--bits 8 or 4 for a model too big for the card); a phone would run a 4-bit copy, which this
 does not measure. --max-new-tokens gives a model that reasons before it answers room to finish.
@@ -15,13 +17,10 @@ does not measure. --max-new-tokens gives a model that reasons before it answers 
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 import time
 from pathlib import Path
-
-import torch
-from PIL import Image
-from transformers import AutoProcessor
 
 sys.path.insert(0, str(Path(__file__).parent))
 from food_photo_eval import PROMPT  # noqa: E402  the same question Claude and Codex were asked
@@ -41,6 +40,24 @@ def load_model(model_id: str, bits: int):
     return model.eval(), dtype
 
 
+def photos_to_ask(out: Path, all_photos: bool = False) -> list[str]:
+    """The dishes to ask: those `estimates.csv` names, or with all_photos every dish in `img/` with a photo.
+
+    A dish `estimates.csv` names without a photo is refused, as is a folder without `estimates.csv` unless
+    all_photos: asking a different set from the one scored must never happen silently."""
+    photos = {p.name for p in (out / "img").iterdir() if (p / "rgb.png").exists()}
+    if all_photos:
+        return sorted(photos)
+    names = out / "estimates.csv"
+    if not names.exists():
+        raise SystemExit(f"{names} not found: it names the test dishes; pass --all-photos to ask every photo in img/")
+    test = {row["dish"] for row in csv.DictReader(names.open())}
+    missing = sorted(test - photos)
+    if missing:
+        raise SystemExit(f"{len(missing)} dishes in {names} have no img/<dish>/rgb.png, first {missing[:3]}")
+    return sorted(test)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -48,12 +65,16 @@ def main():
     parser.add_argument("--name", required=True)
     parser.add_argument("--bits", type=int, choices=[16, 8, 4], default=16)
     parser.add_argument("--max-new-tokens", type=int, default=256)
+    parser.add_argument("--all-photos", action="store_true", help="ask every photo in img/, not only the dishes estimates.csv names")
     args = parser.parse_args()
-    dishes = sorted(p.name for p in (args.out / "img").iterdir() if (p / "rgb.png").exists())
+    dishes = photos_to_ask(args.out, args.all_photos)
     todo = [d for d in dishes if not (args.out / "answers" / f"{d}.{args.name}.txt").exists()]
     print(f"{args.name}: {len(dishes)} photos, {len(todo)} to ask", flush=True)
     if not todo:
         return
+    import torch
+    from PIL import Image
+    from transformers import AutoProcessor
     processor = AutoProcessor.from_pretrained(args.model)
     model, dtype = load_model(args.model, args.bits)
     question = PROMPT.format(where="")

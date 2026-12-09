@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_photo_vlm.py`: asks only the dishes the folder's `estimates.csv` names (the test dishes), and refuses
+  a folder without it; `--all-photos` asks every photo on purpose. Food-R1 had asked all 2,816 Nutrition5k photos
+  for 60 scored dishes (7 h).
 - `scripts/rm10_sleep_score.py`: sleep stages from the wrist against the majority stage and Cole-Kripke, by person (RM10).
 - `scripts/build_pulsewatch_features.py` (RM11): beat-interval irregularity per PulseWatch segment (RMSSD, CV, pNN50,
   turning-point ratio, Shannon entropy, beat count, usable share), the classical AF features; no successive-interval
