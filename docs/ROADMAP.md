@@ -89,7 +89,8 @@ on the cluster and only aggregates are reported. The release's beat intervals ar
 
 ## RM11 — Heart rhythm from a watch: PulseWatch
 
-State: `unattended`, after RM10. Owner: `runner`.
+State: segments built (`pulsewatch-segments-v3`, job 6779533, code `a77aaa1`); the runs `unattended`. Owner:
+`runner`, with `builder` for any detector it wants wired in.
 Question: does an open PPG atrial-fibrillation detector hold on Galaxy Watch PPG? Data: PulseWatch (538 GB, already
 on the cluster; Samsung Gear S3 and Galaxy Watch 3, 50 Hz, 30 s segments, adjudicated NSR, AF and PAC/PVC labels, stroke
 survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared by the authors on request, no data
