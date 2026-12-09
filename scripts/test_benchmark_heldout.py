@@ -8,7 +8,13 @@ import unittest
 
 import numpy as np
 
-from benchmark_heldout import STEP_MINUTES, forecast_rows, masked_history, origins, score
+import datetime
+import tempfile
+from pathlib import Path
+
+import polars as pl
+
+from benchmark_heldout import STEP_MINUTES, forecast_rows, masked_history, origin_clock, origins, predictions_frame, score
 
 NAN = np.nan
 
@@ -35,6 +41,19 @@ class ForecastRowsTest(unittest.TestCase):
             self.assertEqual(len(errors), scored["n"])
             self.assertAlmostEqual(float(np.abs(errors).sum()), scored["abs_sum"], places=2)
         self.assertEqual({r["minutes"] for r in rows}, {30, 60, 90, 120})
+
+
+    def test_the_written_file_holds_each_origin_time_as_the_run_builds_it(self):
+        first_row = datetime.datetime(2020, 2, 13, 17, 23, 32)
+        forecasts = {0: np.arange(24, dtype=np.float32), 7: np.arange(24, dtype=np.float32) + 1}
+        frame = predictions_frame(forecast_rows("bigideas:001", "m", origin_clock(first_row), forecasts, horizon_steps=24))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "predictions.parquet"
+            frame.write_parquet(path)
+            back = pl.read_parquet(path)
+        start = datetime.datetime(2020, 2, 13, 17, 23)
+        self.assertEqual(sorted(set(back["time"].to_list())), [start, start + datetime.timedelta(minutes=35)])
+        self.assertEqual(back.filter(pl.col("time") == start, pl.col("minutes") == 60)["forecast"].item(), 11.0)
 
 
 class MaskedHistoryTest(unittest.TestCase):

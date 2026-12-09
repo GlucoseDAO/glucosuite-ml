@@ -177,6 +177,15 @@ def start_worker(bundles, threads, stride, warm, keep=False):
                  stride=stride, warm=warm, keep=keep)
 
 
+def origin_clock(first_time) -> np.datetime64:
+    """The person's first row, to the minute, in a unit polars takes (it refuses minute-unit datetimes)."""
+    return np.datetime64(first_time.replace(second=0, microsecond=0), "m").astype("datetime64[s]")
+
+
+def predictions_frame(rows: list[dict]) -> pl.DataFrame:
+    return pl.DataFrame(rows).sort("subject_id", "model", "time", "minutes")
+
+
 def forecast_rows(subject: str, name: str, first, forecasts: dict[int, np.ndarray], horizon_steps: int) -> list[dict]:
     """One row per origin and horizon: the forecast itself, for a later model to read (--predictions)."""
     return [dict(subject_id=subject, model=name, time=first + np.timedelta64(int(origin) * STEP_MINUTES, "m"), minutes=minutes,
@@ -215,7 +224,7 @@ def run_person(item) -> tuple[list[dict], list[dict]]:
         wanted, truth, dropped = given_origins(person, targets, prepared, start_of)
     rows, kept = [], []
     began = time.time()
-    first = np.datetime64(person["time"][0].replace(second=0, microsecond=0), "m").astype("datetime64[s]")
+    first = origin_clock(person["time"][0])
     for name, model in models:
         forecasts = model.run(prepared, start_of, wanted)
         for row in score(truth, forecasts, model.horizon):
@@ -280,8 +289,7 @@ def main():
     table = pl.DataFrame(rows)
     args.out.mkdir(parents=True, exist_ok=True)
     if args.predictions:
-        (pl.DataFrame([row for _, kept in parts for row in kept]).sort("subject_id", "model", "time", "minutes")
-         .write_parquet(args.out / "predictions.parquet"))
+        predictions_frame([row for _, kept in parts for row in kept]).write_parquet(args.out / "predictions.parquet")
     table.write_csv(args.out / "by_person.csv")
     summary = summarise(table)
     summary.write_csv(args.out / "summary.csv")
