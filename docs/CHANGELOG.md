@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_sleep_bounds.py` (RM12): sleep onset and final wake from the wrist against PSG, by person, against a
+  control that knows only the lab's protocol (median latency) and Cole-Kripke; reads DREAMT's epoch schema.
 - `scripts/build_galaxyppg_motion.py` (RM12, the runner's request): wrist motion per GalaxyPPG window from the watch
   alone (accelerometer level, ENMO, the motion spectrum summed over axes, its share in the pulse band, and how much
   of it sits at the watch's own heart rate or its second harmonic), joined to an HRV build's windows.
