@@ -6,7 +6,8 @@ Newest first.
 
 - `scripts/build_galaxyppg_hrv.py` (RM9): GalaxyPPG's sessions cut into 60 s and 300 s windows, heart rate, RMSSD and
   SDNN from four beat sources (Polar H10 chest as reference, the watch's own intervals, beats we find in its 25 Hz
-  PPG, the E4), one cleaning rule for all, the chest's UTC+9 clock shifted and checked by heart-rate lag.
+  PPG, the E4), one cleaning rule for all; the chest's UTC+9 clock shifted, then the chest moved onto the watch's
+  clock and the E4 onto the chest's by heart-rate lag (P15's chest is 44 s off; every E4 30 to 50 s), each lag kept.
 - `scripts/rm8_wrist_arms.py` (RM8): two arms on BIG IDEAs' cases, glucose features against glucose plus wrist
   features, one gradient-boosted model and seed, leave-one-person-out, correcting R.80's forecast or the last value;
   MARD per arm with a 95 % interval over people for the wrist's difference. Tested: no feature reads past its origin.

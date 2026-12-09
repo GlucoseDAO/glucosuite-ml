@@ -56,3 +56,13 @@ def test_chest_intervals_are_shifted_from_utc_plus_9():
     assert (raw["phoneTimestamp"].to_numpy() - t == POLAR_OFFSET_MS).all() and (rr == raw["duration"].to_numpy()).all()
     watch = read(z, "Dataset/P03/GalaxyWatch/PPG.csv")["timestamp"]
     assert abs(t[0] - watch[0]) < 3600 * 1000
+
+
+@real
+def test_best_lag_finds_a_known_shift_of_the_real_chest_signal():
+    from build_galaxyppg_hrv import beat_hr, best_lag, clean, polar
+    t, rr = clean(*polar(zipfile.ZipFile(ZIP), "P03"))
+    ref = beat_hr(t, rr)
+    lag, err = best_lag(ref, beat_hr(t - 37_000, rr))
+    assert lag == 37 and err == 0
+    assert best_lag(ref.head(100), ref) == (None, None)

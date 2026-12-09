@@ -22,8 +22,11 @@ Every source is cleaned by one rule: intervals of 300 to 2000 ms, and none that 
 one before (Malik). A window gives a value only when its kept intervals cover at least half of it; otherwise
 its values are null, and `coverage` says how much there was. Nothing is filled.
 
-The Polar timestamps are UTC+9 by the README (`phoneTimestamp`), the others UTC: 9 h are taken off, and the
-manifest checks it per participant by the lag at which the chest and the watch's heart rates agree best.
+The Polar timestamps are UTC+9 by the README (`phoneTimestamp`): 9 h are taken off. The devices still differ by
+seconds to a minute and a half (P15's chest by 44 s from its watch, every E4 by 30 to 50 s from the chest), so the
+watch's clock, which the session log shares, is the reference: the chest is moved onto it by the lag at which their
+heart rates agree best, and the E4's beats onto the moved chest. Each lag is in the manifest. The alignment reads
+heart rate, so the windows' heart-rate agreement is a little flattered by it; RMSSD and SDNN are not fitted.
 
 Written to OUT_DIR (new, never one a run reads): `windows.parquet` (participant, session, window_s, start, source,
 beats, coverage, hr, rmssd_ms, sdnn_ms) and `manifest.json`.
@@ -43,6 +46,7 @@ import polars as pl
 POLAR_OFFSET_MS = 9 * 3600 * 1000
 SOURCES = ("polar", "watch_ibi", "watch_ppg", "e4_ibi")
 FLIPS: dict[str, dict] = {}
+MAX_ALIGN_BPM = 5.0
 
 
 def read(z: zipfile.ZipFile, name: str) -> pl.DataFrame | None:
@@ -156,25 +160,24 @@ def sessions(z, uid) -> list[tuple[str, float, float]]:
     return out
 
 
-def lag_check(polar_beats, watch_hr: pl.DataFrame | None) -> float | None:
-    """Seconds by which the watch's heart rate must move to agree best with the chest's (|lag| <= 120 s searched)."""
-    if polar_beats is None or watch_hr is None:
-        return None
-    w = watch_hr.filter(pl.col("hrStatus") == 1)
-    if w.height < 600:
-        return None
-    t, rr = polar_beats
-    sec = np.floor(t / 1000).astype(np.int64)
-    p = pl.DataFrame({"s": sec, "hr": 60000 / rr}).group_by("s").agg(pl.col("hr").mean())
-    ws = w.select((pl.col("timestamp") // 1000).alias("s"), pl.col("hr").cast(pl.Float64).alias("w")).group_by("s").agg(pl.col("w").mean())
-    best, best_err = None, np.inf
+def beat_hr(t: np.ndarray, rr: np.ndarray) -> pl.DataFrame:
+    """Heart rate per whole second from beat intervals (`s`, `hr`)."""
+    return pl.DataFrame({"s": np.floor(t / 1000).astype(np.int64), "hr": 60000 / rr}).group_by("s").agg(pl.col("hr").mean())
+
+
+def best_lag(ref: pl.DataFrame | None, other: pl.DataFrame | None) -> tuple[int | None, float | None]:
+    """The shift in seconds (|lag| <= 120) that, added to `other`'s clock, makes its heart rate agree best with
+    `ref`'s, and the median absolute difference there (bpm). (None, None) with under 5 minutes in common."""
+    if ref is None or other is None or ref.height < 300 or other.height < 300:
+        return None, None
+    best, best_err = None, None
     for lag in range(-120, 121):
-        j = p.join(ws.with_columns(pl.col("s") + lag), on="s")
+        j = ref.join(other.with_columns(pl.col("s") + lag).rename({"hr": "o"}), on="s")
         if j.height > 300:
-            err = float((j["hr"] - j["w"]).abs().median())
-            if err < best_err:
+            err = float((j["hr"] - j["o"]).abs().median())
+            if best_err is None or err < best_err:
                 best, best_err = lag, err
-    return best
+    return best, best_err
 
 
 def main():
@@ -193,9 +196,28 @@ def main():
     for uid in people:
         beats = {"polar": polar(z, uid), "watch_ibi": watch_ibi(z, uid), "watch_ppg": watch_ppg(z, uid), "e4_ibi": e4_ibi(z, uid)}
         missing[uid] = sorted(k for k, v in beats.items() if v is None)
-        lags[uid] = lag_check(beats["polar"], read(z, f"Dataset/{uid}/GalaxyWatch/HR.csv"))
-        if lags[uid] is not None and abs(lags[uid]) > 10:
-            raise SystemExit(f"{uid}: chest and watch agree best at a lag of {lags[uid]} s; the clocks are not what the README says")
+        # the watch's clock is the reference (the session log shares it): the chest is moved onto it by heart rate,
+        # then the E4's beats onto the moved chest
+        hr = read(z, f"Dataset/{uid}/GalaxyWatch/HR.csv")
+        watch_hr = None if hr is None else (hr.filter(pl.col("hrStatus") == 1)
+                                            .select((pl.col("timestamp") // 1000).alias("s"), pl.col("hr").cast(pl.Float64))
+                                            .group_by("s").agg(pl.col("hr").mean()))
+        lags[uid] = {}
+        if beats["polar"] is not None:
+            lag, err = best_lag(watch_hr, beat_hr(*clean(*beats["polar"])))
+            lags[uid]["chest_to_watch"] = {"s": lag, "median_abs_bpm": err}
+            if lag is not None:
+                if err > MAX_ALIGN_BPM:
+                    raise SystemExit(f"{uid}: chest and watch agree to {err:.1f} bpm at best (lag {lag} s); not aligned")
+                beats["polar"] = (beats["polar"][0] + lag * 1000, beats["polar"][1])
+            if beats["e4_ibi"] is not None and len(beats["e4_ibi"][0]):
+                lag, err = best_lag(beat_hr(*clean(*beats["polar"])), beat_hr(*clean(*beats["e4_ibi"])))
+                lags[uid]["e4_to_chest"] = {"s": lag, "median_abs_bpm": err}
+                if lag is None or err > MAX_ALIGN_BPM:
+                    beats["e4_ibi"] = None
+                    missing[uid].append("e4_ibi (not aligned)")
+                else:
+                    beats["e4_ibi"] = (beats["e4_ibi"][0] + lag * 1000, beats["e4_ibi"][1])
         cleaned = {k: clean(*v) for k, v in beats.items() if v is not None and len(v[0])}
         for name, start, end in sessions(z, uid):
             for length in lengths:
@@ -206,15 +228,15 @@ def main():
                             {"beats": 0, "coverage": 0.0, "hr": None, "rmssd_ms": None, "sdnn_ms": None}
                         rows.append({"participant": uid, "session": name, "window_s": length, "start_ms": int(s), "source": source, **stats})
                     s += length * 1000
-        print(f"{uid}: lag {lags[uid]} s; missing {missing[uid] or 'none'}", flush=True)
+        print(f"{uid}: lags {lags[uid]}; missing {missing[uid] or 'none'}", flush=True)
     windows = pl.DataFrame(rows, schema_overrides={"hr": pl.Float64, "rmssd_ms": pl.Float64, "sdnn_ms": pl.Float64})
     args.out.mkdir(parents=True, exist_ok=True)
     windows.write_parquet(args.out / "windows.parquet")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
     given = windows.group_by("source", "window_s").agg(windows=pl.len(), with_value=pl.col("rmssd_ms").count()).sort("window_s", "source")
     manifest = {"source": str(args.zip), "licence": "CC BY 4.0 (Zenodo 14635823)", "code": f"scripts/build_galaxyppg_hrv.py at {commit}",
-                "polar_clock": "phoneTimestamp taken as UTC+9 (README), 9 h subtracted",
-                "lag_check_s": lags, "watch_ppg_runs_flipped": FLIPS, "sources_missing": missing, "windows": given.to_dicts()}
+                "clocks": "the chest's phoneTimestamp taken as UTC+9 (README), 9 h subtracted; then the chest moved onto the watch's clock by the lag at which their heart rates agree best, and the E4's beats onto the moved chest's (search 120 s either way; refused above 5 bpm median difference); without a watch the chest keeps its own clock",
+                "lags": lags, "watch_ppg_runs_flipped": FLIPS, "sources_missing": missing, "windows": given.to_dicts()}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     print(json.dumps(manifest["windows"], indent=1))
 
