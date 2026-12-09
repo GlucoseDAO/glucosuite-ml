@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_summary_table.py` (RM2): every food model on the three 60-dish tests in one table, each error with a
+  bootstrap interval over dishes; its test checks the rows against the two scorers that wrote the earlier numbers.
+  RM3 scored: the 2B trained with FPB photos is level with Codex on FPB plate grams, ahead of guessing (run log).
 - `scripts/food_photo_vlm.py`: asks only the dishes the folder's `estimates.csv` names (the test dishes), and refuses
   a folder without it; `--all-photos` asks every photo on purpose. Food-R1 had asked all 2,816 Nutrition5k photos
   for 60 scored dishes (7 h).
