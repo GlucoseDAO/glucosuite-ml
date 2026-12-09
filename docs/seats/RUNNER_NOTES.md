@@ -37,5 +37,5 @@ None.
 ## Requests open
 
 - GitHub: the account's token went invalid on 2026-12-09 (afternoon); the secretary asked Anton to log in again.
-  Until then commits stay local; push them once `gh auth status` passes.
+  `git push` still went through at 18:05 (credential not from gh's token alone); `gh api` and the desk watcher fail.
 - RM2's table needs intervals: bootstrap over the 60 dishes from each model's per-dish answers, once Food-R1 is in.

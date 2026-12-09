@@ -15,7 +15,7 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 
 - Sleep onset and wake from an Apple Watch against PSG (Sleep-Accel), as soon as the builder fetches it; then the
   heart-rate confidence flag (GalaxyPPG), the meal reminder from wrist gestures (WISDM), PAT on NHANES.
-- GitHub pushes held: the account's token is invalid; commits stay local until Anton logs in again.
+- GitHub: `gh` reports the token invalid, but `git push` goes through (checked 18:05); the desk watcher stays down.
 
 ## Done before (builder's order, 2026-12-09)
 
