@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_ingredients_table.py`: `ingredients()` decodes from each `{` and keeps the last object with an
+  `ingredients` list, so a stray brace after the JSON no longer loses the answer (Food-R1 ends `]} }`: 4 of 60 read
+  before, 55 after, on N5k). Every answer read before reads the same.
 - `scripts/food_summary_table.py` (RM2): every food model on the three 60-dish tests in one table, each error with a
   bootstrap interval over dishes; its test checks the rows against the two scorers that wrote the earlier numbers.
   RM3 scored: the 2B trained with FPB photos is level with Codex on FPB plate grams, ahead of guessing (run log).

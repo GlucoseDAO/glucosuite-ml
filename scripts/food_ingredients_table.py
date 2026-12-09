@@ -125,20 +125,29 @@ class Usda:
 
 
 def ingredients(text: str) -> list[tuple[str, float]] | None:
-    for match in reversed(re.findall(r"\{.*\}", text, flags=re.S)):
+    """The last JSON object in the answer that carries an `ingredients` list, as (name, grams); None when none does.
+
+    Each `{` is decoded on its own (raw_decode), so text or a stray brace after the object does not lose it: a greedy
+    `\\{.*\\}` read Food-R1's answers, which end `]} }`, as one unparseable span."""
+    decoder = json.JSONDecoder()
+    found = None
+    for start in (i for i, c in enumerate(text) if c == "{"):
         try:
-            got = json.loads(match)
+            got, _ = decoder.raw_decode(text, start)
         except json.JSONDecodeError:
             continue
-        out = []
-        for item in got.get("ingredients", []):
-            try:
-                # "portion_g": boba-0.8b's own name for the grams, kept as it answers
-                out.append((str(item["name"]).strip().lower(), float(item["grams"] if "grams" in item else item["portion_g"])))
-            except (KeyError, TypeError, ValueError):
-                continue
-        return out
-    return None
+        if isinstance(got, dict) and isinstance(got.get("ingredients"), list):
+            found = got
+    if found is None:
+        return None
+    out = []
+    for item in found["ingredients"]:
+        try:
+            # "portion_g": boba-0.8b's own name for the grams, kept as it answers
+            out.append((str(item["name"]).strip().lower(), float(item["grams"] if "grams" in item else item["portion_g"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
 
 
 def ask(args, names: list[str]):
