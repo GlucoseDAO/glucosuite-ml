@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_dreamt_epochs.py` (RM10): DREAMT's wrist recordings as 30-second epochs with their sleep stage
+  (preparation left out) and movement, heart-rate, skin and temperature features; tested against the raw rows.
 - RM8's arms take `--model gbm-shrunk` and `--model ridge`, fixed before rescoring: the first run's correction
   (`gbm`) lost to R.80 alone by 0.6 to 1.3 points, which could hide a small wrist gain.
 - RM9 gains the source `watch_ppg_slope`: beats timed at the steepest rise before each peak, between samples, each

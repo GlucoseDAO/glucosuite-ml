@@ -82,8 +82,9 @@ HRV as truth; the E4's 64 Hz pulse as a second wrist; the watch's own reported h
 
 State: `unattended`, after RM8 and RM9. Owner: `runner`.
 Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
-stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its PhysioNet licence is not yet read and is read
-before any run. Control: the majority stage and an actigraphy rule (Cole-Kripke).
+stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its licence, read 2026-12-09, is the PhysioNet
+Restricted Health Data License 1.5.0: research only, access never shared, no attempt to identify anyone; so it stays
+on the cluster and only aggregates are reported. The release's beat intervals are forward-filled: no RMSSD. Control: the majority stage and an actigraphy rule (Cole-Kripke).
 
 ## RM11 — Heart rhythm from a watch: PulseWatch
 
