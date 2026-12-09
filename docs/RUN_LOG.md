@@ -54,4 +54,19 @@ Cases: `benchmark/bigideas-wrist-v1/` under the data folder (builder, code `fb8d
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 01:20 | control: R.80 (`dce2aea1`) fed glucose only (insulin, carbs, heart rate missing) and the last value, on the given origins; `benchmark_heldout.py --targets` over the cases converted to its MetaboNet layout (`jobs/tmp/gml-run-bigideas-control.sh`) | 6779022 `gml-run-bigideas-control`, compute, 4 cores | `cf7018f` | running |
+| 2026-12-09 01:20 | control: R.80 (`dce2aea1`) fed glucose only (insulin, carbs, heart rate missing) and the last value, on the given origins; `benchmark_heldout.py --targets` over the cases converted to its MetaboNet layout (`jobs/tmp/gml-run-bigideas-control.sh`) | 6779022 `gml-run-bigideas-control`, compute, 4 cores, 1.5 min | `cf7018f` | done |
+
+Result (`results/bigideas-r80-control-v1/`, `intervals.txt`): 16 people, 2,646 to 2,691 origins by horizon, no
+invalid output, no given origin unusable. Pooled MARD %, 95 % bootstrap interval over people (5,000 draws):
+
+| Horizon | R.80 glucose only | last value | difference | R.80 better |
+|---|---|---|---|---|
+| 30 min | 7.28 [6.74, 7.87] | 8.88 [8.22, 9.62] | -1.60 [-1.89, -1.32] | 16 of 16 people |
+| 60 min | 9.62 [9.02, 10.22] | 12.29 [11.33, 13.32] | -2.67 [-3.24, -2.16] | 16 of 16 |
+| 90 min | 10.68 [9.84, 11.56] | 14.04 [12.67, 15.45] | -3.35 [-4.07, -2.65] | 16 of 16 |
+| 120 min | 10.96 [10.19, 11.79] | 15.51 [14.04, 17.06] | -4.55 [-5.41, -3.77] | 16 of 16 |
+
+This is the control the wrist features must beat. R.80 trained on people with type 1 diabetes; these are
+non-diabetic and prediabetic, with no insulin, so the MARD is lower than on MetaboNet (flatter glucose). The
+scorer's rows at 240 to 600 min are not a designed result: the cases carry truth to 120 min only, and those rows
+read neighbouring origins' answers. Ignore them.
