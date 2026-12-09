@@ -93,5 +93,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - The owner: "Also as phone has audio, camera and other sensors take them into account. Also take that we can combine
   stuff with strava or Samsung health import". Survey rows say whether they run from such an export.
 - Runner's request (648636069): fetch PhysioNet Sleep-Accel and WISDM (under `$DATA_ROOT/raw/`), and add wrist-motion
-  features per window to galaxyppg-hrv-v2 (motion spectrum, its overlap with the pulse frequency). State: downloads
-  running 2026-12-09.
+  features per window to galaxyppg-hrv-v2 (motion spectrum, its overlap with the pulse frequency). Done 2026-12-09:
+  `raw/sleep-accel/` (ODC-By), `raw/wisdm/wisdm-dataset/` (CC BY 4.0); motion builder 9da9991, job 6790692 writing
+  `benchmark/galaxyppg-motion-v1/`. CGMacros (CC BY-NC-SA) fetching to `raw/cgmacros/` unasked, for the meal-glucose idea.
+- Survey: 27 watch-or-phone rows in 3fe2516 (`runs_on`, `runs_from_export`). Astra's 14 audio/camera/import ideas
+  sent to the runner for RM12 (648638694); the brief and answer are not kept in git.
