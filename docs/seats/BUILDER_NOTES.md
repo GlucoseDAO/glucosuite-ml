@@ -90,3 +90,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   should run with either watch or phone data as there are many datasets and models trained on expensive medical
   hardware that doesn't translate to watch or phone". Astra (Codex) asked 2026-12-09; every survey row says whether
   it needs medical hardware (finger PPG 125 Hz, ECG, PSG, E4 skin conductance, hip accelerometer).
+- The owner: "Also as phone has audio, camera and other sensors take them into account. Also take that we can combine
+  stuff with strava or Samsung health import". Survey rows say whether they run from such an export.
+- Runner's request (648636069): fetch PhysioNet Sleep-Accel and WISDM (under `$DATA_ROOT/raw/`), and add wrist-motion
+  features per window to galaxyppg-hrv-v2 (motion spectrum, its overlap with the pulse frequency). State: downloads
+  running 2026-12-09.
