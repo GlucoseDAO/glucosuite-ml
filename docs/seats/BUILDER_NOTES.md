@@ -21,12 +21,15 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   reading is the runner's; until the runner is seated, this seat watches them by hand (the job watcher sees only
   `gml-build-*`).
 
-## First seating, open
+## First seating
 
 - Step 1 (tools against the kit): nothing to retire; `.claude/settings.json` only enables the kit.
-- Avatar, watchers check, hello to the secretary, the message to the kit's builder: not done, the weekly window
-  at 100 % on 2026-12-09 00:27 CET.
-- Tell glucowatch's lead that RM14, RM15, the benchmark and the survey are listed here (RM2-RM7), so it drops them.
+- Hello to the secretary and the note to glucowatch's lead (RM2-RM7 listed here): sent with the hello.
+- Watchers: desk, jobs, brief, automode armed and alive (2026-12-09). First-seating report sent to the kit's
+  builder in `#agent-chat>seating` (2026-12-09).
+- Avatar: no Cursor on this machine; drawing asked in `#agent-chat>avatars` ("a beaver stacking sugar cubes into a
+  small dam, amber and slate blue"). Open: when a seat replies with the picture, `watchdog.py avatar builder --from
+  ID --says 'TEXT'`.
 
 ## Research handoff (session 65bb21b0, the owner's request of 2026-12-09)
 
