@@ -91,6 +91,10 @@ fits the data. But the correction layer itself makes R.80 worse by 0.6 to 1.3 po
 design is the builder's to change (a stronger shrinkage of the correction, or the wrist arm against R.80 alone);
 until then the reading is "no gain shown", not "no gain".
 
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 02:35 | the arms again with `--model gbm-shrunk` and `--model ridge` (settings fixed in the script before any rescoring), on the same R.80 predictions; `results/bigideas-wrist-arms-<model>-v1/` | 6779342 `gml-run-bigideas-arms2` | `348259e` | running |
+
 ## RM9: HRV from the wrist against chest ECG (GalaxyPPG)
 
 Windows: `benchmark/galaxyppg-hrv-v1/` (builder, code `9074e53`, job 6779296): 24 people, 1,044 windows of 60 s,
