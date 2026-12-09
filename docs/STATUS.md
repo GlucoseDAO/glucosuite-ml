@@ -16,9 +16,7 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 
 ## After that, in order (builder, 2026-12-09)
 
-1. RM8 (BIG IDEAs, wrist and glucose): control done (R.80 glucose only 10.96 % MARD at 120 min, last value
-   15.51 %); wrist arms run: no gain shown, but the correction layer itself loses 0.6 to 1.3 points; a
-   design that does not hurt R.80 is the builder's next. RM9 scored (run log): watch PPG gives heart rate at rest, not HRV.
+1. RM8 and RM9: verdicts in the run log (no wrist gain shown; watch PPG gives heart rate, not HRV).
 2. RM4, larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
 
 ## Waiting on others

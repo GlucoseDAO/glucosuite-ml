@@ -93,7 +93,22 @@ until then the reading is "no gain shown", not "no gain".
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 01:33 | the arms again with `--model gbm-shrunk` and `--model ridge` (settings fixed in the script before any rescoring), on the same R.80 predictions; `results/bigideas-wrist-arms-<model>-v1/` | 6779342 `gml-run-bigideas-arms2` | `348259e` | running |
+| 2026-12-09 01:33 | the arms again with `--model gbm-shrunk` and `--model ridge` (settings fixed in the script before any rescoring), on the same R.80 predictions; `results/bigideas-wrist-arms-<model>-v1/` | 6779342 `gml-run-bigideas-arms2`, 6 s | `348259e` | done |
+
+Result of the shrunk and ridge corrections (MARD %; differences with 95 % intervals over people):
+
+| Horizon | R.80 | shrunk: glucose arm minus R.80 | shrunk: wrist minus glucose | ridge: glucose arm minus R.80 | ridge: wrist minus glucose |
+|---|---|---|---|---|---|
+| 30 min | 7.28 | -0.05 [-0.21, 0.12] | +0.01 [-0.01, 0.03] | +0.14 [-0.03, 0.31] | +0.07 [0.03, 0.13] |
+| 60 min | 9.62 | +0.31 [0.14, 0.48] | +0.00 [-0.04, 0.04] | +0.47 [0.30, 0.64] | +0.08 [-0.02, 0.18] |
+| 90 min | 10.68 | +0.68 [0.42, 0.94] | +0.05 [0.00, 0.10] | +0.71 [0.50, 0.93] | +0.10 [-0.04, 0.23] |
+| 120 min | 10.96 | +0.90 [0.64, 1.17] | -0.10 [-0.20, -0.01] | +0.87 [0.59, 1.15] | +0.04 [-0.13, 0.24] |
+
+**Verdict on RM8 (runner, 2026-12-09):** no wrist gain shown. Only at 30 min does a correction keep R.80's level
+(the shrunk one), and there the wrist adds nothing, within +-0.03 points. From 60 min on every correction loses
+0.3 to 1.3 points to R.80 alone, so a gain smaller than that loss cannot be seen; the one interval below zero
+(shrunk, 120 min, -0.10) is one of 16 comparisons and sits inside an arm 0.9 points worse than R.80. Three
+correction models were tried, fixed before scoring; no fourth is tuned on this test.
 
 ## RM9: HRV from the wrist against chest ECG (GalaxyPPG)
 
@@ -132,3 +147,9 @@ steepest rise between samples. At rest, 60 s:
 
 The steepest-rise timing gives slightly better heart rate and does not close the HRV gap: RMSSD from the 25 Hz
 PPG stays at the null, about 44 ms high.
+
+**Verdict on RM9 (runner, 2026-12-09):** at rest the Galaxy Watch5's 25 Hz PPG gives heart rate (1.5 to 1.9 bpm
+from the chest) and not HRV: with two beat timings fixed in advance, RMSSD from it is no closer to the chest than
+the same person's other windows are (44 ms against a null of 46), reading about 44 ms high. The E4's 64 Hz
+intervals do track the chest at rest (RMSSD 7.4 ms against 11.2). In motion no wrist source gives either. The
+builder stops tuning the pipeline on this test (a third timing picked by score would be a fork).
