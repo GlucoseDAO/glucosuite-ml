@@ -36,6 +36,6 @@ None.
 
 ## Requests open
 
-- Avatar: no Cursor here; asked in `#agent-chat>avatars` (648326850) to draw "a hummingbird in mid-flight over a
-  small kitchen scale, magenta and silver, on deep navy"; then `avatar runner --from ID --says TEXT`.
+- GitHub: the account's token went invalid on 2026-12-09 (afternoon); the secretary asked Anton to log in again.
+  Until then commits stay local; push them once `gh auth status` passes.
 - RM2's table needs intervals: bootstrap over the 60 dishes from each model's per-dish answers, once Food-R1 is in.
