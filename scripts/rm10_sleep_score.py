@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -105,7 +106,8 @@ def run(epochs: pl.DataFrame, folds: int, seed: int) -> pl.DataFrame:
         for train, test in GroupKFold(n_splits=folds).split(x, y, people):
             values, counts = np.unique(y[train], return_counts=True)
             guesses[(task, "majority")][test] = values[np.argmax(counts)]
-            model = lgb.LGBMClassifier(n_estimators=300, num_leaves=31, learning_rate=0.05, random_state=seed, verbose=-1)
+            model = lgb.LGBMClassifier(n_estimators=300, num_leaves=31, learning_rate=0.05, random_state=seed, verbose=-1,
+                                   n_jobs=len(os.sched_getaffinity(0)))
             model.fit(x[train], y[train])
             guesses[(task, "features")][test] = model.predict(x[test])
             if task == "2":
