@@ -121,3 +121,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   (648648035): spikes and meal-activity link ready (no model); asleep/awake show; stages, meal compare (bar 0.65 held
   out and beating watch + profile), workout HR trust, body age not ready; irregular rhythm held (medical claim,
   PulseWatch has no data licence).
+- Correction (runner, 2bf6897): on self-chosen CGMacros meals nothing ranks meals by rise (watch 0.48, photo 0.53,
+  true macros 0.52, held out by person); the earlier signal was the study's set meals. Meal compare: no; told
+  `#glucowatch>ui` (its honest form is "My spikes").
