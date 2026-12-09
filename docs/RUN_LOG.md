@@ -121,7 +121,14 @@ sample). The E4's 64 Hz intervals do track the chest's at rest (RMSSD MAE 7.4 ag
 against 16.8). Not checked: whether a finer beat detector (interpolated peaks) closes the gap; that is the builder's
 pipeline. 300 s windows (47) are too few to read.
 
-Rescored on `galaxyppg-hrv-v2` (builder, beats timed at the steepest rise, `348259e`; `results/galaxyppg-hrv-agreement-v2/`),
-watch PPG at rest, 60 s: HR MAE 1.9 [1.5, 2.3] bpm (was 2.2); RMSSD +44.1 / 44.4 [33.6, 56.1] ms against a null of
-46.7 (was 43.8 against 46.0); SDNN 26.8 [19.9, 34.7] against 36.9 (was 27.8 against 35.9). The finer timing does not
-close the gap: RMSSD from the 25 Hz PPG stays at the null.
+Rescored on `galaxyppg-hrv-v2` (builder, code `b65c5ff`, job 6779331; `results/galaxyppg-hrv-agreement-v2/`). Two
+PPG sources there: `watch_ppg`, now timed at each run's measured sample period, and `watch_ppg_slope`, beats at the
+steepest rise between samples. At rest, 60 s:
+
+| Source | Windows | HR MAE bpm | RMSSD bias / MAE ms | RMSSD null | SDNN MAE ms | SDNN null |
+|---|---|---|---|---|---|---|
+| watch_ppg | 629 | 1.9 [1.5, 2.3] | +44.1 / 44.4 [33.6, 56.1] | 46.7 | 26.8 [19.9, 34.7] | 36.9 |
+| watch_ppg_slope | 535 | 1.5 [1.2, 1.8] | +44.0 / 44.1 [34.8, 54.7] | 45.5 | 23.1 [17.1, 30.0] | 31.3 |
+
+The steepest-rise timing gives slightly better heart rate and does not close the HRV gap: RMSSD from the 25 Hz
+PPG stays at the null, about 44 ms high.
