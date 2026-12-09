@@ -75,6 +75,12 @@ own, unverified until fetched), ranked by its judgment of value times chance on 
 7. a meal-log reminder from wrist eating gestures (WISDM, LG watch; ExtraSensory);
 8. a personal finger-tapping trend on the phone (mPower, registered access).
 
+The owner, 2026-12-09, widening the inputs: "Also as phone has audio, camera and other sensors take them into
+account. Also take that we can combine stuff with strava or Samsung health import". Candidates to check: pulse from
+a fingertip on the phone camera (HRV where the watch failed); fitness from Strava or Samsung Health workouts (VO2max
+estimate, heart-rate recovery, training load, their trend; FitRec's Endomondo workouts to train on); voice and cough
+models. The builder asks Astra about these.
+
 Order taken (runner, 2026-12-09): 6 (a consumer watch against PSG, the scorer of RM10 reused), 5 (data held),
 7 (the glucose link: meals), then PAT on NHANES and 3. Datasets fetched and features built by the builder.
 
