@@ -219,6 +219,9 @@ from the chest) and not HRV: with two beat timings fixed in advance, RMSSD from 
 the same person's other windows are (44 ms against a null of 46), reading about 44 ms high. The E4's 64 Hz
 intervals do track the chest at rest (RMSSD 7.4 ms against 11.2). In motion no wrist source gives either. The
 builder stops tuning the pipeline on this test (a third timing picked by score would be a fork).
+Scope (2026-12-09, after the owner's question): this is HRV recomputed from the raw 25 Hz export over 60 s. The
+HRV a watch's firmware reports (sampled faster, averaged over minutes, mostly at night) was not tested here, and
+nothing here speaks against it.
 
 ## RM10: sleep stages from the wrist (DREAMT)
 
