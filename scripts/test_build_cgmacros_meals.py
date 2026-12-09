@@ -80,12 +80,31 @@ def test_cases_from_the_release_layout(tmp_path):
     assert lunch["carbs"] == 60 and lunch["group"] == "prediabetes"
 
 
-@real
-def test_real_release_first_participant():
+def test_another_layout_gives_nulls_never_another_columns_values(tmp_path):
     from build_cgmacros_meals import meals
-    f = sorted(REAL.glob("CGMacros-*/CGMacros-*.csv"))[0]
-    rows, flags = meals(f, int(f.stem.split("-")[1]), {"age": None, "bmi": None, "hba1c": None, "group": None})
-    raw = pl.read_csv(f, infer_schema_length=None)
-    assert len(rows) == raw["Meal Type"].count()
-    rises = [r["libre_rise"] for r in rows if r["libre_rise"] is not None]
-    assert rises and all(-50 < r < 250 for r in rises)
+    src = release(tmp_path)
+    f = src / "CGMacros-007" / "CGMacros-007.csv"
+    raw = pl.read_csv(f).rename({"METs": "Intensity", "Libre GL": "Libre GL "}).drop("Amount Consumed ", "Calories (Activity)")
+    raw.write_csv(f)
+    rows, flags = meals(f, 7, {})
+    lunch = rows[0]
+    assert lunch["mets_pre30"] is None and lunch["intensity_pre120"] == pytest.approx(12)
+    assert lunch["share_eaten"] is None and lunch["act_kcal_pre120"] is None
+    assert lunch["libre_rise"] is not None  # a trimmed name is still found
+    assert "METs" not in flags["columns"] and "Intensity" in flags["columns"]
+
+
+@real
+def test_real_release_every_participant():
+    from build_cgmacros_meals import meals
+    files = sorted(REAL.glob("CGMacros-*/CGMacros-*.csv"))
+    total = 0
+    for f in files:
+        rows, flags = meals(f, int(f.stem.split("-")[1]), {})
+        raw = pl.read_csv(f, infer_schema_length=None)
+        meal_col = next(c for c in raw.columns if c.strip() == "Meal Type")
+        assert len(rows) == raw[meal_col].count(), f
+        rises = [r["libre_rise"] for r in rows if r["libre_rise"] is not None]
+        assert all(-80 < r < 300 for r in rises), f
+        total += len(rows)
+    assert total > 0

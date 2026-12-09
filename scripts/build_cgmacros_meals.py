@@ -20,8 +20,11 @@ One row per meal (a row with a `Meal Type`), for each sensor apart (`libre`, `de
   although the sensor reads every 15 minutes, so it is the release's interpolation, not 135 readings: said in the
   manifest.
 - what the watch knew before the meal (the minutes before it, the meal's own minute not among them): `hr_pre30`, `mets_pre30`, `mets_pre120` (means; METs as the release gives
-  them, x 10), `act_kcal_pre120` (sum); and after it, `mets_post120`, which a prediction made at the photo must not
-  use (named `post` for that reason);
+  them, x 10), `intensity_pre120` (Fitbit's intensity level, in the files that carry it instead of METs),
+  `act_kcal_pre120` and `steps_pre120` (sums); and after it, `mets_post120` and `intensity_post120`, which a
+  prediction made at the photo must not use (named `post` for that reason). The files differ in which of these
+  columns they carry (column names are trimmed first); a feature whose column a file lacks is null, never another's
+  value, and each participant's columns are in the manifest;
 - `next_meal_min`: minutes to the next meal when under 120, else null: such a rise is not this meal's alone;
 - `photo`: the meal-start photo's path under CGMACROS_DIR, `photo_exists`; the meal's `carbs`, `protein`, `fat`,
   `fiber`, `kcal`, `share_eaten` (labels for a photo model; never inputs to one meant to run from the photo);
@@ -43,6 +46,10 @@ import polars as pl
 
 PRE, POST, MIN_COVER = 15, 120, 0.8
 SENSORS = {"libre": "Libre GL", "dexcom": "Dexcom GL"}
+# the participants' files differ: METs (x 10) in most, Fitbit's Intensity level in eleven, Steps instead of activity
+# calories in one, no Amount Consumed in two. Each feature reads its own column and is null where a file lacks it;
+# none stands in for another, since their scales differ
+ACTIVITY = {"hr": "HR", "mets": "METs", "intensity": "Intensity", "act": "Calories (Activity)", "steps": "Steps"}
 
 
 def group(hba1c: float | None) -> str | None:
@@ -77,15 +84,27 @@ def window_mean(minutes: np.ndarray, values: np.ndarray, start: int, end: int) -
     return float(v.mean()) if len(v) else None
 
 
+def window_sum(minutes: np.ndarray, values: np.ndarray, start: int, end: int) -> float | None:
+    """Sum over minutes in [start, end); None when no minute there has a value (unknown, not 0)."""
+    v = values[(minutes >= start) & (minutes < end)]
+    v = v[~np.isnan(v)]
+    return float(v.sum()) if len(v) else None
+
+
 def meals(path: Path, subject: int, bio: dict) -> tuple[list[dict], dict]:
-    df = pl.read_csv(path, infer_schema_length=None).with_columns(
-        pl.col("Timestamp").str.to_datetime("%Y-%m-%d %H:%M:%S").alias("ts"))
-    df = df.sort("ts")
+    df = pl.read_csv(path, infer_schema_length=None)
+    df = df.rename({c: c.strip().lstrip("\ufeff") for c in df.columns})
+    missing = sorted({"Timestamp", "Meal Type", *SENSORS.values()} - set(df.columns))
+    if missing:
+        raise SystemExit(f"{path}: no {missing}")
+    df = df.with_columns(pl.col("Timestamp").str.to_datetime("%Y-%m-%d %H:%M:%S").alias("ts")).sort("ts")
+    col = lambda name: df[name].cast(pl.Float64).to_numpy() if name in df.columns else np.full(df.height, np.nan)
     t = ((df["ts"] - df["ts"][0]).dt.total_minutes()).to_numpy().astype(np.int64)
-    num = {k: df[c].cast(pl.Float64).to_numpy() for k, c in {**SENSORS, "hr": "HR", "mets": "METs", "act": "Calories (Activity)"}.items()}
+    num = {k: col(c) for k, c in {**SENSORS, **ACTIVITY}.items()}
+    layout = sorted(c for c in ACTIVITY.values() if c in df.columns) + (["Amount Consumed"] if "Amount Consumed" in df.columns else [])
     rows_meal = df.with_row_index("i").filter(pl.col("Meal Type").is_not_null())
     starts = t[rows_meal["i"].to_numpy()]
-    out, flags = [], {"meals": rows_meal.height, "photo_missing": 0}
+    out, flags = [], {"meals": rows_meal.height, "photo_missing": 0, "columns": layout}
     for k, row in enumerate(rows_meal.iter_rows(named=True)):
         t0 = int(starts[k])
         later = starts[starts > t0]
@@ -95,13 +114,15 @@ def meals(path: Path, subject: int, bio: dict) -> tuple[list[dict], dict]:
         flags["photo_missing"] += int(not exists)
         case = {"subject": subject, "meal": k, "time_of_day_h": row["ts"].hour + row["ts"].minute / 60,
                 "meal_type": row["Meal Type"], "kcal": row["Calories"], "carbs": row["Carbs"], "protein": row["Protein"],
-                "fat": row["Fat"], "fiber": row["Fiber"], "share_eaten": row["Amount Consumed "],
+                "fat": row["Fat"], "fiber": row["Fiber"], "share_eaten": row.get("Amount Consumed"),
                 "photo": f"{path.parent.name}/{photo}" if photo else None, "photo_exists": exists,
                 "next_meal_min": nxt if nxt is not None and nxt < POST else None,
                 "hr_pre30": window_mean(t, num["hr"], t0 - 30, t0), "mets_pre30": window_mean(t, num["mets"], t0 - 30, t0),
                 "mets_pre120": window_mean(t, num["mets"], t0 - 120, t0),
-                "act_kcal_pre120": float(np.nansum(num["act"][(t >= t0 - 120) & (t < t0)])),
-                "mets_post120": window_mean(t, num["mets"], t0 + 1, t0 + POST + 1), **bio}
+                "intensity_pre120": window_mean(t, num["intensity"], t0 - 120, t0),
+                "act_kcal_pre120": window_sum(t, num["act"], t0 - 120, t0), "steps_pre120": window_sum(t, num["steps"], t0 - 120, t0),
+                "mets_post120": window_mean(t, num["mets"], t0 + 1, t0 + POST + 1),
+                "intensity_post120": window_mean(t, num["intensity"], t0 + 1, t0 + POST + 1), **bio}
         for name in SENSORS:
             case.update({f"{name}_{key}": value for key, value in response(t, num[name], t0).items()})
         out.append(case)
