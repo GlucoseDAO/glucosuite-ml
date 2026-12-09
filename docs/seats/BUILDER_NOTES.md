@@ -55,3 +55,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   Tests need `GALAXYPPG_ZIP` (and neurokit2: `uv run --with neurokit2 --with scipy --with pandas pytest`).
 - Heavy work never on the login node: the PPG variant check was killed there (exit 137); NeuroKit's `bishop`
   peaks ran out of 32 GB on a 40-minute signal.
+- 2026-12-09 ~02:20: RM9 v2 `benchmark/galaxyppg-hrv-v2/` (job 6779331, `b65c5ff`), adds `watch_ppg_slope`; RM8 arms
+  `--model gbm-shrunk|ridge` (`348259e`). The runner rescores both (its job 6779342). First scores: RM8 wrist minus
+  glucose spans zero at every horizon, but `gbm` lost to R.80 alone; RM9 peak-timed watch HRV at the null (43.8 ms
+  error against 46.0 shuffled), E4 7.4 ms.
