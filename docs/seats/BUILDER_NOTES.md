@@ -46,7 +46,10 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Licences (glucowatch's correspondence, its D14): they don't hold back research; read before anything ships.
 - RM8: the wrist arms `scripts/rm8_wrist_arms.py` (`b95d0f4`, dependency fix `2bef0ae`); the runner runs them over
   R.80 (job 6779198). R.80 glucose-only control: 9.62 % MARD at 60 min (last value 12.29).
-- RM9: `scripts/build_galaxyppg_hrv.py` (`52ab44d`); full build job 6779233 to `benchmark/galaxyppg-hrv-v1/`.
+- RM9: built 2026-12-09, `benchmark/galaxyppg-hrv-v1/` (job 6779296, code `9074e53`), 1,044 windows of 60 s and 47
+  of 300 s. Job 6779233 had stopped on P15 (chest 44 s from the watch; P22 51 s); now each device is aligned by
+  heart-rate lag, chest onto watch, E4 beats onto chest (2-8 s; the E4's HR.csv lags its beats by 30-50 s).
+  A job piping through grep needs `set -o pipefail`, or SLURM reads a failure as COMPLETED.
   Found: the chest's clock is UTC+9 (README), P03's watch lags it by 8 s. Beats from the watch PPG read RMSSD too
   high (timing jitter); the sign of the green signal differs between people and runs, now chosen by skewness.
   Tests need `GALAXYPPG_ZIP` (and neurokit2: `uv run --with neurokit2 --with scipy --with pandas pytest`).

@@ -71,7 +71,8 @@ July) in the release, so 015 counts for (a) and not for (b).
 
 ## RM9 — HRV from a watch's pulse signal, against chest ECG: GalaxyPPG
 
-State: `unattended`. Owner: `builder` (the beat-detection pipeline, an open library), `runner` (the scoring).
+State: windows built (`galaxyppg-hrv-v1`, job 6779296, code `9074e53`); the scoring `unattended`, the runner's.
+Owner: `builder` (the beat-detection pipeline, an open library), `runner` (the scoring).
 Question: does HRV (RMSSD, SDNN, over 1 to 5 min) from a Galaxy Watch5's 25 Hz green PPG agree with a Polar H10
 chest ECG, at rest and in motion? It decides whether the suite can show HRV from a watch at all (the app reads no raw
 PPG yet). Data: GalaxyPPG, 24 people aged 20 to 29, CC BY 4.0 (Zenodo 14635823), 442 MB. Control: the ECG's own
