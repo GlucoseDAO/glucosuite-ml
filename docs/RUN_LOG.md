@@ -362,3 +362,7 @@ true macros put two of a person's meals in the right order only about two times 
 any photo reader built on macros. The watch and the time of day alone get a small, real part of it (+0.06, the
 profile is constant within a person). Next: the photo itself (an image embedding) and the macros our food models
 read from the photo, between these two rows.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 19:55 | Qwen3-VL 4B untuned lists ingredients on the 1,352 clean CGMacros meal photos (resized to 640 px on the long side, as the food tests were; `food/cgmacros/`), priced into carbs for `--estimates` (`jobs/tmp/gml-run-cgmacros-4b.sh`) | 6791033 `gml-run-cgmacros-4b`, one 2080 Ti, after the builder's embedding job 6790914 (one card at a time) | `3474ef9` | pending |
