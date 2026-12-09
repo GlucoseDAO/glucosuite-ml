@@ -33,7 +33,8 @@ def test_concordance_of_a_constant_guess_is_one_half():
 
 
 def frame(rows):
-    base = dict(subject=1, meal=0, dexcom_rise=10.0, photo_exists=True, next_meal_min=None, group="healthy")
+    base = dict(subject=1, meal=0, dexcom_rise=10.0, photo_exists=True, next_meal_min=None, group="healthy",
+                carbs=50.0, protein=10.0, fat=5.0, fiber=2.0)
     return pl.DataFrame([{**base, **r} for r in rows], schema_overrides={"next_meal_min": pl.Int64})
 
 
@@ -43,6 +44,17 @@ def test_cases_keep_only_clean_meals():
     kept = mr.cases(meals, "dexcom_rise")
     assert kept["meal"].to_list() == [1, 5, 6]
     assert kept["group_code"].to_list() == [0, 0, 2]
+
+
+def test_a_meal_three_people_ate_is_standard_and_free_scoring_leaves_it_out():
+    rows = [dict(subject=p, meal=k, carbs=66.0 if k == 0 else 10.0 * p + k, dexcom_rise=float(10 * k + p))
+            for p in (1, 2, 3) for k in range(4)]
+    kept = mr.cases(frame(rows), "dexcom_rise")
+    assert kept.filter(pl.col("standard"))["meal"].to_list() == [0, 0, 0]  # the 66 g meal, one per person
+    guesses = {("new user", "truth"): kept["dexcom_rise"].to_numpy().astype(float)}
+    every = {r["person"]: r["meals"] for r in mr.score(kept, "dexcom_rise", guesses, "all")}
+    free = {r["person"]: r["meals"] for r in mr.score(kept, "dexcom_rise", guesses, "free")}
+    assert every == {1: 4, 2: 4, 3: 4} and free == {1: 3, 2: 3, 3: 3}
 
 
 @real

@@ -26,6 +26,11 @@ Methods (LightGBM, fixed before scoring: 200 trees, 15 leaves, learning rate 0.0
 plus carbs, protein, fat, fiber, kcal), `photo` (watch + profile + the image embedding, if `--embeddings`),
 `estimate` (watch + profile + estimated macros, if `--estimates`: columns subject, meal, and est_* ).
 
+Set meals: most of CGMacros' meals are the study's fixed breakfasts and lunches, eaten by every participant; a
+photo model can recognise them, as the food fine-tunes learned Nutrition5k's menu. A meal whose exact macros are
+shared by 3 or more people is marked `standard`. Every method is scored twice: on all meals, and on the free meals
+only (`meals_scored` = free), the ones people chose themselves. Training uses all meals either way.
+
 Per person: pairwise concordance over the person's scored meals (the share of pairs with different rises put in
 the right order; a tie in the guess counts one half) which is the question a user asks, the MAE in mg/dL, and the
 number of meals. Means over people, 95 % bootstrap over people; each method minus `median`, paired by person.
@@ -59,10 +64,18 @@ def concordance(truth: np.ndarray, guess: np.ndarray) -> float | None:
     return float(np.mean(np.where(g == 0, 0.5, (t == g).astype(float))))
 
 
+STANDARD_PEOPLE = 3  # a macro profile eaten by this many people or more is one of the study's set meals
+
+
 def cases(meals: pl.DataFrame, target: str) -> pl.DataFrame:
+    """Clean meals, each marked `standard` when its exact macros (carbs, protein, fat, fiber) are shared by
+    STANDARD_PEOPLE or more people: the study's set breakfasts and lunches, which a photo model can recognise."""
+    profile = pl.concat_str([pl.col(c).cast(pl.String).fill_null("") for c in ("carbs", "protein", "fat", "fiber")], separator="|")
     return (meals.filter(pl.col(target).is_not_null() & pl.col("photo_exists")
                          & (pl.col("next_meal_min").is_null() | (pl.col("next_meal_min") >= 120)))
-            .with_columns(group_code=pl.col("group").replace_strict(GROUPS, default=None))
+            .with_columns(group_code=pl.col("group").replace_strict(GROUPS, default=None), profile=profile)
+            .with_columns(standard=pl.col("subject").n_unique().over("profile") >= STANDARD_PEOPLE)
+            .drop("profile")
             .sort("subject", "meal"))
 
 
@@ -115,16 +128,18 @@ def predict(frame: pl.DataFrame, target: str, folds: int, seed: int) -> dict[tup
     return out
 
 
-def score(frame: pl.DataFrame, target: str, guesses: dict) -> list[dict]:
+def score(frame: pl.DataFrame, target: str, guesses: dict, meals: str = "all") -> list[dict]:
+    """Per person and method; `meals` "free" scores only the meals that are not set meals (training is unchanged)."""
     y = frame[target].to_numpy().astype(float)
     people = frame["subject"].to_numpy()
+    keep = ~frame["standard"].to_numpy() if meals == "free" else np.ones(len(y), bool)
     rows = []
     for (setting, name), guess in guesses.items():
         for person in np.unique(people):
-            mine = (people == person) & ~np.isnan(guess)
+            mine = (people == person) & ~np.isnan(guess) & keep
             if mine.sum() < 3:
                 continue
-            rows.append(dict(setting=setting, method=name, person=int(person), meals=int(mine.sum()),
+            rows.append(dict(meals_scored=meals, setting=setting, method=name, person=int(person), meals=int(mine.sum()),
                              concordance=concordance(y[mine], guess[mine]),
                              mae=float(np.mean(np.abs(y[mine] - guess[mine])))))
     return rows
@@ -133,10 +148,10 @@ def score(frame: pl.DataFrame, target: str, guesses: dict) -> list[dict]:
 def summarise(scores: pl.DataFrame, draws: int, seed: int) -> pl.DataFrame:
     rng = np.random.default_rng(seed)
     rows = []
-    for (setting, name), part in sorted(scores.group_by("setting", "method"), key=lambda g: g[0]):
-        base = scores.filter((pl.col("setting") == setting) & (pl.col("method") == "median"))
+    for (scored, setting, name), part in sorted(scores.group_by("meals_scored", "setting", "method"), key=lambda g: g[0]):
+        base = scores.filter((pl.col("meals_scored") == scored) & (pl.col("setting") == setting) & (pl.col("method") == "median"))
         paired = part.join(base.select("person", c0="concordance", m0="mae"), on="person")
-        row = dict(setting=setting, method=name, people=part.height, meals=int(part["meals"].sum()))
+        row = dict(meals_scored=scored, setting=setting, method=name, people=part.height, meals=int(part["meals"].sum()))
         for metric, col0 in (("concordance", "c0"), ("mae", "m0")):
             values = paired[metric].to_numpy().astype(float)
             diff = values - paired[col0].to_numpy().astype(float)
@@ -173,17 +188,17 @@ def main():
         if frame.height < before:
             print(f"{extra.name}: {before - frame.height} of {before} cases have no row there and are left out", file=sys.stderr)
     guesses = predict(frame, args.target, args.folds, args.seed)
-    scores = pl.DataFrame(score(frame, args.target, guesses))
+    scores = pl.DataFrame(score(frame, args.target, guesses, "all") + score(frame, args.target, guesses, "free"))
     args.out.mkdir(parents=True, exist_ok=True)
     scores.write_csv(args.out / "scores.csv")
     summary = summarise(scores, args.draws, args.seed)
     summary.write_csv(args.out / "summary.csv")
-    (args.out / "run.json").write_text(json.dumps(dict(meals=args.meals.name, target=args.target, cases=frame.height,
+    (args.out / "run.json").write_text(json.dumps(dict(meals=args.meals.name, target=args.target, cases=frame.height, standard=int(frame["standard"].sum()),
                                                        people=frame["subject"].n_unique(), folds=args.folds, seed=args.seed,
                                                        embeddings=args.embeddings and args.embeddings.name,
                                                        estimates=args.estimates and args.estimates.name), indent=2) + "\n")
     with pl.Config(tbl_rows=50, tbl_cols=30, tbl_width_chars=300, float_precision=3):
-        print(summary.select("setting", "method", "people", "meals", "concordance", "concordance_lo", "concordance_hi",
+        print(summary.select("meals_scored", "setting", "method", "people", "meals", "concordance", "concordance_lo", "concordance_hi",
                              "concordance_vs_median", "concordance_vs_median_lo", "concordance_vs_median_hi", "mae",
                              "mae_vs_median", "mae_vs_median_lo", "mae_vs_median_hi"))
 
