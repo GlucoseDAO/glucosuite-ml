@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_meal_rise.py` (RM12): which of two meals raises glucose more, on CGMacros, by person: pairwise
+  concordance within a person, new-user and known-user settings, the meal's true macros as an oracle ceiling.
 - `scripts/build_cgmacros_meals.py` (RM12, meal ranking): one case per CGMacros meal with its photo, macros (labels),
   the Fitbit's heart rate and METs before it, and the 2 h glucose base, peak, rise and iAUC on each sensor, with a
   flag when another meal follows within 2 h.

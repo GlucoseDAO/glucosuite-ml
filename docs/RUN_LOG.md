@@ -303,6 +303,7 @@ with ours as a number: three classes against two, their split and not ours, and 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-09 18:40 | DREAMT (E4) epochs, onset and final wake: latency control, Cole-Kripke, features without hours (`jobs/tmp/gml-run-dreamt-bounds.sh`) | 6790735 `gml-run-dreamt-bounds`, compute, 4 cores, 28 s | `9f63d0c` | done; real-data test passed |
+| 2026-12-09 19:15 | Sleep-Accel (Apple Watch, `sleep-accel-epochs-v1`, builder `1da2851`): RM10's stages and the bounds (`jobs/tmp/gml-run-sleepaccel.sh`) | 6790831 `gml-run-sleepaccel`, compute, 4 cores | `b9f2e62` | done |
 
 Result (`results/dreamt-bounds-v1/`): 100 people, an onset found for all by every method. Mean absolute error in
 minutes, 95 % bootstrap over people (median in brackets):
@@ -319,3 +320,28 @@ beat knowing the lab's protocol: no gain shown for onset, and the feature model 
 tested here: the records stop at or near the last sleep (the latency control is exact for 61 of 100 people), so a
 lab night says nothing about waking. Sleep-Accel (Apple Watch) runs next, with the same caution; a home-recorded
 night with a reference would be needed to test the times as a user lives them.
+
+Apple Watch (Sleep-Accel, 31 healthy adults, one lab night each, PSG; `results/sleepaccel-sleep-v1/`,
+`sleepaccel-bounds-v1/`). Stages, kappa by person, 95 % bootstrap over people:
+
+| Task | Cole-Kripke | features | DREAMT's E4, features (RM10) |
+|---|---|---|---|
+| sleep / wake | 0.334 [0.272, 0.398] | 0.496 [0.432, 0.556] | 0.414 [0.377, 0.451] |
+| wake / NREM / REM | - | 0.363 [0.309, 0.417] | 0.298 |
+| wake / light / deep / REM | - | 0.327 [0.274, 0.383] | 0.273 |
+
+Onset and final wake, minutes: latency (no wrist) 6.3 [4.1, 9.0] and 5.7 [1.3, 12.1]; Cole-Kripke 8.4 [5.4, 12.2]
+and 5.5; features 8.5 [6.0, 11.3] and 6.5. Paired against latency, onset: Cole-Kripke +2.1 [0.3, 4.1], features +2.1
+[0.5, 3.8]; final wake: no difference shown. Total sleep time: features +18.9 min [10.4, 28.0], Cole-Kripke +27.5.
+
+Reading: the consumer watch stages sleep at least as well as the research band (sleep/wake kappa 0.50 here against
+0.41 on DREAMT; the two differ in people too, healthy adults here, sleep-clinic patients there, so the gap is not the
+device alone). For the two times a user sees, a lab night again favours the protocol: knowing the lab's latency
+beats the watch by about 2 minutes, and final wake cannot be tested because the record ends at waking. Verdict:
+sleep/wake staging from an Apple Watch works to kappa 0.5; onset and wake times are not testable on lab nights.
+
+### Which meal raises glucose more (CGMacros; builder's pick 1)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 19:25 | `rm12_meal_rise.py` on `cgmacros-meals-v1` (builder `a150dc6`), Dexcom and Libre rise, new and known user, median, watch + profile, macros oracle (`jobs/tmp/gml-run-cgmacros-rise.sh`) | 6790843 `gml-run-cgmacros-rise`, compute, 4 cores | local | submitted |
