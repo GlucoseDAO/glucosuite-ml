@@ -299,4 +299,20 @@ with ours as a number: three classes against two, their split and not ours, and 
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 18:40 | DREAMT (E4) epochs, onset and final wake: latency control, Cole-Kripke, features without hours (`jobs/tmp/gml-run-dreamt-bounds.sh`) | 6790735 `gml-run-dreamt-bounds`, compute, 4 cores | `9f63d0c` | submitted |
+| 2026-12-09 18:40 | DREAMT (E4) epochs, onset and final wake: latency control, Cole-Kripke, features without hours (`jobs/tmp/gml-run-dreamt-bounds.sh`) | 6790735 `gml-run-dreamt-bounds`, compute, 4 cores, 28 s | `9f63d0c` | done; real-data test passed |
+
+Result (`results/dreamt-bounds-v1/`): 100 people, an onset found for all by every method. Mean absolute error in
+minutes, 95 % bootstrap over people (median in brackets):
+
+| Method | Onset | Final wake | Sleep time error | Sleep/wake kappa |
+|---|---|---|---|---|
+| latency (no wrist) | 16.1 [13.0, 19.5] (12.2) | 6.8 [2.3, 12.5] (0) | - | - |
+| Cole-Kripke | 18.4 [14.1, 23.1] (9.5) | 6.5 [2.2, 12.4] (0) | +55.8 [42.8, 69.2] | 0.33 |
+| features, no hours | 26.6 [18.5, 37.6] (12.8) | 9.8 [5.3, 15.8] (0.8) | +30.4 [17.6, 44.1] | 0.41 |
+
+Paired against latency (wrist minus latency, 5,000 draws): onset Cole-Kripke +2.3 [-0.8, 5.8], features +10.6
+[1.8, 21.8]; final wake Cole-Kripke -0.2 [-1.6, 0.9], features +3.0 [0.8, 5.2]. On DREAMT the E4 wrist does not
+beat knowing the lab's protocol: no gain shown for onset, and the feature model is worse. Final wake cannot be
+tested here: the records stop at or near the last sleep (the latency control is exact for 61 of 100 people), so a
+lab night says nothing about waking. Sleep-Accel (Apple Watch) runs next, with the same caution; a home-recorded
+night with a reference would be needed to test the times as a user lives them.
