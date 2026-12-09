@@ -184,3 +184,11 @@ sleep, but only modestly (kappa 0.41, "moderate"), and staging beyond sleep/wake
 the controls and a plain reference; the roadmap's question, whether the survey's open sleep models beat the movement
 rule, waits on one wired in (builder's, on request). The test's polars deprecation (`is_in` with a Series) fixed in the
 next commit.
+
+The survey's open model, Oxford's `asleep` (SleepNet), is not run: it loads outside code and a pickled model at
+run time, and this repository keeps no trust register; desk #159, default skip (builder, 2026-12-09). Its published
+numbers, not reproduced here, quoted from Yuan et al., npj Digital Medicine 2024 (doi 10.1038/s41746-024-01065-0;
+read from the abstract, not checked against its tables): macro F1 0.75 +- 0.10 sleep/wake and 0.57 +- 0.11
+wake/NREM/REM on 1,373 internal PSG nights; 0.67 +- 0.11 sleep/wake on 53 external nights. Ours on DREAMT: 0.69
+and 0.49. Different people (a general cohort against sleep-clinic patients), different devices (wrist accelerometer
+alone against the E4's four signals), and their F1 may be pooled differently: not comparable as a ranking.
