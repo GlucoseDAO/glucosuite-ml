@@ -1,14 +1,15 @@
 # Status
 
-The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 09:55.
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 10:10.
 
 ## Running now
 
-- Nothing. Food-R1's 4-bit table ran (6782053); its row waits on the builder's fix to the list reader.
+- Nothing.
 
 ## Done today
 
-- RM2's three-test table and RM3's verdict (run log): the FPB-trained 2B is level with Codex on FPB plate grams.
+- RM2's three-test table, Food-R1 included, and RM3's verdict (run log): the FPB-trained 2B and Food-R1's table are
+  level with Codex on FPB plate grams.
 
 ## After that, in order (builder, 2026-12-09)
 

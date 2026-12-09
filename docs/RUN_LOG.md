@@ -83,12 +83,15 @@ How to read it: the NV intervals are wide (a few large dishes), so most NV rows 
 N5k-trained rows learn that cafeteria's menu (3.6 to 4.2 g) and lose it on NV; on FPB, with foods no model trained
 on, the lowest errors are the untuned 4B (131 table, 142 direct), Codex (142) and the FPB-trained 2B (147); of
 these only the last was compared with the mean guess on paired plates (below). Opus, Sonnet and Haiku have not
-run on FPB. Food-R1's table row waits on a parser fix: `ingredients()` in `food_ingredients_table.py` reads
-the greedy `{.*}`, so a stray `}` after the JSON (Food-R1 ends most answers `]} }`) loses the answer; only 3 to 6 of
-60 per test were read. Read instead with `json.JSONDecoder.raw_decode` from each `{` (scratch, not committed), the
-4-bit table gives N5k 5.7 [4.1, 7.6] (54 of 60), NV 29.3 [18.2, 44.6] (50 of 60), FPB 120.4 [79.1, 172.1] (52 of 60);
-provisional until the fix lands. The same reader changes one other row: boba N5k 3.8 [2.0, 6.4] on 56 dishes (was
-3.3 on 54); every other row is unchanged. Asked of the builder (scoring scripts), 2026-12-09.
+run on FPB.
+
+Food-R1's table (6782053, 4 bits) is read since the builder's reader fix (`0fdc86d`; before it a stray `}` after
+the JSON lost most answers): N5k 5.7 [4.1, 7.6] on 54 dishes, NV 29.3 [18.2, 44.6] on 50, FPB 120.4 [79.1, 172.1] on
+52 plates. The fix moved one earlier row, boba's N5k, from 3.3 on 54 dishes to 3.8 [2.0, 6.4] on 56. Paired on its 52
+FPB plates (5,000 draws), Food-R1's table minus: the mean guess -72.3 [-102.2, -42.7]; the 4B table -1.8 [-25.1,
++20.9]; Codex -11.5 [-39.8, +16.7]; the FPB-trained 2B -28.0 [-76.5, +24.4]. It ranks plates well (Spearman 0.77)
+but lists too little (bias -72 g). Verdict: Food-R1 8B lists portions as well as the untuned 4B and Codex; no gain
+over them shown, and its carbs on N5k and NV are no better than Opus.
 
 ### RM3 verdict: the 2B trained with FPB photos
 

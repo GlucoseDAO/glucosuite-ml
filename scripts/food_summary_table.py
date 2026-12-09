@@ -53,6 +53,7 @@ ROWS = [
      ("qwen3-vl-2b-ftfpb-rp1.1", "free")),
     ("calorie-lens", ("calorie-lens", "direct"), ("calorie-lens", "direct"), ("calorie-lens", "direct")),
     ("boba-0.8b, table", ("boba-0.8b", "free"), ("boba-0.8b", "free"), None),
+    ("Food-R1 8B, 4 bits, table", ("food-r1-4bit", "free"), ("food-r1-4bit", "free"), ("food-r1-4bit", "free")),
 ]
 
 
