@@ -11,7 +11,8 @@ of text files per subject), `03_Labels/` (one CSV per subject, `table_file_name`
 shared by the authors on request, no data licence (code MIT), so treated as restricted: read where it lies, OUT_DIR
 stays on the cluster, nothing committed, only aggregates reported.
 
-A labelled segment is the tar member `<table_file_name>.txt`: 1,500 samples of the watch's PPG at 50 Hz (30 s). Labels,
+A labelled segment is the tar member `<table_file_name>.txt`: 1,500 samples of the watch's PPG at 50 Hz (30 s), one
+number per line for the first subjects, three columns (time in ms, PPG, 0) from subject 035 on. Labels,
 as the authors' code reads them: 0 normal sinus rhythm, 1 AF, 2 PAC or PVC; the negative codes are not documented
 in the release, so those segments are left out and counted by code. A segment given two different labels (918 of
 394,019 keys, mostly 0 against 2, from several adjudicators' files; none involves AF) is left out and counted. A labelled segment the tars do not hold, or one
@@ -53,6 +54,17 @@ def labels(folder: Path) -> tuple[dict[str, int], Counter]:
     return out, notes
 
 
+def ppg_values(text: bytes) -> np.ndarray | None:
+    """The PPG of a segment file: one number per line (the first subjects), or three columns per line, of which the
+    second is the PPG (time in ms, PPG, 0; from subject 035 on). None for any other layout or length."""
+    lines = [line.split() for line in text.splitlines() if line.strip()]
+    widths = {len(line) for line in lines}
+    if len(lines) != SAMPLES or widths not in ({1}, {3}):
+        return None
+    values = np.array([line[0] if len(line) == 1 else line[1] for line in lines], dtype=np.float64)
+    return values if np.isfinite(values).all() else None
+
+
 def read_tar(item) -> tuple[list[dict], Counter]:
     path, wanted = item
     rows, notes = [], Counter()
@@ -63,9 +75,9 @@ def read_tar(item) -> tuple[list[dict], Counter]:
             key = Path(member.name).stem
             if key not in wanted:
                 continue
-            values = np.array(tar.extractfile(member).read().split(), dtype=np.float64)
-            if len(values) != SAMPLES or not np.isfinite(values).all():
-                notes["not 1500 finite samples"] += 1
+            values = ppg_values(tar.extractfile(member).read())
+            if values is None:
+                notes["not 1500 finite samples in a known layout"] += 1
                 continue
             rows.append({"subject": key[:3], "key": key, "label": wanted[key], "ppg": values.astype(np.float32)})
     return rows, notes
@@ -96,7 +108,7 @@ def main():
             notes.update(part_notes)
             print(f"{part[0]['subject'] if part else '?'}: {len(part)} segments", flush=True)
     wanted_keys = sum(len(by_subject[s]) for s in wanted_subjects if s in by_subject)
-    notes["labelled but not in the tars"] = wanted_keys - len(rows)
+    notes["labelled but not in the tars"] = wanted_keys - len(rows) - notes["not 1500 finite samples in a known layout"]
     table = pl.DataFrame(rows, schema={"subject": pl.Utf8, "key": pl.Utf8, "label": pl.Int8,
                                        "ppg": pl.Array(pl.Float32, SAMPLES)}).sort("subject", "key")
     args.out.mkdir(parents=True, exist_ok=True)

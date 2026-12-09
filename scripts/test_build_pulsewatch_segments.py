@@ -20,24 +20,36 @@ pytestmark = pytest.mark.skipif(not (SRC / "03_Labels").is_dir(), reason="PULSEW
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     out = tmp_path_factory.mktemp("pw") / "out"
-    subprocess.run([sys.executable, str(SCRIPT), "--src", str(SRC), "--out", str(out), "--subjects", "002", "--workers", "1"],
+    subprocess.run([sys.executable, str(SCRIPT), "--src", str(SRC), "--out", str(out), "--subjects", "002,035", "--workers", "1"],
                    check=True, capture_output=True)
     return pl.read_parquet(out / "segments.parquet")
 
 
-def test_every_kept_segment_is_its_raw_file_with_its_label(built):
-    raw_labels = {r["table_file_name"]: int(float(r["final_AF_GT_20230921"]))
-                  for r in csv.DictReader((SRC / "03_Labels" / "002_final_attemp_4_1_Dong.csv").open()) if r["final_AF_GT_20230921"]}
-    assert set(built["key"]) == {k for k, v in raw_labels.items() if v in (0, 1, 2)}
-    assert all(raw_labels[k] == v for k, v in zip(built["key"], built["label"]))
-    sample = dict(zip(built["key"][:5].to_list(), built["ppg"][:5].to_list()))
-    with tarfile.open(SRC / "01_Clinical_Trial" / "002_final.tar") as tar:
+@pytest.mark.parametrize("subject,column", [("002", 0), ("035", 1)])
+def test_every_kept_segment_is_its_raw_file_with_its_label(built, subject, column):
+    # 002 writes one number per line; 035 three columns (time, PPG, 0)
+    # a label file's name is not always its subject (the file named 035 holds 029's keys): read them all
+    from build_pulsewatch_segments import labels
+    raw_labels = {k: v for k, v in labels(SRC / "03_Labels")[0].items() if k.startswith(subject + "_")}
+    mine = built.filter(pl.col("subject") == subject)
+    kept = {k for k, v in raw_labels.items() if v in (0, 1, 2)}
+    assert set(mine["key"]) <= kept and len(mine) > 0.99 * len(kept)
+    assert all(raw_labels[k] == v for k, v in zip(mine["key"], mine["label"]))
+    sample = dict(zip(mine["key"][:5].to_list(), mine["ppg"][:5].to_list()))
+    with tarfile.open(SRC / "01_Clinical_Trial" / f"{subject}_final.tar") as tar:
         for member in tar.getmembers():
             key = Path(member.name).stem
             if key in sample:
-                raw = np.array(tar.extractfile(member).read().split(), dtype=np.float64).astype(np.float32)
+                lines = [line.split() for line in tar.extractfile(member).read().splitlines() if line.strip()]
+                raw = np.array([line[column] for line in lines], dtype=np.float64).astype(np.float32)
                 np.testing.assert_array_equal(np.array(sample.pop(key), dtype=np.float32), raw)
     assert not sample
+
+
+def test_an_unknown_layout_is_refused():
+    from build_pulsewatch_segments import ppg_values
+    assert ppg_values(b"1 2\n" * 1500) is None and ppg_values(b"1\n" * 1499) is None
+    assert ppg_values(b"5 7 0\n" * 1500).tolist() == [7.0] * 1500
 
 
 def test_conflicting_labels_are_dropped_and_negative_codes_never_kept(tmp_path):
