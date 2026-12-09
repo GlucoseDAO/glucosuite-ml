@@ -74,3 +74,15 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - RM11 features: `benchmark/pulsewatch-features-v1/` (job 6779554, `0f86285`), handed to the runner. Pretrained AF
   detectors checked (survey `7ba1a5a`): none usable without the owner's word. RM10's open model (`asleep`) waits on
   desk #159 (filed 2026-12-09, default skip); check it daily while open.
+
+## Research reoriented (the owner, 2026-12-09)
+
+- The owner: "we need to train or get hf models that can use wearable or phone data and produce useful health,
+  sports, longevity or curiosity value for the user ... link to glucose or deabetes is optimal". RM8-RM11 were
+  "super narrow"; their results stay as building blocks (AF works, sleep/wake moderate, watch HRV unusable).
+- Split agreed with the runner (#glucosuite-ml>research): builder does step 1, the survey's gaps toward user-facing
+  outputs (VO2max, recovery, stress, activity, biological age, glucose and diabetes risk), each row with weights,
+  licence and the held data that can test it; the runner writes the roadmap items, runs and fine-tunes.
+- State: survey search running (one agent, 2026-12-09); rows checked by `validate_model_survey.py` before they go in;
+  shortlist then posted in research. Glucose-linked candidates named to the runner: PAT on NHANES 2011-14 for HbA1c,
+  Jovanova's watch recipe for insulin resistance (needs AI-READI's wearable files: the owner's access step), AI-PPG Age.
