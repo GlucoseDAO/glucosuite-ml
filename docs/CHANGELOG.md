@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_galaxyppg_motion.py` (RM12, the runner's request): wrist motion per GalaxyPPG window from the watch
+  alone (accelerometer level, ENMO, the motion spectrum summed over axes, its share in the pulse band, and how much
+  of it sits at the watch's own heart rate or its second harmonic), joined to an HRV build's windows.
 - `docs/model-survey.json`: 27 rows toward models a user gets value from on a watch or phone (the owner's redirect,
   2026-12-09): sleep (wav2sleep, Walch), fitness (cardiofitness VO2max, FitRec), activity and steps (stepcount,
   actinet, UniMTS, LIMU-BERT), activity age (CosinorAge), glucose-linked models (GlucoLens, MealMeter, GluFormer,
