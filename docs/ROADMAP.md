@@ -55,6 +55,14 @@ moderate, the watch's HRV is not usable).
 2. Run each usable one on the public data we hold, against a simple control; rank by what it gives the user.
 3. Fine-tune the best foundation model on the outputs that matter, glucose-linked first where the data allow.
 
+Glucose-linked candidates the builder named (survey, 2026-12-09), each still to be run:
+- PAT (pretrained actigraphy transformer, CC BY 4.0 per its README): fine-tune on NHANES 2011-14 wrist
+  accelerometry for HbA1c or prediabetes; control age and BMI. A hip-accelerometer benchmark found HbA1c R² 0.16.
+- Insulin resistance from the watch (Jovanova 2026, MIT recipe, no saved model): HR and HRV plus BMI to HOMA-IR on
+  AI-READI; needs AI-READI's wearable files, whose registered access is the owner's step (not asked yet: after
+  the shortlist).
+- Vascular age: AI-PPG Age (MIT, on the Hub) and kron-ppg-age (licence open).
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
