@@ -37,6 +37,12 @@ class HubChecks(unittest.TestCase):
         self.assertEqual(result["licence_on_hub"], "apache-2.0")
         self.assertEqual(result["last_modified"], "2026-11-19")
 
+    def test_an_unreadable_answer_is_unknown(self):
+        cut = json.dumps({"private": False, "siblings": [{"rfilename": "a.onnx", "size": 1}]})[:30].encode()
+        result = survey.check_hub("datasets", "a/b", get=lambda url, method="GET", timeout=40: (200, cut))
+        self.assertTrue(result["state"].startswith("unknown"), result)
+        self.assertNotIn("weights", result)
+
     def test_card_without_weights_is_none_found(self):
         result = survey.check_hub("models", "a/b", get=hub({"siblings": [{"rfilename": "README.md"}], "tags": ["license:mit"]}))
         self.assertEqual((result["weights"], result["onnx"], result["licence_on_hub"]), ("none found", False, "mit"))

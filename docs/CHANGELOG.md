@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- `docs/model-survey.json`: 27 rows toward models a user gets value from on a watch or phone (the owner's redirect,
+  2026-12-09): sleep (wav2sleep, Walch), fitness (cardiofitness VO2max, FitRec), activity and steps (stepcount,
+  actinet, UniMTS, LIMU-BERT), activity age (CosinorAge), glucose-linked models (GlucoLens, MealMeter, GluFormer,
+  a GlucoFM encoder) and data (CGMacros, D1NAMO, T1DEXI, BrisT1D, PMData, LifeSnaps, Sleep-Accel, WISDM). New keys
+  per row: `runs_on` (watch, phone, an export, or the medical hardware it needs), `runs_from_export` (Strava or
+  Samsung Health), `user_value`, `testable_here`.
+- `scripts/validate_model_survey.py`: reads a Hub API answer to 256 MB (the Food Portion Benchmark's passed 4 MB and
+  crashed the run, leaving five food rows unchecked); an answer that is not JSON is `unknown`, never "no weights".
 - `scripts/food_ingredients_table.py`: `ingredients()` decodes from each `{` and keeps the last object with an
   `ingredients` list, so a stray brace after the JSON no longer loses the answer (Food-R1 ends `]} }`: 4 of 60 read
   before, 55 after, on N5k). Every answer read before reads the same.

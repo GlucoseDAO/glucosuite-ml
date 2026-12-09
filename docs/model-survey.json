@@ -1,6 +1,6 @@
 {
   "title": "GlucoWatch model survey",
-  "built": "2026-12-08",
+  "built": "2026-12-08; 2026-12-09 builder: watch-or-phone rows (runs_on, user_value, testable_here) after the owner's redirect",
   "by": "builder seat; three search agents (sound, camera, phone and watch) plus the PPG trainer's notes; our own glucose models and food runs added by glucosuite-ml's builder, 2026-12-09",
   "rule": "every number is as its authors report it unless measured_by_us says otherwise; licence_reported is what the page said, not a legal reading; source says whether an agent opened the page; may_suggest groups licence_reported as the correspondence seat set out on 2026-12-08: no model is shipped inside the app, so a licence decides only whether we suggest it and with what warning",
   "rows": [
@@ -215,7 +215,7 @@
       "verdict": "use as a backbone",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/njacobsonlab/Pretrained-Actigraphy-Transformer",
           "state": "reachable",
@@ -245,7 +245,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2607.06617",
           "state": "reachable",
@@ -269,7 +269,7 @@
       "verdict": "research only, watch it",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2607.06954",
           "state": "reachable",
@@ -293,7 +293,7 @@
       "verdict": "skip",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2605.09173",
           "state": "reachable",
@@ -317,7 +317,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2609.16804",
           "state": "reachable",
@@ -341,7 +341,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://www.medrxiv.org/content/10.64898/2026.01.28.26345056v1",
           "state": "reachable",
@@ -365,7 +365,7 @@
       "verdict": "use as a recipe",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://www.medrxiv.org/content/10.64898/2026.05.20.26353669v1.full",
           "state": "reachable",
@@ -400,7 +400,7 @@
       "verdict": "skip (closed); copy its features",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://www.nature.com/articles/s41586-026-10179-2",
           "state": "reachable",
@@ -424,7 +424,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2607.16235",
           "state": "reachable",
@@ -453,7 +453,7 @@
       "verdict": "research only",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/felizzi/nhanes-accel-cardiometabolic-benchmark",
           "state": "reachable",
@@ -483,7 +483,7 @@
       "verdict": "skip",
       "source": "opened",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/OxWearables/ssl-wearables",
           "state": "reachable",
@@ -513,7 +513,7 @@
       "verdict": "skip (Wear OS gives no GSR)",
       "source": "search snippet only",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2602.10407",
           "state": "reachable",
@@ -1143,7 +1143,7 @@
       "source": "our run",
       "measured_by_us": "Nutrition5k test split, 60 dishes, overhead photo only (2026-12-08): carbs MAE 6.56 g, bias +2.65 g, 78% within 10 g; dishes of 30 g or more: MAE 14.3 g. Always guessing the mean: 12.8 g. Script scripts/food_photo_eval.py",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://www.anthropic.com",
           "state": "reachable",
@@ -1168,7 +1168,7 @@
       "source": "our run",
       "measured_by_us": "the same 60 dishes: carbs MAE 4.01 g, bias -0.93 g, 88% within 10 g; dishes of 30 g or more: MAE 8.0 g. The mean of both: 4.76 g",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://openai.com",
           "state": "reachable",
@@ -1192,7 +1192,7 @@
       "verdict": "research only, a candidate to score",
       "source": "search snippet only",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://preprints.jmir.org/preprint/116178",
           "state": "reachable",
@@ -1218,7 +1218,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 56: carbs MAE 31.3 g, bias +27.8 g, 52% within 10 g. Always guessing the mean: 12.8 g. With a food table (scripts/food_ingredients_table.py, 2026-12-08): ingredients and grams, carbs from Nutrition5k's own per-gram table: carbs MAE 14.9 g on 60 dishes (bias +9.8 g); 11.8 g choosing names from the table, on 48. Against USDA SR Legacy with the same matcher: 17.5 g. Fine-tuned (RM15, scripts/food_finetune.py, 2026-12-08: LoRA r=16 on the language model, 2 epochs over 2,755 Nutrition5k train dishes with their weighed ingredients, 40 min on one RTX 2080 Ti): on the 60 test dishes, 58 answered, carbs MAE 3.7 g with Nutrition5k's table (carb share 2.0 points, mass 23.6 g, against 122.0 g untuned), 8.0 g with USDA. The test dishes share the train dishes' cafeteria menu. On NutritionVerse-Real (60 dishes, other kitchens) it loops on 21, repeating cafeteria names to the 512-token cap; on the 39 it finishes, 25.3 g, the same as the untuned 4B on those 39 (25.4 g), mass 200.6 g against 174.3 g: the gain does not carry beyond the cafeteria.",
       "may_suggest": "no: worse than guessing the mean",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/Qwen/Qwen3-VL-2B-Instruct",
           "state": "public",
@@ -1266,7 +1266,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 60: carbs MAE 30.7 g, bias +29.5 g, 33% within 10 g; about 11 s a photo on an RTX 2080 Ti. Split of its error (scripts/food_portion_depth.py, 2026-12-08): its mass is off by 68 g on average, but its share of carbs is off by 16 points (it says 26 % where the dishes hold 12 %); given the true mass it still misses by 28.5 g. Its fault is what the food holds, not how much there is. With a food table (scripts/food_ingredients_table.py, 2026-12-08): asked instead for the ingredients and grams of each, carbs computed from Nutrition5k's own per-gram table (the one the true values come from), names matched by spelling: carbs MAE 6.8 g (bias +2.1 g, 78% within 10 g, carb share off by 3.1 points); choosing names from the table in the question: 6.0 g on the 53 dishes it answered. Against USDA FoodData Central SR Legacy instead (about 7,700 generic foods, names matched by shared words and plain rules, the rules adjusted once after reading these matches): carbs MAE 8.2 g (bias +3.6 g, 72% within 10 g). Off the cafeteria (NutritionVerse-Real, 60 weighed dishes photographed on an iPhone from random angles, larger plates: 414 g and 42 g of carbs on average; scripts/food_nutritionverse_prep.py): direct answer 42.8 g, ingredients with the USDA table and the matcher unchanged 27.1 g, Nutrition5k's table 23.7 g, guessing the mean 30.6 g. The carb share stays fixed (13 to 8 points); the mass error, 170 g, is now most of what is left.",
       "may_suggest": "not yet: only through a food table (RM14), which is not built",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/Qwen/Qwen3-VL-4B-Instruct",
           "state": "public",
@@ -1314,7 +1314,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. A usable answer for only 22 of 60 (it lists items instead of totals); on those 22 carbs MAE 10.8 g, bias -8.2 g, a number not comparable with the others.",
       "may_suggest": "no: answers too rarely",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/HuggingFaceTB/SmolVLM2-2.2B-Instruct",
           "state": "public",
@@ -1362,7 +1362,7 @@
       "measured_by_us": "Nutrition5k, the same 60 test dishes; a least-squares fit from the food's volume and area above the table (plane fitted on the image border) to grams, on 399 train dishes (2026-12-08, scripts/food_portion_depth.py, on CPU). Mass MAE: from the photo's estimated depth 101.7 g, from the dataset's depth camera 85.9 g, guessing the train mean 117.4 g; the models' own guesses are better (Codex 39, Claude 56, Qwen3-VL 4B 68). Carbs, each model's carb share times a mass: Codex 4.0 g with its own mass, 4.3 with the true mass, 8.3 with sensor depth, 10.4 with photo depth; Claude 6.6, 4.9, 9.5, 12.3; Qwen3-VL 4B 30.7, 28.5, 31.5, 38.1. The rig is at a fixed height, which a phone is not.",
       "may_suggest": "no: as used here it makes every model worse",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "models/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf",
           "state": "public",
@@ -1480,7 +1480,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://physionet.org/content/big-ideas-glycemic-wearable/",
           "state": "reachable",
@@ -1503,7 +1503,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://wwwn.cdc.gov/nchs/nhanes/",
           "state": "reachable",
@@ -1526,7 +1526,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://aireadi.org",
           "state": "reachable",
@@ -1549,7 +1549,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/google-research-datasets/Nutrition5k",
           "state": "reachable",
@@ -2116,7 +2116,7 @@
       "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "fine with attribution as a barcode lookup at run time; a copy we ship stays under ODbL",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://world.openfoodfacts.org/data",
           "state": "reachable",
@@ -2139,7 +2139,7 @@
       "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "fine: may ship inside the app",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://fdc.nal.usda.gov/download-datasets",
           "state": "reachable",
@@ -2162,7 +2162,7 @@
       "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "ask first: no licence on its page",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://catalog.data.gov/dataset/dohmh-menustat-historical",
           "state": "reachable",
@@ -2185,7 +2185,7 @@
       "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "research only: not for a model we publish",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "hub": "datasets/Humanbased-AI/MM-Food-100K",
           "state": "public",
@@ -2212,7 +2212,7 @@
       "source": "the repository and the paper's page read on 2026-12-08; the paper's body not opened",
       "may_suggest": "research only: non-commercial; ask Glovo before publishing a model trained on it",
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/Glovo/foodi-ml-dataset",
           "state": "reachable",
@@ -2241,7 +2241,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://github.com/MRC-Epid-it24/Menu_Tracker",
           "state": "reachable",
@@ -2270,7 +2270,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://dev.to/snacklyapp/how-i-parsed-1545-official-us-restaurant-nutrition-pdfs-and-built-an-open-0-100-nutrient-density-4pgn",
           "state": "reachable",
@@ -2293,7 +2293,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2401.08598",
           "state": "reachable",
@@ -2316,7 +2316,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://data.mendeley.com/datasets/98kpkwy698/2",
           "state": "reachable",
@@ -2339,7 +2339,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://www.nature.com/articles/s41597-026-07334-9",
           "state": "reachable",
@@ -2362,7 +2362,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "url": {
           "url": "https://arxiv.org/abs/2409.01966",
           "state": "reachable",
@@ -2659,7 +2659,25 @@
       "size": null,
       "verdict": "being scored on the three food tests (RM2)",
       "source": "named in glucowatch's RM15",
-      "may_suggest": null
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/zy12123/Food-R1",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2026-06-03",
+          "files": 20,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 17534339488,
+          "weights": "yes"
+        },
+        "licence_differs": "reported 'not read', the Hub records 'apache-2.0'"
+      }
     },
     {
       "field": "food",
@@ -2676,7 +2694,25 @@
       "verdict": "measured, see measured_by_us",
       "source": "our run, pinned in scripts/food_calorie_lens.py",
       "may_suggest": null,
-      "measured_by_us": "carb MAE: Nutrition5k test 3.6 g, NutritionVerse-Real 60 dishes 32.4 g (mean guess 30.6); FPB plate grams 320 (mean plate 191). glucowatch's builder, 2026-12-08"
+      "measured_by_us": "carb MAE: Nutrition5k test 3.6 g, NutritionVerse-Real 60 dishes 32.4 g (mean guess 30.6); FPB plate grams 320 (mean plate 191). glucowatch's builder, 2026-12-08",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/shalev396/calorie-lens",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-10-13",
+          "files": 20,
+          "weight_files": [
+            ".safetensors"
+          ],
+          "onnx": false,
+          "weights_bytes": 378588160,
+          "weights": "yes"
+        },
+        "licence_differs": "reported 'not read', the Hub records 'mit'"
+      }
     },
     {
       "field": "food",
@@ -2693,7 +2729,25 @@
       "verdict": "measured, see measured_by_us",
       "source": "our run, scripts/food_gguf.py",
       "may_suggest": null,
-      "measured_by_us": "Nutrition5k test: carb MAE 3.3 g on 54 of 60 dishes. glucowatch's builder, 2026-12-08"
+      "measured_by_us": "Nutrition5k test: carb MAE 3.3 g on 54 of 60 dishes. glucowatch's builder, 2026-12-08",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/Doses-AI/boba-0.8b-food-GGUF",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2026-05-28",
+          "files": 5,
+          "weight_files": [
+            ".gguf"
+          ],
+          "onnx": false,
+          "weights_bytes": 2251027616,
+          "weights": "yes"
+        },
+        "licence_differs": "reported 'not read', the Hub records 'apache-2.0'"
+      }
     },
     {
       "field": "food",
@@ -2710,7 +2764,10 @@
       "verdict": "a menu learned, not portions",
       "source": "our run, scripts/food_finetune.py",
       "may_suggest": null,
-      "measured_by_us": "carb MAE: Nutrition5k test 3.7 g; NutritionVerse-Real 15.3 g with the NV table (all 41 test foods seen in training); FPB plate grams 198 (mix) and 220 (Nutrition5k only), mean plate 191. glucowatch's builder, 2026-12-08"
+      "measured_by_us": "carb MAE: Nutrition5k test 3.7 g; NutritionVerse-Real 15.3 g with the NV table (all 41 test foods seen in training); FPB plate grams 198 (mix) and 220 (Nutrition5k only), mean plate 191. glucowatch's builder, 2026-12-08",
+      "checked": {
+        "date": "2026-12-09"
+      }
     },
     {
       "field": "glucose",
@@ -2835,7 +2892,20 @@
       "size": null,
       "verdict": "data; our third food test (60 plates, seed 7) and training photos",
       "source": "our use, scripts/food_fpb_prep.py",
-      "may_suggest": null
+      "may_suggest": null,
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "datasets/issai/Food_Portion_Benchmark",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "cc-by-nc-4.0",
+          "last_modified": "2025-11-19",
+          "files": 28166,
+          "data_files": 0
+        },
+        "licence_differs": "reported 'not read', the Hub records 'cc-by-nc-4.0'"
+      }
     },
     {
       "field": "ppg",
@@ -2989,6 +3059,977 @@
           ],
           "onnx": false,
           "weights_bytes": 738019
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "wav2sleep",
+      "year": 2024,
+      "predicts": "4-class sleep stage per 30 s epoch",
+      "input": "any subset of ECG, PPG, respiration",
+      "evidence": "PPG-only kappa 0.742 on MESA (200 test nights), 0.763 on CFS (100); trained on >10,000 PSG nights",
+      "licence_reported": "MIT (GitHub and HF card)",
+      "url": "https://github.com/joncarter1/wav2sleep",
+      "weights_url": "https://huggingface.co/joncarter/wav2sleep",
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "sleep stages from a watch's PPG",
+      "testable_here": "DREAMT (wrist BVP with PSG stages)",
+      "runs_on": "medical hardware: trained on finger PPG of sleep-lab nights; whether it carries to a 25 Hz watch is the question",
+      "runs_from_export": "no: needs the raw PPG waveform",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/joncarter1/wav2sleep",
+          "state": "reachable",
+          "http": 200,
+          "github": "joncarter1/wav2sleep",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "hub": "models/joncarter/wav2sleep",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-02-02",
+          "files": 4,
+          "weight_files": [
+            ".pth"
+          ],
+          "onnx": false,
+          "weights_bytes": 9666562,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "Walch sleep_classifiers (Apple Watch)",
+      "year": 2019,
+      "predicts": "sleep/wake and wake/NREM/REM",
+      "input": "wrist activity counts, PPG heart rate, a clock proxy",
+      "evidence": "sleep/wake AUC 0.878, wake/NREM/REM kappa 0.277 (n=31 Apple Watch); MESA sleep/wake kappa 0.525 (n=188)",
+      "licence_reported": "MIT (README)",
+      "url": "https://github.com/ojwalch/sleep_classifiers",
+      "weights_url": null,
+      "size": null,
+      "verdict": "use as a recipe",
+      "source": "opened",
+      "may_suggest": "a recipe, not a model: fine to rebuild and cite",
+      "user_value": "sleep/wake and REM from a real watch",
+      "testable_here": "Sleep-Accel (its own data), DREAMT",
+      "runs_on": "watch",
+      "runs_from_export": "partly: per-minute HR from an export; motion counts usually missing",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/ojwalch/sleep_classifiers",
+          "state": "reachable",
+          "http": 200,
+          "github": "ojwalch/sleep_classifiers",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "cardiofitness (Spathis et al., VO2max from free-living wearables)",
+      "year": 2022,
+      "predicts": "lab-measured VO2max",
+      "input": "free-living HR and accelerometry features, resting HR, anthropometrics",
+      "evidence": "r 0.82 [0.80, 0.83] on holdout; Fenland n=11,059; UK Biobank validation n=181",
+      "licence_reported": "GPL-3.0",
+      "url": "https://github.com/sdimi/cardiofitness",
+      "weights_url": "https://github.com/sdimi/cardiofitness/tree/main/models/20201109-013142",
+      "size": "324 KB (hdf5)",
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "cardio fitness without an exercise test",
+      "testable_here": "needs VO2max labels (Fenland on request); its features come from a chest HR+movement sensor",
+      "runs_on": "medical hardware: Fenland's chest-worn Actiheart; a watch's HR and wrist motion differ",
+      "runs_from_export": "partly: resting HR and body measures are exported; the watch's own VO2max is a ready comparison target",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/sdimi/cardiofitness",
+          "state": "reachable",
+          "http": 200,
+          "github": "sdimi/cardiofitness",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "url": "https://github.com/sdimi/cardiofitness/tree/main/models/20201109-013142",
+          "state": "reachable",
+          "http": 200,
+          "github": "sdimi/cardiofitness",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "stepcount (OxWearables)",
+      "year": 2024,
+      "predicts": "steps (walking detection + peaks)",
+      "input": "raw wrist accelerometer",
+      "evidence": "free-living MAPE 12.5 % (OxWalk n=39, Clemson n=30)",
+      "licence_reported": "Oxford Academic Use Licence (non-commercial)",
+      "url": "https://github.com/OxWearables/stepcount",
+      "weights_url": "https://doi.org/10.5281/zenodo.14535974",
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "non-commercial, say so",
+      "user_value": "accurate daily steps from a wrist accelerometer",
+      "testable_here": "GalaxyPPG watch accelerometer (sanity), WISDM watch",
+      "runs_on": "watch (raw accelerometer; loads outside code: trust register needed)",
+      "runs_from_export": "no: raw accelerometer; exports carry the device's steps",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/OxWearables/stepcount",
+          "state": "reachable",
+          "http": 200,
+          "github": "OxWearables/stepcount",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "url": "https://doi.org/10.5281/zenodo.14535974",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "actinet (OxWearables)",
+      "year": 2024,
+      "predicts": "sleep, sedentary, light, MVPA over time",
+      "input": "raw wrist accelerometer",
+      "evidence": "not found on README",
+      "licence_reported": "Oxford Academic Use Licence (non-commercial)",
+      "url": "https://github.com/OxWearables/actinet",
+      "weights_url": "https://doi.org/10.5281/zenodo.15310683",
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "non-commercial, say so",
+      "user_value": "daily time asleep, sitting, active",
+      "testable_here": "WISDM watch, DREAMT",
+      "runs_on": "watch (raw accelerometer; loads outside code: trust register needed)",
+      "runs_from_export": "no: raw accelerometer",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/OxWearables/actinet",
+          "state": "reachable",
+          "http": 200,
+          "github": "OxWearables/actinet",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "url": "https://doi.org/10.5281/zenodo.15310683",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "CosinorAge",
+      "year": 2025,
+      "predicts": "biological age from the rest-activity rhythm",
+      "input": "wrist accelerometer ENMO (Galaxy Watch, NHANES, UK Biobank handlers)",
+      "evidence": "not stated in the abstract",
+      "licence_reported": "Apache-2.0 (package); paper CC BY 4.0",
+      "url": "https://github.com/ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+      "weights_url": "https://github.com/ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "an activity-based body age",
+      "testable_here": "NHANES 2011-14 (has a handler), GalaxyPPG watch accelerometer",
+      "runs_on": "watch (a Galaxy Watch handler ships)",
+      "runs_from_export": "partly: per-minute steps might stand in for ENMO, untested",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+          "state": "reachable",
+          "http": 200,
+          "github": "ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "url": "https://github.com/ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+          "state": "reachable",
+          "http": 200,
+          "github": "ADAMMA-CDHI-ETH-Zurich/CosinorAge",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "Le Goallec accelerometer age",
+      "year": 2023,
+      "predicts": "age, accelerated ageing",
+      "input": "one week of 100 Hz wrist accelerometer",
+      "evidence": "MAE 3.7 years, n=115,456 UK Biobank",
+      "licence_reported": "none found",
+      "url": "https://github.com/Deep-Learning-and-Aging/Time-series-pipeline",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only",
+      "source": "search snippet only",
+      "may_suggest": "no licence: do not suggest",
+      "user_value": "activity age gap",
+      "testable_here": "NHANES 2011-14 (retrain)",
+      "runs_on": "watch (a research-grade wrist logger at 100 Hz)",
+      "runs_from_export": "no: raw 100 Hz accelerometer",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/Deep-Learning-and-Aging/Time-series-pipeline",
+          "state": "reachable",
+          "http": 200,
+          "github": "Deep-Learning-and-Aging/Time-series-pipeline",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "UniMTS",
+      "year": 2024,
+      "predicts": "motion embeddings, zero-shot activity labels",
+      "input": "IMU from any body position",
+      "evidence": "not read",
+      "licence_reported": "Apache-2.0 (HF)",
+      "url": "https://github.com/xiyuanzh/UniMTS",
+      "weights_url": "https://huggingface.co/xiyuanz/UniMTS",
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "activity labels without per-device training",
+      "testable_here": "WISDM phone and watch",
+      "runs_on": "watch, phone",
+      "runs_from_export": "no: raw IMU, live on the phone",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/xiyuanzh/UniMTS",
+          "state": "reachable",
+          "http": 200,
+          "github": "xiyuanzh/UniMTS",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "hub": "models/xiyuanz/UniMTS",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "apache-2.0",
+          "last_modified": "2024-12-08",
+          "files": 24,
+          "weight_files": [
+            ".pth"
+          ],
+          "onnx": false,
+          "weights_bytes": 274583082,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "LIMU-BERT",
+      "year": 2021,
+      "predicts": "IMU representations; activity recognition",
+      "input": "phone or watch accelerometer and gyroscope",
+      "evidence": "not read",
+      "licence_reported": "MIT",
+      "url": "https://github.com/dapowan/LIMU-BERT-Public",
+      "weights_url": "https://github.com/dapowan/LIMU-BERT-Public",
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "a small on-device activity model",
+      "testable_here": "WISDM phone and watch",
+      "runs_on": "watch, phone",
+      "runs_from_export": "no: raw IMU, live on the phone",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/dapowan/LIMU-BERT-Public",
+          "state": "reachable",
+          "http": 200,
+          "github": "dapowan/LIMU-BERT-Public",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 1198552
+        },
+        "weights_url": {
+          "url": "https://github.com/dapowan/LIMU-BERT-Public",
+          "state": "reachable",
+          "http": 200,
+          "github": "dapowan/LIMU-BERT-Public",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 1198552
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "RelCon (Apple)",
+      "year": 2025,
+      "predicts": "motion foundation embeddings",
+      "input": "wrist accelerometer",
+      "evidence": "pretrained on 1B segments, 87k people",
+      "licence_reported": "MIT (code only)",
+      "url": "https://github.com/maxxu05/relcon",
+      "weights_url": null,
+      "size": null,
+      "verdict": "skip",
+      "source": "opened",
+      "may_suggest": "no weights released: cite only",
+      "user_value": "none until retrained",
+      "testable_here": "needs large unlabelled accelerometry",
+      "runs_on": "watch",
+      "runs_from_export": "no",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/maxxu05/relcon",
+          "state": "reachable",
+          "http": 200,
+          "github": "maxxu05/relcon",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "SensorLM / LSM-2 (Google)",
+      "year": 2025,
+      "predicts": "wearable foundation models",
+      "input": "Fitbit/Pixel minute-level sensors",
+      "evidence": "LSM-2 pretrained on 40M hours",
+      "licence_reported": "closed; no weights found",
+      "url": "https://arxiv.org/abs/2506.09108",
+      "weights_url": null,
+      "size": null,
+      "verdict": "skip",
+      "source": "search snippet only",
+      "may_suggest": "no weights released: cite only",
+      "user_value": "none available",
+      "testable_here": "not applicable",
+      "runs_on": "watch",
+      "runs_from_export": "would, but the weights are closed",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://arxiv.org/abs/2506.09108",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "Big-Ideas-Lab glucose-prediction",
+      "year": 2025,
+      "predicts": "interstitial glucose (personal and population XGBoost)",
+      "input": "E4 wrist signals, food logs, demographics",
+      "evidence": "README: RMSE 22.97 +- 4.77 (units not stated), accuracy 84.42 %",
+      "licence_reported": "MIT (README)",
+      "url": "https://github.com/Big-Ideas-Lab/glucose-prediction",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "a recipe, not a model: fine to rebuild and cite",
+      "user_value": "glucose estimate from wrist + food log",
+      "testable_here": "BIG IDEAs (its own data)",
+      "runs_on": "medical hardware: E4 skin conductance and 64 Hz BVP; our RM8 found no wrist gain on top of a forecaster",
+      "runs_from_export": "partly: HR and food log yes, EDA and skin temperature no",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/Big-Ideas-Lab/glucose-prediction",
+          "state": "reachable",
+          "http": 200,
+          "github": "Big-Ideas-Lab/glucose-prediction",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "Non-invasive glucose from wearable PPG (Zhang et al.)",
+      "year": 2026,
+      "predicts": "capillary glucose",
+      "input": "wearable PPG (+ cuff BP reference)",
+      "evidence": "subject-independent MAE 0.64 mmol/L, Clarke A+B 97.69 %; n=183",
+      "licence_reported": "paper CC BY 4.0; code not found",
+      "url": "https://arxiv.org/abs/2607.04414",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only, watch it",
+      "source": "opened",
+      "may_suggest": "no weights released: cite only",
+      "user_value": "glucose from a watch's PPG (unproven)",
+      "testable_here": "BIG IDEAs (E4 BVP + CGM), if code appears",
+      "runs_on": "medical hardware? device not confirmed",
+      "runs_from_export": "no: raw PPG",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://arxiv.org/abs/2607.04414",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "GlucoLens",
+      "year": 2025,
+      "predicts": "post-meal glucose AUC, hyperglycaemia",
+      "input": "CGM history, activPAL + GENEActiv activity, food and work logs",
+      "evidence": "NRMSE 0.123; hyperglycaemia F1 0.749",
+      "licence_reported": "none found",
+      "url": "https://github.com/ab9mamun/GlucoLens",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "no licence: do not suggest",
+      "user_value": "how big this meal's spike will be",
+      "testable_here": "CGMacros",
+      "runs_on": "medical hardware: thigh activPAL; the CGM and food log are phone-side",
+      "runs_from_export": "yes with a CGM: activity summaries and food logs export",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/ab9mamun/GlucoLens",
+          "state": "reachable",
+          "http": 200,
+          "github": "ab9mamun/GlucoLens",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "MealMeter",
+      "year": 2025,
+      "predicts": "meal carbs, protein, fat",
+      "input": "CGM + E4 (HRV, motion)",
+      "evidence": "n=12",
+      "licence_reported": "none found",
+      "url": "https://github.com/Arefeen06088/MealMeter",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "no licence: do not suggest",
+      "user_value": "passive meal logging",
+      "testable_here": "BIG IDEAs, CGMacros",
+      "runs_on": "medical hardware: E4",
+      "runs_from_export": "partly: CGM and HR series yes, raw HRV and motion no",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/Arefeen06088/MealMeter",
+          "state": "reachable",
+          "http": 200,
+          "github": "Arefeen06088/MealMeter",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "GluFormer",
+      "year": 2025,
+      "predicts": "CGM embeddings; diabetes risk at 2 and 4 years",
+      "input": "CGM (+ diet tokens)",
+      "evidence": "10,812 adults, >10M readings",
+      "licence_reported": "Apache-2.0 (code)",
+      "url": "https://github.com/Guylu/GluFormer",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only",
+      "source": "opened",
+      "may_suggest": "no weights released: cite only",
+      "user_value": "none without weights",
+      "testable_here": "MetaboNet, AI-READI CGM (retrain)",
+      "runs_on": "CGM (a phone app reads it)",
+      "runs_from_export": "yes for CGM exports",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://github.com/Guylu/GluFormer",
+          "state": "reachable",
+          "http": 200,
+          "github": "Guylu/GluFormer",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 971042
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "model",
+      "name": "GlucoFM encoder (community reconstruction)",
+      "year": 2026,
+      "predicts": "128-d embeddings of a CGM day",
+      "input": "24 h CGM at 5 min",
+      "evidence": "none; the card says a research reimplementation",
+      "licence_reported": "MIT (HF card)",
+      "url": "https://huggingface.co/eugenehp/glucofm-encoder",
+      "weights_url": "https://huggingface.co/eugenehp/glucofm-encoder",
+      "size": "~0.44M params",
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "user_value": "CGM day embedding",
+      "testable_here": "MetaboNet, AI-READI CGM, CGMacros",
+      "runs_on": "CGM (a phone app reads it)",
+      "runs_from_export": "yes for CGM exports",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/eugenehp/glucofm-encoder",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-09-03",
+          "files": 17,
+          "weight_files": [
+            ".bin",
+            ".gguf",
+            ".onnx",
+            ".safetensors"
+          ],
+          "onnx": true,
+          "weights_bytes": 9457294,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/eugenehp/glucofm-encoder",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-09-03",
+          "files": 17,
+          "weight_files": [
+            ".bin",
+            ".gguf",
+            ".onnx",
+            ".safetensors"
+          ],
+          "onnx": true,
+          "weights_bytes": 9457294,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "CGMacros",
+      "year": 2025,
+      "predicts": "",
+      "input": "Libre Pro + Dexcom G6, Fitbit Sense, meal macros, food photos, HbA1c; 45 people (15 healthy, 16 prediabetes, 14 T2D), ~10 days",
+      "evidence": "",
+      "licence_reported": "CC BY-NC-SA 4.0, open on PhysioNet",
+      "url": "https://physionet.org/content/cgmacros/1.0.0/",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": "research only: not for a model we publish",
+      "user_value": "food photo + glucose + watch, together",
+      "testable_here": "is itself a test set",
+      "runs_on": "watch (Fitbit Sense), phone (food photos)",
+      "runs_from_export": "yes: Fitbit minute data resembles a Samsung Health export",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://physionet.org/content/cgmacros/1.0.0/",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "D1NAMO",
+      "year": 2018,
+      "predicts": "",
+      "input": "Zephyr chest ECG, breathing, accelerometer; glucose; food photos; 20 healthy + 9 T1D",
+      "evidence": "",
+      "licence_reported": "CC BY-SA 4.0 (Zenodo)",
+      "url": "https://zenodo.org/records/5651217",
+      "weights_url": null,
+      "size": "~6 GB",
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": null,
+      "user_value": "ECG/HRV and glucose",
+      "testable_here": "is itself a test set",
+      "runs_on": "medical hardware: chest strap",
+      "runs_from_export": "no: chest-strap raw signals",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://zenodo.org/records/5651217",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "T1DEXI / T1DEXIP",
+      "year": 2023,
+      "predicts": "",
+      "input": "CGM, Verily Study Watch + Polar, Garmin (children), exercise, insulin, diet; ~500 adults, 250 children",
+      "evidence": "",
+      "licence_reported": "Vivli request; terms not found",
+      "url": "https://vivli.org/?p=15385",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "search snippet only",
+      "may_suggest": null,
+      "user_value": "exercise and glucose",
+      "testable_here": "needs Vivli access",
+      "runs_on": "watch (Garmin, Verily); Polar chest strap",
+      "runs_from_export": "yes: processed activity and workout HR",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://vivli.org/?p=15385",
+          "state": "error",
+          "http": 404
+        }
+      }
+    },
+    {
+      "field": "glucose",
+      "kind": "dataset",
+      "name": "BrisT1D",
+      "year": 2025,
+      "predicts": "",
+      "input": "smartwatch + T1D device data, 24 young adults",
+      "evidence": "",
+      "licence_reported": "paper CC BY 4.0; dataset terms not stated",
+      "url": "https://arxiv.org/abs/2507.17757",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": null,
+      "user_value": "watch + T1D glucose",
+      "testable_here": "access unclear",
+      "runs_on": "watch",
+      "runs_from_export": "likely yes, not confirmed",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://arxiv.org/abs/2507.17757",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "RishiAP stress-detection-pipeline",
+      "year": 2025,
+      "predicts": "binary stress (WESAD)",
+      "input": "wrist BVP, EDA, temperature",
+      "evidence": "no numbers on the card",
+      "licence_reported": "none found",
+      "url": "https://huggingface.co/RishiAP/stress-detection-pipeline",
+      "weights_url": "https://huggingface.co/RishiAP/stress-detection-pipeline",
+      "size": null,
+      "verdict": "skip",
+      "source": "opened",
+      "may_suggest": "no licence: do not suggest",
+      "user_value": "stress flag (hobby-grade)",
+      "testable_here": "needs WESAD",
+      "runs_on": "medical hardware: E4 skin conductance",
+      "runs_from_export": "no: EDA and BVP are not exported",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "hub": "models/RishiAP/stress-detection-pipeline",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-05-20",
+          "files": 3,
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null,
+          "weights": "none found"
+        },
+        "weights_url": {
+          "hub": "models/RishiAP/stress-detection-pipeline",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": null,
+          "last_modified": "2026-05-20",
+          "files": 3,
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null,
+          "weights": "none found"
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "dataset",
+      "name": "PMData",
+      "year": 2020,
+      "predicts": "",
+      "input": "Fitbit Versa 2 + daily readiness, fatigue, mood, sleep, soreness, stress; 16 people, 5 months",
+      "evidence": "",
+      "licence_reported": "CC BY-NC 4.0 (per a mirror, not confirmed)",
+      "url": "https://datasets.simula.no/pmdata",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "search snippet only",
+      "may_suggest": null,
+      "user_value": "readiness and recovery labels",
+      "testable_here": "is itself a test set",
+      "runs_on": "watch or phone export (Strava, Samsung Health) (Fitbit export)",
+      "runs_from_export": "yes: Fitbit export granularity",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://datasets.simula.no/pmdata",
+          "state": "unreachable",
+          "http": 0
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "dataset",
+      "name": "LifeSnaps",
+      "year": 2022,
+      "predicts": "",
+      "input": "Fitbit + EMA + surveys, 71 people, 4 months",
+      "evidence": "",
+      "licence_reported": "Zenodo 'restricted', no licence field",
+      "url": "https://zenodo.org/records/6832186",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": null,
+      "user_value": "stress, sleep, mood labels with Fitbit",
+      "testable_here": "access request",
+      "runs_on": "watch or phone export (Strava, Samsung Health) (Fitbit export)",
+      "runs_from_export": "yes: Fitbit export",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://zenodo.org/records/6832186",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "dataset",
+      "name": "Sleep-Accel (Walch, Apple Watch with PSG)",
+      "year": 2019,
+      "predicts": "",
+      "input": "Apple Watch accelerometer and heart rate, PSG stages; 31 people",
+      "evidence": "",
+      "licence_reported": "PhysioNet open (ODC-By, to confirm on download)",
+      "url": "https://physionet.org/content/sleep-accel/1.0.0/",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": null,
+      "user_value": "a real watch scored against the sleep lab",
+      "testable_here": "is itself a test set",
+      "runs_on": "watch",
+      "runs_from_export": "partly: per-epoch HR yes, raw acceleration no",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://physionet.org/content/sleep-accel/1.0.0/",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "dataset",
+      "name": "WISDM smartphone and smartwatch activity",
+      "year": 2019,
+      "predicts": "",
+      "input": "phone and watch accelerometer and gyroscope at 20 Hz, 18 activities incl. eating; 51 people",
+      "evidence": "",
+      "licence_reported": "CC BY 4.0 (UCI)",
+      "url": "https://archive.ics.uci.edu/dataset/507",
+      "weights_url": null,
+      "size": null,
+      "verdict": "data",
+      "source": "opened",
+      "may_suggest": null,
+      "user_value": "activity and eating-gesture labels",
+      "testable_here": "is itself a test set",
+      "runs_on": "watch, phone",
+      "runs_from_export": "no: raw IMU",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://archive.ics.uci.edu/dataset/507",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
+      "name": "FitRec (Ni, Muhlstein, McAuley)",
+      "year": 2019,
+      "predicts": "heart rate through a workout; speed and route suggestions",
+      "input": "per-workout GPS, altitude, speed, HR, sport, past workouts",
+      "evidence": "dataset 1,104 users, 253,020 Endomondo workouts; numbers not read",
+      "licence_reported": "dataset: none stated (cite on use); a reproduction repo MIT",
+      "url": "https://cseweb.ucsd.edu/~jmcauley/datasets.html",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "ask first: no licence on its page",
+      "user_value": "expected HR for a planned run; fitness trend from HR against pace",
+      "testable_here": "needs the FitRec (Endomondo) data, a public download",
+      "runs_on": "watch or phone export (Strava, Samsung Health)",
+      "runs_from_export": "yes: a Strava or Samsung workout stream is its input",
+      "checked": {
+        "date": "2026-12-09",
+        "url": {
+          "url": "https://cseweb.ucsd.edu/~jmcauley/datasets.html",
+          "state": "reachable",
+          "http": 200
         }
       }
     }

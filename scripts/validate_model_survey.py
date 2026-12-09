@@ -33,11 +33,15 @@ GITHUB = re.compile(r"https?://github\.com/([\w.\-]+/[\w.\-]+?)(?:\.git)?(?:/tre
 
 
 def fetch(url: str, method: str = "GET", timeout: int = 40) -> tuple[int, bytes]:
-    """HTTP status and body; 0 when the host could not be reached."""
+    """HTTP status and body; 0 when the host could not be reached.
+
+    A page is read to 4 MB; a Hub API answer to 256 MB, since a dataset with many files lists them all (the Food
+    Portion Benchmark's passed 4 MB, and the cut answer was not JSON)."""
+    limit = 256_000_000 if url.startswith("https://huggingface.co/api/") else 4_000_000
     request = urllib.request.Request(url, method=method, headers={"User-Agent": "glucowatch-model-survey"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, response.read(4_000_000) if method == "GET" else b""
+            return response.status, response.read(limit) if method == "GET" else b""
     except urllib.error.HTTPError as error:
         return error.code, b""
     except (urllib.error.URLError, TimeoutError, OSError):
@@ -61,7 +65,10 @@ def check_hub(kind: str, repo: str, get=fetch) -> dict:
         return {"hub": f"{kind}/{repo}", "state": "not found", "http": status}
     if status != 200:
         return {"hub": f"{kind}/{repo}", "state": "unreachable", "http": status}
-    info = json.loads(body)
+    try:
+        info = json.loads(body)
+    except json.JSONDecodeError:  # a cut or garbled answer: unknown, never "no weights"
+        return {"hub": f"{kind}/{repo}", "state": "unknown: the Hub's answer could not be read", "http": status}
     files = info.get("siblings") or []
     weights = [f for f in files if f.get("rfilename", "").lower().endswith(WEIGHTS)]
     card = info.get("cardData") or {}
