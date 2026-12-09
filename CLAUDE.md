@@ -182,6 +182,10 @@ machine and this project that reading the code does not reveal.
   single-signal questions. The owner, 2026-12-09: "we need to train or get hf models that can use wearable or phone
   data and produce useful health, sports, longevity or curiosity value for the user and that what your research
   must be about, link to glucose or deabetes is optimal".
+- A research model must run on a consumer watch's or phone's data: train and test on data recorded with such
+  devices, and say why a model built on clinical hardware would transfer before using it. The owner, 2026-12-09:
+  "It is especially important that model should run with either watch or phone data as there are many datasets and
+  models trained on expensive medical hardware that doesn't translate to watch or phone".
 
 ## Seats
 

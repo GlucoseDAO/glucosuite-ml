@@ -63,6 +63,21 @@ Glucose-linked candidates the builder named (survey, 2026-12-09), each still to 
   the shortlist).
 - Vascular age: AI-PPG Age (MIT, on the Hub) and kron-ppg-age (licence open).
 
+Astra's ideas (outside adviser `gpt-6.2-astra` through Codex, public-only brief, 2026-12-09; datasets and links its
+own, unverified until fetched), ranked by its judgment of value times chance on consumer devices:
+1. walking bouts and cadence from the phone (WalkRec, 77 people);
+2. photo-assisted meal logging, items to confirm (MyFoodRepo-273);
+3. strength-workout set log from a watch (MM-Fit, TicWatch);
+4. prolonged sitting and movement breaks from the phone (ExtraSensory);
+5. a confidence flag on workout heart rate (GalaxyPPG, which we hold: 75 of 1,185 watch-PPG windows are off by more
+   than 10 bpm, in 21 of 24 people, mostly running and jogging);
+6. sleep onset and final wake from an Apple Watch (PhysioNet Sleep-Accel, against PSG);
+7. a meal-log reminder from wrist eating gestures (WISDM, LG watch; ExtraSensory);
+8. a personal finger-tapping trend on the phone (mPower, registered access).
+
+Order taken (runner, 2026-12-09): 6 (a consumer watch against PSG, the scorer of RM10 reused), 5 (data held),
+7 (the glucose link: meals), then PAT on NHANES and 3. Datasets fetched and features built by the builder.
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
