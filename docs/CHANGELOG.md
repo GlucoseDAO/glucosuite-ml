@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_cgmacros_meals.py` (RM12, meal ranking): one case per CGMacros meal with its photo, macros (labels),
+  the Fitbit's heart rate and METs before it, and the 2 h glucose base, peak, rise and iAUC on each sensor, with a
+  flag when another meal follows within 2 h.
 - `scripts/build_sleep_accel_epochs.py` (RM12, the runner's request): Sleep-Accel's Apple Watch nights as 30 s epochs
   in DREAMT's schema (stage, enmo, acc_sd, acc_counts, hr, hr_sd; eda and temp null; steps of the 10-minute bin), so
   the sleep scorers run on a real watch unchanged.
