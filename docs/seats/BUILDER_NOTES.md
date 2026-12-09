@@ -32,7 +32,10 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 
 - Done: `#glucowatch > ML and data` and `#agent-chat > glucowatch models` read whole; 18 survey rows added and
   checked (`a7fc075`); RM8-RM11 opened; the runner told RM8 first (`#glucosuite-ml > research`).
-- Next, mine, `unattended`: RM8's cases. BIG IDEAs at `kron-fm/data/input/ppg/big_ideas/big-ideas-glycemic-wearable-1.1.3/`
+- Done 2026-12-09: RM8's cases, `benchmark/bigideas-wrist-v1/` under the data folder (grid, origins, manifest), job
+  6778910, 85 s, 2.2 GB; 2,708 origins, 2,646 with truth at 120 min; clocks checked (meal rise +27.8 against -0.3,
+  lowest heart rate 02-04 h). Job 6778889 failed on 003's headerless food log, fixed in `fb8d0aa`. Tests need
+  `BIG_IDEAS_DIR` set to the release. Was: RM8's cases. BIG IDEAs at `kron-fm/data/input/ppg/big_ideas/big-ideas-glycemic-wearable-1.1.3/`
   (per person: ACC, BVP, Dexcom, EDA, Food_Log, HR, IBI, TEMP csv); forecast origins on the Dexcom 5-min grid with
   wrist features per window, written to a new versioned path under the data folder with a manifest.
 - Open for the catalogue: kron-ppg-age's licence, AGPL-3.0 on the Hub against CC BY 4.0 in the trainer's word.

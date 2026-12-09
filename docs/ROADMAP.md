@@ -58,14 +58,16 @@ kron-ppg-age reads a wrist worse than guessing the median (kron-fm's ppg-trainer
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
-State: `unattended`; the runner's first research item. Owner: `builder` (the cases), `runner` (the runs).
+State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
+item after its food queue. Owner: `builder` (the cases), `runner` (the runs).
 Question: do wrist signals (Empatica E4: pulse 64 Hz, beat intervals, heart rate, skin conductance, temperature,
 accelerometer) say anything about glucose that its own history does not, (a) for a 30 to 120 min forecast, (b) for
 a rise after a logged meal? A different test from the forecasting repository's: denser signals, skin conductance and
 beat intervals, which its data did not have. Data: BIG IDEAs glycemic-wearable 1.1.3, 16 people, about 10 days each,
 Dexcom G6 and food logs; ODC-By (its `LICENSE.txt`, read 2026-12-09). Control: the same model without the wrist
 features on the same origins, R.80 fed glucose only, and the last value; intervals by person (16 people make them
-wide, and that is said).
+wide, and that is said). Person 015's food log (5 to 13 July 2020) does not overlap its Dexcom record (19 to 27
+July) in the release, so 015 counts for (a) and not for (b).
 
 ## RM9 — HRV from a watch's pulse signal, against chest ECG: GalaxyPPG
 
