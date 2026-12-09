@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from benchmark_heldout import masked_history, origins, score
+from benchmark_heldout import STEP_MINUTES, forecast_rows, masked_history, origins, score
 
 NAN = np.nan
 
@@ -17,6 +17,24 @@ def record(glucose, basal=None, bolus=None, carbs=None):
     steps = len(glucose)
     columns = [glucose] + [c if c is not None else [NAN] * steps for c in (basal, bolus, carbs)]
     return np.array(columns, dtype=np.float32).T
+
+
+class ForecastRowsTest(unittest.TestCase):
+    def test_the_written_forecasts_reproduce_the_scored_errors(self):
+        rng = np.random.default_rng(7)
+        truth = (100 + rng.normal(0, 20, 400)).astype(np.float32)
+        truth[[30, 75]] = NAN
+        forecasts = {o: (truth[o] + rng.normal(0, 10, 24)).astype(np.float32) for o in (0, 12, 50, 51)}
+        first = np.datetime64("2026-01-01T00:00", "m")
+        rows = forecast_rows("p", "m", first, forecasts, horizon_steps=24)
+        for scored in score(truth, forecasts, 24):
+            mine = [r for r in rows if r["minutes"] == scored["minutes"]]
+            origin = {first + np.timedelta64(o * STEP_MINUTES, "m"): o for o in forecasts}
+            errors = [r["forecast"] - truth[origin[r["time"]] + scored["minutes"] // STEP_MINUTES] for r in mine]
+            errors = [e for e in errors if np.isfinite(e)]
+            self.assertEqual(len(errors), scored["n"])
+            self.assertAlmostEqual(float(np.abs(errors).sum()), scored["abs_sum"], places=2)
+        self.assertEqual({r["minutes"] for r in rows}, {30, 60, 90, 120})
 
 
 class MaskedHistoryTest(unittest.TestCase):

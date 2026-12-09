@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `benchmark_heldout.py --predictions` writes each model's forecast per origin and horizon (`predictions.parquet`),
+  so a later model (RM8's wrist arms) can start from R.80's forecast.
 - `scripts/build_bigideas_cases.py` (RM8): BIG IDEAs cut into a 5-minute grid of Dexcom glucose, logged carbs and
   E4 wrist features (heart rate and RMSSD from beat intervals, skin conductance, temperature, movement), with hourly
   forecast origins after a day of record and two checks of the clocks; tested on a real slice of person 001.

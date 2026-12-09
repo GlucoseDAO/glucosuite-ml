@@ -172,9 +172,16 @@ def score(truth: np.ndarray, forecasts: dict[int, np.ndarray], horizon_steps: in
 STATE: dict = {}
 
 
-def start_worker(bundles, threads, stride, warm):
+def start_worker(bundles, threads, stride, warm, keep=False):
     STATE.update(models=[(Path(b).parent.name[:48] + "@" + Path(b).name[:8], load(Path(b), threads)) for b in bundles],
-                 stride=stride, warm=warm)
+                 stride=stride, warm=warm, keep=keep)
+
+
+def forecast_rows(subject: str, name: str, first, forecasts: dict[int, np.ndarray], horizon_steps: int) -> list[dict]:
+    """One row per origin and horizon: the forecast itself, for a later model to read (--predictions)."""
+    return [dict(subject_id=subject, model=name, time=first + np.timedelta64(int(origin) * STEP_MINUTES, "m"), minutes=minutes,
+                 forecast=float(forecast[minutes // STEP_MINUTES - 1]))
+            for origin, forecast in forecasts.items() for minutes in HORIZONS if minutes // STEP_MINUTES <= horizon_steps]
 
 
 def given_origins(person: pl.DataFrame, targets: pl.DataFrame, prepared: np.ndarray, start_of: np.ndarray):
@@ -192,7 +199,7 @@ def given_origins(person: pl.DataFrame, targets: pl.DataFrame, prepared: np.ndar
     return slot[usable], truth, int((~usable).sum())
 
 
-def run_person(item) -> list[dict]:
+def run_person(item) -> tuple[list[dict], list[dict]]:
     subject, cohort, person, targets = item
     raw = grid(person)
     models = STATE["models"]
@@ -206,17 +213,21 @@ def run_person(item) -> list[dict]:
         wanted, truth, dropped = origins(prepared, start_of, chunk, STATE["stride"], STATE["warm"], longest), prepared[:, 0], 0
     else:
         wanted, truth, dropped = given_origins(person, targets, prepared, start_of)
-    rows = []
+    rows, kept = [], []
     began = time.time()
+    first = np.datetime64(person["time"][0].replace(second=0, microsecond=0), "m")
     for name, model in models:
-        for row in score(truth, model.run(prepared, start_of, wanted), model.horizon):
+        forecasts = model.run(prepared, start_of, wanted)
+        for row in score(truth, forecasts, model.horizon):
             rows.append(dict(subject_id=subject, cohort=cohort, model=name, **row))
+        if STATE.get("keep"):
+            kept += forecast_rows(subject, name, first, forecasts, model.horizon)
     last = {int(o): np.full(longest, prepared[o, 0]) for o in wanted}
     for row in score(truth, last, longest):
         rows.append(dict(subject_id=subject, cohort=cohort, model=BASELINE, **row))
     print(f"{cohort} person done: {len(wanted)} origins, {dropped} given origins unusable, {len(raw)} steps, "
           f"{time.time() - began:.0f} s", flush=True)
-    return rows
+    return rows, kept
 
 
 def summarise(rows: pl.DataFrame) -> pl.DataFrame:
@@ -243,6 +254,8 @@ def main():
     parser.add_argument("--people", type=int, help="Only the first N people, for a trial")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--threads", type=int, default=1, help="ONNX Runtime threads per worker")
+    parser.add_argument("--predictions", action="store_true", help="Also write each model's forecast per origin and "
+                        "horizon to predictions.parquet (subject_id, model, time, minutes, forecast)")
     args = parser.parse_args()
 
     answers = {}
@@ -261,10 +274,14 @@ def main():
               for key, group in frame.group_by("subject_id", maintain_order=True) if not args.targets or key[0] in answers]
     people = people[:args.people] if args.people else people
     began = time.time()
-    with Pool(args.workers, start_worker, (args.bundle, args.threads, args.stride_steps, args.warm_steps)) as pool:
-        rows = [row for part in pool.imap_unordered(run_person, people) for row in part]
+    with Pool(args.workers, start_worker, (args.bundle, args.threads, args.stride_steps, args.warm_steps, args.predictions)) as pool:
+        parts = list(pool.imap_unordered(run_person, people))
+    rows = [row for part, _ in parts for row in part]
     table = pl.DataFrame(rows)
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.predictions:
+        (pl.DataFrame([row for _, kept in parts for row in kept]).sort("subject_id", "model", "time", "minutes")
+         .write_parquet(args.out / "predictions.parquet"))
     table.write_csv(args.out / "by_person.csv")
     summary = summarise(table)
     summary.write_csv(args.out / "summary.csv")
