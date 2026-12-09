@@ -59,3 +59,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   `--model gbm-shrunk|ridge` (`348259e`). The runner rescores both (its job 6779342). First scores: RM8 wrist minus
   glucose spans zero at every horizon, but `gbm` lost to R.80 alone; RM9 peak-timed watch HRV at the null (43.8 ms
   error against 46.0 shuffled), E4 7.4 ms.
+- RM10: `benchmark/dreamt-epochs-v1/` (job 6779396, `11169e2`), 100 people, 80,247 epochs (W 20,014, N1 9,081,
+  N2 40,048, N3 2,688, R 8,416). Restricted licence: stays on the cluster, aggregates only. Tests need `DREAMT_DIR`.
+- RM8, RM9 verdicts (runner, `fc460df`): no wrist gain shown on 16 people; watch 25 Hz PPG gives heart rate, not HRV.
