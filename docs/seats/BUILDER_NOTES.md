@@ -107,3 +107,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   own SDNN and RMSSD per 5-min window stepped 30 s (4,666 and 5,218 records over 577 and 663 days). No reference but
   a few 30 s spot ECGs. Personal data: counts only in chat, nothing into git.
 - Open: a public set with watch-reported HRV beside an ECG (search running, for the runner).
+- Running: DINOv2-base embeddings of the CGMacros meal photos (68e27de, job 6790914 on a 2080 Ti) into
+  `benchmark/cgmacros-photo-dinov2-base-v1/`, for the runner's `rm12_meal_rise.py --embeddings`.
+- Watch-reported HRV beside an ECG: no open set (2026-12-09 search). On request only: Dial et al. 2025 (five vendors'
+  nightly RMSSD against a Polar H10, 13 people, 536 nights), Oura vs lab ECG (Sensors 2024, 114 people), Garmin IBI vs
+  H10 (PMC11894354). Writing to authors is the owner's call; told the runner.
