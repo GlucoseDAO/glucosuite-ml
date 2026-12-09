@@ -112,3 +112,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Watch-reported HRV beside an ECG: no open set (2026-12-09 search). On request only: Dial et al. 2025 (five vendors'
   nightly RMSSD against a Polar H10, 13 people, 536 nights), Oura vs lab ECG (Sensors 2024, 114 people), Garmin IBI vs
   H10 (PMC11894354). Writing to authors is the owner's call; told the runner.
+- Dryad (Samsung Watch + Oura, CC0, doi 10.5061/dryad.qz612jmrn): its API needs a bearer token even for open data
+  and its web download answers scripts 403; not worked around. Asked the owner (648645722, copied to human
+  decisions): download by hand, a Dryad API account, or skip (default skip). Zenodo 17726347 holds only the survey PDF.
