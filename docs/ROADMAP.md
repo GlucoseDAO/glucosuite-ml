@@ -46,7 +46,8 @@ State: `unattended`. Owner: `builder` (step 1, the survey rows), `runner` (steps
 The owner, 2026-12-09, redirecting the research: "we need to train or get hf models that can use wearable or phone
 data and produce useful health, sports, longevity or curiosity value for the user"; a link to glucose or diabetes is
 a plus, not a must. RM8 to RM11 are scored and become building blocks (AF from the watch works, sleep/wake is
-moderate, the watch's HRV is not usable).
+moderate; beat-to-beat HRV recomputed from a watch's raw 25 Hz PPG export does not track the chest, while the
+HRV the watch itself reports, averaged over minutes at night, was not tested and is a valid input).
 
 1. Survey open models (Hugging Face, GitHub) that take PPG, accelerometer, heart rate, sleep or steps and give a
    user-facing output: fitness (VO2max, recovery), sleep, activity, stress, biological age, rhythm. Licence and
