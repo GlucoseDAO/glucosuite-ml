@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm8_wrist_arms.py` (RM8): two arms on BIG IDEAs' cases, glucose features against glucose plus wrist
+  features, one gradient-boosted model and seed, leave-one-person-out, correcting R.80's forecast or the last value;
+  MARD per arm with a 95 % interval over people for the wrist's difference. Tested: no feature reads past its origin.
 - `benchmark_heldout.py --predictions` writes each model's forecast per origin and horizon (`predictions.parquet`),
   so a later model (RM8's wrist arms) can start from R.80's forecast.
 - `scripts/build_bigideas_cases.py` (RM8): BIG IDEAs cut into a 5-minute grid of Dexcom glucose, logged carbs and
