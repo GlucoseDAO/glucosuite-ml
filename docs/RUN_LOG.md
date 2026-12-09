@@ -54,7 +54,7 @@ Cases: `benchmark/bigideas-wrist-v1/` under the data folder (builder, code `fb8d
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 01:20 | control: R.80 (`dce2aea1`) fed glucose only (insulin, carbs, heart rate missing) and the last value, on the given origins; `benchmark_heldout.py --targets` over the cases converted to its MetaboNet layout (`jobs/tmp/gml-run-bigideas-control.sh`) | 6779022 `gml-run-bigideas-control`, compute, 4 cores, 1.5 min | `cf7018f` | done |
+| 2026-12-09 01:10 | control: R.80 (`dce2aea1`) fed glucose only (insulin, carbs, heart rate missing) and the last value, on the given origins; `benchmark_heldout.py --targets` over the cases converted to its MetaboNet layout (`jobs/tmp/gml-run-bigideas-control.sh`) | 6779022 `gml-run-bigideas-control`, compute, 4 cores, 1.5 min | `cf7018f` | done |
 
 Result (`results/bigideas-r80-control-v1/`, `intervals.txt`): 16 people, 2,646 to 2,691 origins by horizon, no
 invalid output, no given origin unusable. Pooled MARD %, 95 % bootstrap interval over people (5,000 draws):
@@ -73,7 +73,7 @@ read neighbouring origins' answers. Ignore them.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 01:50 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 failed: `--predictions` wrote minute-unit times polars refuses; fixed in 491e932. Rerun 6779295, 2 min | `2bef0ae`, then `491e932` | done |
+| 2026-12-09 01:22 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 failed: `--predictions` wrote minute-unit times polars refuses; fixed in 491e932. Rerun 6779295, 2 min | `2bef0ae`, then `491e932` | done |
 
 Result of the arms (`results/bigideas-wrist-arms-v1/summary.csv`): MARD %, 16 people, leave one person out;
 difference with a 95 % interval over people.
@@ -93,7 +93,7 @@ until then the reading is "no gain shown", not "no gain".
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:35 | the arms again with `--model gbm-shrunk` and `--model ridge` (settings fixed in the script before any rescoring), on the same R.80 predictions; `results/bigideas-wrist-arms-<model>-v1/` | 6779342 `gml-run-bigideas-arms2` | `348259e` | running |
+| 2026-12-09 01:33 | the arms again with `--model gbm-shrunk` and `--model ridge` (settings fixed in the script before any rescoring), on the same R.80 predictions; `results/bigideas-wrist-arms-<model>-v1/` | 6779342 `gml-run-bigideas-arms2` | `348259e` | running |
 
 ## RM9: HRV from the wrist against chest ECG (GalaxyPPG)
 
@@ -102,7 +102,7 @@ Windows: `benchmark/galaxyppg-hrv-v1/` (builder, code `9074e53`, job 6779296): 2
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:20 | `rm9_hrv_score.py`: each source against the chest, same window; bias, MAE with 95 % bootstrap interval over people, limits of agreement, and a null (pairing shuffled within person) | login node, `nice`, seconds | `7cb5968` | done |
+| 2026-12-09 01:30 | `rm9_hrv_score.py`: each source against the chest, same window; bias, MAE with 95 % bootstrap interval over people, limits of agreement, and a null (pairing shuffled within person) | login node, `nice`, seconds | `7cb5968` | done |
 
 Result, 60 s windows (`results/galaxyppg-hrv-agreement-v1/agreement.csv`). Still = every session but walking,
 jogging and running. Yield = the share of the chest's valid windows the source also answers.
@@ -120,3 +120,8 @@ carries nothing of the chest's RMSSD, and it reads about 43 ms high, as beat jit
 sample). The E4's 64 Hz intervals do track the chest's at rest (RMSSD MAE 7.4 against a null of 11.2; SDNN 4.5
 against 16.8). Not checked: whether a finer beat detector (interpolated peaks) closes the gap; that is the builder's
 pipeline. 300 s windows (47) are too few to read.
+
+Rescored on `galaxyppg-hrv-v2` (builder, beats timed at the steepest rise, `348259e`; `results/galaxyppg-hrv-agreement-v2/`),
+watch PPG at rest, 60 s: HR MAE 1.9 [1.5, 2.3] bpm (was 2.2); RMSSD +44.1 / 44.4 [33.6, 56.1] ms against a null of
+46.7 (was 43.8 against 46.0); SDNN 26.8 [19.9, 34.7] against 36.9 (was 27.8 against 35.9). The finer timing does not
+close the gap: RMSSD from the 25 Hz PPG stays at the null.

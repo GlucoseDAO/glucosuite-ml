@@ -1,6 +1,6 @@
 # Status
 
-The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 00:45.
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 01:35.
 
 ## Running now
 
