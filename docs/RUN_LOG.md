@@ -73,7 +73,23 @@ read neighbouring origins' answers. Ignore them.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 01:50 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 failed: `--predictions` wrote minute-unit times polars refuses; fixed in 491e932. Rerun 6779295 | `2bef0ae`, then `491e932` | running |
+| 2026-12-09 01:50 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 failed: `--predictions` wrote minute-unit times polars refuses; fixed in 491e932. Rerun 6779295, 2 min | `2bef0ae`, then `491e932` | done |
+
+Result of the arms (`results/bigideas-wrist-arms-v1/summary.csv`): MARD %, 16 people, leave one person out;
+difference with a 95 % interval over people.
+
+| Horizon | R.80 alone | arm glucose | arm glucose+wrist | wrist minus glucose | glucose arm minus R.80 |
+|---|---|---|---|---|---|
+| 30 min | 7.28 | 7.45 | 7.43 | -0.02 [-0.14, 0.10] | +0.17 [-0.04, 0.40] |
+| 60 min | 9.62 | 10.25 | 10.35 | +0.10 [-0.09, 0.31] | +0.63 [0.40, 0.87] |
+| 90 min | 10.68 | 11.82 | 11.89 | +0.07 [-0.29, 0.47] | +1.14 [0.72, 1.59] |
+| 120 min | 10.96 | 12.29 | 12.35 | +0.06 [-0.26, 0.37] | +1.33 [0.92, 1.75] |
+
+The wrist adds nothing measurable: every interval spans zero, and no gain larger than about 0.3 MARD points
+fits the data. But the correction layer itself makes R.80 worse by 0.6 to 1.3 points from 60 min on (fitted on
+15 people each time, it learns noise), so this design could hide a small wrist gain under its own loss. The
+design is the builder's to change (a stronger shrinkage of the correction, or the wrist arm against R.80 alone);
+until then the reading is "no gain shown", not "no gain".
 
 ## RM9: HRV from the wrist against chest ECG (GalaxyPPG)
 
