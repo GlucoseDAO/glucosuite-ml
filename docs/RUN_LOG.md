@@ -82,7 +82,7 @@ Windows: `benchmark/galaxyppg-hrv-v1/` (builder, code `9074e53`, job 6779296): 2
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 02:20 | `rm9_hrv_score.py`: each source against the chest, same window; bias, MAE with 95 % bootstrap interval over people, limits of agreement, and a null (pairing shuffled within person) | login node, `nice`, seconds | this commit | done |
+| 2026-12-09 02:20 | `rm9_hrv_score.py`: each source against the chest, same window; bias, MAE with 95 % bootstrap interval over people, limits of agreement, and a null (pairing shuffled within person) | login node, `nice`, seconds | `7cb5968` | done |
 
 Result, 60 s windows (`results/galaxyppg-hrv-agreement-v1/agreement.csv`). Still = every session but walking,
 jogging and running. Yield = the share of the chest's valid windows the source also answers.
