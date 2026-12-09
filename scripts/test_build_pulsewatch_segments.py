@@ -20,14 +20,15 @@ pytestmark = pytest.mark.skipif(not (SRC / "03_Labels").is_dir(), reason="PULSEW
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     out = tmp_path_factory.mktemp("pw") / "out"
-    subprocess.run([sys.executable, str(SCRIPT), "--src", str(SRC), "--out", str(out), "--subjects", "002,035", "--workers", "1"],
+    subprocess.run([sys.executable, str(SCRIPT), "--src", str(SRC), "--out", str(out), "--subjects", "002,035,407", "--workers", "1"],
                    check=True, capture_output=True)
     return pl.read_parquet(out / "segments.parquet")
 
 
-@pytest.mark.parametrize("subject,column", [("002", 0), ("035", 1)])
-def test_every_kept_segment_is_its_raw_file_with_its_label(built, subject, column):
-    # 002 writes one number per line; 035 three columns (time, PPG, 0)
+@pytest.mark.parametrize("subject,column,trial", [("002", 0, "01_Clinical_Trial"), ("035", 1, "01_Clinical_Trial"),
+                                                   ("407", 1, "02_AF_Trial")])
+def test_every_kept_segment_is_its_raw_file_with_its_label(built, subject, column, trial):
+    # 002 writes one number per line; 035 three columns (time, PPG, 0); 407 four (time, PPG, n, time)
     # a label file's name is not always its subject (the file named 035 holds 029's keys): read them all
     from build_pulsewatch_segments import labels
     raw_labels = {k: v for k, v in labels(SRC / "03_Labels")[0].items() if k.startswith(subject + "_")}
@@ -36,7 +37,7 @@ def test_every_kept_segment_is_its_raw_file_with_its_label(built, subject, colum
     assert set(mine["key"]) <= kept and len(mine) > 0.99 * len(kept)
     assert all(raw_labels[k] == v for k, v in zip(mine["key"], mine["label"]))
     sample = dict(zip(mine["key"][:5].to_list(), mine["ppg"][:5].to_list()))
-    with tarfile.open(SRC / "01_Clinical_Trial" / f"{subject}_final.tar") as tar:
+    with tarfile.open(SRC / trial / f"{subject}_final.tar") as tar:
         for member in tar.getmembers():
             key = Path(member.name).stem
             if key in sample:
@@ -50,6 +51,7 @@ def test_an_unknown_layout_is_refused():
     from build_pulsewatch_segments import ppg_values
     assert ppg_values(b"1 2\n" * 1500) is None and ppg_values(b"1\n" * 1499) is None
     assert ppg_values(b"5 7 0\n" * 1500).tolist() == [7.0] * 1500
+    assert ppg_values(b"5 7 80 5\n" * 1500).tolist() == [7.0] * 1500 and ppg_values(b"1 2 3 4 5\n" * 1500) is None
 
 
 def test_conflicting_labels_are_dropped_and_negative_codes_never_kept(tmp_path):

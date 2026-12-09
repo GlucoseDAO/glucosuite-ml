@@ -12,7 +12,8 @@ shared by the authors on request, no data licence (code MIT), so treated as rest
 stays on the cluster, nothing committed, only aggregates reported.
 
 A labelled segment is the tar member `<table_file_name>.txt`: 1,500 samples of the watch's PPG at 50 Hz (30 s), one
-number per line for the first subjects, three columns (time in ms, PPG, 0) from subject 035 on. Labels,
+number per line for the first subjects, three columns (time in ms, PPG, 0) from subject 035 on, four (time, PPG, a
+small integer, time) in the AF trial's 4xx subjects, where almost all AF labels are. Labels,
 as the authors' code reads them: 0 normal sinus rhythm, 1 AF, 2 PAC or PVC; the negative codes are not documented
 in the release, so those segments are left out and counted by code. A segment given two different labels (918 of
 394,019 keys, mostly 0 against 2, from several adjudicators' files; none involves AF) is left out and counted. A labelled segment the tars do not hold, or one
@@ -55,11 +56,12 @@ def labels(folder: Path) -> tuple[dict[str, int], Counter]:
 
 
 def ppg_values(text: bytes) -> np.ndarray | None:
-    """The PPG of a segment file: one number per line (the first subjects), or three columns per line, of which the
-    second is the PPG (time in ms, PPG, 0; from subject 035 on). None for any other layout or length."""
+    """The PPG of a segment file: one number per line (the first subjects), or the second of three columns (time in ms,
+    PPG, 0; from subject 035 on) or of four (time, PPG, a small integer, time; the AF trial's 4xx subjects). None
+    for any other layout or length."""
     lines = [line.split() for line in text.splitlines() if line.strip()]
     widths = {len(line) for line in lines}
-    if len(lines) != SAMPLES or widths not in ({1}, {3}):
+    if len(lines) != SAMPLES or widths not in ({1}, {3}, {4}):
         return None
     values = np.array([line[0] if len(line) == 1 else line[1] for line in lines], dtype=np.float64)
     return values if np.isfinite(values).all() else None
