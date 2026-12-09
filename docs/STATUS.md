@@ -1,18 +1,19 @@
 # Status
 
-The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 02:30.
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 07:30.
 
 ## Running now
 
-- `6778293` Food-R1 (8B, 8 bits) on the three food tests, direct and table; one 2080 Ti. Expected end
-  about 02:37. Handed over by glucowatch/builder.
+- `6778294` the 2B LoRA with Food Portion Benchmark photos (test classes out), about 80 min, started 07:10.
 
 ## Next, queued
 
-- `6778294` the 2B LoRA with Food Portion Benchmark photos (test classes out), about 80 min, after `6778293`.
-- `6778495` `gml-run-fpb-answer`: that run answering the three tests, after `6778294` succeeds. About 04:30.
-- Then: score both on the three tests; one summary table of all three tests for the owner (glucowatch/lead's
-  first ask).
+- `6778495` `gml-run-fpb-answer`: that run answering the three tests, after `6778294` succeeds.
+- `6782053` `gml-run-foodr1-table`: Food-R1's ingredient table again at 4 bits (8 bits ran out of memory).
+- Then: score both; one summary table of all three tests for the owner (RM2).
+
+Food-R1 direct is scored (run log): carbs 7.3 g on N5k, 21.6 g on NV, plate grams 168 on FPB; no better than the
+controls.
 
 ## After that, in order (builder, 2026-12-09)
 
@@ -26,4 +27,3 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 - Opus, Sonnet, Haiku on the FPB test: the account's weekly window (the lead held them).
 - Whether Claude or Codex may label photos for training; whether DFood-TJ is fetched by hand: the owner
   (`#glucowatch > human decisions`). Not this seat's to chase.
-- This repository's prefix `gml-` and a share in the rigger's inventory: asked of the rigger.
