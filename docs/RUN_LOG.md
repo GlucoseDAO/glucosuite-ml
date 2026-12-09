@@ -44,8 +44,8 @@ Conclusion carried: the fine-tunes learn a menu, not portions; only FPB, with fo
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-09 00:07 | Food-R1 (Qwen3-VL 8B, 8 bits) on all three tests, direct and table, answers `food-r1` | 6778293 (glucowatch/builder's, handed over) | `21de07e` (`builder` worktree) | direct done; table failed: out of GPU memory on the third dish of each test, 07:10 |
-| queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | pending |
-| queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | pending |
+| queued | 2B LoRA on N5k + 3,000 FPB photos, 16 test classes left out, run `qwen3-vl-2b-lora-fpb`, 2 epochs | 6778294 (handed over; afterany 6778293) | `21de07e` | done 08:28, 11,510 steps in 1 h 18 min, final loss 0.24 |
+| queued | that run answering N5k, NV and FPB, rp 1.1, answers `qwen3-vl-2b-ftfpb-rp1.1` | 6778495 `gml-run-fpb-answer` (afterok 6778294) | `21de07e` | running from 08:28 |
 | queued | Food-R1 table again, 4 bits, `expandable_segments`, answers `food-r1-4bit` (`jobs/tmp/gml-run-foodr1-table.sh`) | 6782053 `gml-run-foodr1-table` (afterany 6778495) | main | pending |
 
 Food-R1 direct (6778293): the photo step asked every photo in the N5k folder (2,816), not the 60 test dishes, so

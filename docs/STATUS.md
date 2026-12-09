@@ -4,11 +4,11 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 
 ## Running now
 
-- `6778294` the 2B LoRA with Food Portion Benchmark photos (test classes out), about 80 min, started 07:10.
+- `6778495` `gml-run-fpb-answer`: the 2B LoRA trained with FPB photos (done 08:28) answering the three tests;
+  started 08:28, about 09:10.
 
 ## Next, queued
 
-- `6778495` `gml-run-fpb-answer`: that run answering the three tests, after `6778294` succeeds.
 - `6782053` `gml-run-foodr1-table`: Food-R1's ingredient table again at 4 bits (8 bits ran out of memory).
 - Then: score both; one summary table of all three tests for the owner (RM2).
 
