@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/embed_cgmacros_photos.py` (RM12, the runner's request): DINOv2 class-token embeddings of each CGMacros
+  meal-start photo, one row per meal, for ranking meals by glucose rise from the photo itself.
 - `scripts/rm12_meal_rise.py` (RM12): which of two meals raises glucose more, on CGMacros, by person: pairwise
   concordance within a person, new-user and known-user settings, the meal's true macros as an oracle ceiling.
 - `scripts/build_cgmacros_meals.py` (RM12, meal ranking): one case per CGMacros meal with its photo, macros (labels),
