@@ -344,4 +344,21 @@ sleep/wake staging from an Apple Watch works to kappa 0.5; onset and wake times 
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-09 19:25 | `rm12_meal_rise.py` on `cgmacros-meals-v1` (builder `a150dc6`), Dexcom and Libre rise, new and known user, median, watch + profile, macros oracle (`jobs/tmp/gml-run-cgmacros-rise.sh`) | 6790843 `gml-run-cgmacros-rise`, compute, 4 cores | local | submitted |
+| 2026-12-09 19:25 | `rm12_meal_rise.py` on `cgmacros-meals-v1` (builder `a150dc6`), Dexcom and Libre rise, new and known user, median, watch + profile, macros oracle (`jobs/tmp/gml-run-cgmacros-rise.sh`) | 6790843 `gml-run-cgmacros-rise`, compute, 4 cores, 16 s | `7698260` | done; real-data test passed |
+
+Result (`results/cgmacros-rise-v1/`, Dexcom; `-libre-v1`): 44 people with 3 or more clean meals scored. Pairwise
+concordance within a person (0.5 = a coin; the median guesses one value, so 0.5 exactly), 95 % bootstrap over people,
+and the paired gain over the median:
+
+| Setting | Method | Concordance | Gain | MAE mg/dL |
+|---|---|---|---|---|
+| new user | watch + profile | 0.565 [0.542, 0.588] | +0.065 [0.042, 0.088] | 33.5 (median 33.5) |
+| new user | macros (oracle) | 0.659 [0.640, 0.678] | +0.159 [0.140, 0.178] | 31.0 |
+| known user | watch + profile | 0.559 [0.530, 0.590] | +0.059 [0.030, 0.090] | 29.3 (median 29.6) |
+| known user | macros (oracle) | 0.649 [0.621, 0.677] | +0.149 [0.121, 0.177] | 26.9 |
+
+On Libre the same order: watch + profile 0.579 and 0.588, the oracle 0.677 and 0.660. Reading: even the meal's
+true macros put two of a person's meals in the right order only about two times in three; that is the ceiling for
+any photo reader built on macros. The watch and the time of day alone get a small, real part of it (+0.06, the
+profile is constant within a person). Next: the photo itself (an image embedding) and the macros our food models
+read from the photo, between these two rows.
