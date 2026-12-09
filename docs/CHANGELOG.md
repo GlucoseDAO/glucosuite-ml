@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_meal_estimates.py` (RM12): a food model's ingredient lists for the CGMacros photos priced into carbs
+  and kcal, the `--estimates` input of `rm12_meal_rise.py`.
 - `scripts/embed_cgmacros_photos.py` (RM12, the runner's request): DINOv2 class-token embeddings of each CGMacros
   meal-start photo, one row per meal, for ranking meals by glucose rise from the photo itself.
 - `scripts/rm12_meal_rise.py` (RM12): which of two meals raises glucose more, on CGMacros, by person: pairwise
