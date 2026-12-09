@@ -74,3 +74,29 @@ read neighbouring origins' answers. Ignore them.
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-09 01:50 | the control again with `--predictions` (`results/bigideas-r80-control-v2/`), then `rm8_wrist_arms.py`: LightGBM correcting R.80, leave one person out, arm `glucose` against `glucose+wrist` (`results/bigideas-wrist-arms-v1/`) | 6779198 failed: `--predictions` wrote minute-unit times polars refuses; fixed in 491e932. Rerun 6779295 | `2bef0ae`, then `491e932` | running |
+
+## RM9: HRV from the wrist against chest ECG (GalaxyPPG)
+
+Windows: `benchmark/galaxyppg-hrv-v1/` (builder, code `9074e53`, job 6779296): 24 people, 1,044 windows of 60 s,
+47 of 300 s; the Polar H10 chest ECG is the reference.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-09 02:20 | `rm9_hrv_score.py`: each source against the chest, same window; bias, MAE with 95 % bootstrap interval over people, limits of agreement, and a null (pairing shuffled within person) | login node, `nice`, seconds | this commit | done |
+
+Result, 60 s windows (`results/galaxyppg-hrv-agreement-v1/agreement.csv`). Still = every session but walking,
+jogging and running. Yield = the share of the chest's valid windows the source also answers.
+
+| Source, still | Yield | HR MAE bpm | RMSSD bias / MAE ms | RMSSD null MAE | SDNN MAE ms | SDNN null MAE |
+|---|---|---|---|---|---|---|
+| E4 beat intervals | 0.7 | 0.7 [0.5, 0.8] | +6.3 / 7.4 [6.3, 8.6] | 11.2 | 4.5 [3.9, 5.1] | 16.8 |
+| watch PPG, our beats (25 Hz) | 0.7 | 2.2 [1.9, 2.7] | +43.3 / 43.8 [34.2, 54.8] | 46.0 | 27.8 [21.6, 34.9] | 35.9 |
+| watch's own intervals | 0.1 | 6.5 [5.1, 8.3] | +19.0 / 20.6 [17.2, 23.8] | 21.1 | 21.3 [17.4, 25.4] | 26.6 |
+
+In motion: the E4 answers 1 window; our watch beats answer half, with heart rate 50 bpm low (MAE 52.4) and RMSSD
+off by 121 ms; the watch's own intervals answer 9. What it shows, at rest: heart rate from the watch's PPG is close
+(2.2 bpm); HRV from it is not: its RMSSD error is at the null's (43.8 against 46.0 ms), so window to window it
+carries nothing of the chest's RMSSD, and it reads about 43 ms high, as beat jitter would at 25 Hz (40 ms per
+sample). The E4's 64 Hz intervals do track the chest's at rest (RMSSD MAE 7.4 against a null of 11.2; SDNN 4.5
+against 16.8). Not checked: whether a finer beat detector (interpolated peaks) closes the gap; that is the builder's
+pipeline. 300 s windows (47) are too few to read.

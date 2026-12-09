@@ -17,7 +17,7 @@ The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026
 ## After that, in order (builder, 2026-12-09)
 
 1. RM8 (BIG IDEAs, wrist and glucose): control done (R.80 glucose only 10.96 % MARD at 120 min, last value
-   15.51 %); next a model with the wrist features against it, which builder's code must provide. Then RM9 (HRV against chest ECG, CPU).
+   15.51 %); next a model with the wrist features against it, which builder's code must provide. RM9 scored (run log): watch PPG gives heart rate at rest, not HRV.
 2. RM4, larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
 
 ## Waiting on others

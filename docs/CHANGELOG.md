@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm9_hrv_score.py`: wrist HRV scored against the chest ECG, with a within-person shuffled null (RM9).
 - `scripts/build_galaxyppg_hrv.py` (RM9): GalaxyPPG's sessions cut into 60 s and 300 s windows, heart rate, RMSSD and
   SDNN from four beat sources (Polar H10 chest as reference, the watch's own intervals, beats we find in its 25 Hz
   PPG, the E4), one cleaning rule for all; the chest's UTC+9 clock shifted, then the chest moved onto the watch's
