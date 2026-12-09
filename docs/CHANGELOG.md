@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_pulsewatch_segments.py` (RM11): PulseWatch's adjudicated 30 s watch PPG segments (50 Hz) with
+  their labels (normal, AF, PAC/PVC), read from the raw tars; undocumented negative codes and conflicting labels
+  left out and counted; tested against the raw files of one subject.
 - `scripts/build_dreamt_epochs.py` (RM10): DREAMT's wrist recordings as 30-second epochs with their sleep stage
   (preparation left out) and movement, heart-rate, skin and temperature features; tested against the raw rows.
 - RM8's arms take `--model gbm-shrunk` and `--model ridge`, fixed before rescoring: the first run's correction
