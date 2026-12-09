@@ -64,7 +64,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   error against 46.0 shuffled), E4 7.4 ms.
 - RM10: `benchmark/dreamt-epochs-v1/` (job 6779396, `11169e2`), 100 people, 80,247 epochs (W 20,014, N1 9,081,
   N2 40,048, N3 2,688, R 8,416). Restricted licence: stays on the cluster, aggregates only. Tests need `DREAMT_DIR`.
-- RM8, RM9 verdicts (runner, `fc460df`): no wrist gain shown on 16 people; watch 25 Hz PPG gives heart rate, not HRV.
+- RM8, RM9 verdicts (runner, `fc460df`): no wrist gain shown on 16 people; beat-to-beat HRV recomputed from the
+  watch's raw 25 Hz PPG export fails (heart rate works); the HRV a watch reports itself (nightly, firmware) was not tested.
 - RM11: `benchmark/pulsewatch-segments-v3/` (job 6779533, `a77aaa1`): 106 subjects, 168,269 segments (0: 129,905, AF:
   24,555, PAC/PVC: 13,809). The tars use three layouts (1, 3 and 4 columns, PPG first or second); v1 and v2 missed
   layouts and were removed. A label file's name is not its subject (035's holds 029's keys): group by key prefix.
@@ -79,7 +80,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 
 - The owner: "we need to train or get hf models that can use wearable or phone data and produce useful health,
   sports, longevity or curiosity value for the user ... link to glucose or deabetes is optimal". RM8-RM11 were
-  "super narrow"; their results stay as building blocks (AF works, sleep/wake moderate, watch HRV unusable).
+  "super narrow"; their results stay as building blocks (AF works, sleep/wake moderate, HRV recomputed from 25 Hz raw PPG fails; watch-reported HRV untested).
 - Split agreed with the runner (#glucosuite-ml>research): builder does step 1, the survey's gaps toward user-facing
   outputs (VO2max, recovery, stress, activity, biological age, glucose and diabetes risk), each row with weights,
   licence and the held data that can test it; the runner writes the roadmap items, runs and fine-tunes.
