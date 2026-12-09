@@ -229,5 +229,9 @@ separates AF: AUROC 0.962 in trial 0xx (168 AF segments), 0.929 in 3xx (148), 0.
 rhythm do not: usable share 0.506 and mean interval 0.406 over all. So beat irregularity carries AF on this watch.
 The LightGBM's extra over Shannon may partly read trial differences (mean interval is 0.03 within 4xx, a fast rate in
 AF), so Shannon's 0.944 is the safer number. PAC/PVC is as irregular as AF by RMSSD (91 % called AF by it) but not by
-entropy (24 %), as the builder saw. Control not reproduced here: the authors' published numbers (Han et al., ICASSP
-2025), not yet quoted.
+entropy (24 %), as the builder saw. Control not reproduced here: the authors' published numbers, from
+their papers on the same 106 subjects (read from the abstracts, 2026-12-09; not the ICASSP paper, whose numbers
+were not found): a multimodal deep model on PPG and motion, three classes (normal, AF, PAC/PVC), 97.31 % accuracy
+on AF and 83 % sensitivity on PAC/PVC (medRxiv 10.1101/2024.12.03.24318445), and macro AUROC 96.22 % and 94.17 % on
+two outside datasets, another watch and a fingertip sensor (IEEE TBME, 10.1109/TBME.2025.3613471). Not comparable
+with ours as a number: three classes against two, their split and not ours, and outside data we do not hold.

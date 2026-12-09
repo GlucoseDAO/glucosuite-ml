@@ -19,7 +19,7 @@ controls.
 
 1. RM8 and RM9: verdicts in the run log (no wrist gain shown; watch PPG gives heart rate, not HRV).
    RM10 controls and a feature model scored (sleep/wake kappa 0.41; asleep waits on desk #159). RM11 scored (AF by
-   beat entropy, AUROC 0.94, checked within trials); the authors' published numbers still to quote.
+   beat entropy, AUROC 0.94, checked within trials; the authors' published numbers quoted).
 2. RM4, larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards. Never the A100s.
 
 ## Waiting on others
