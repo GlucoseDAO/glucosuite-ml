@@ -1,10 +1,10 @@
 # Status
 
-The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 09:10.
+The runner's (`docs/seats/RUNNER.md`). Clock: the scheduler's, CET. Updated 2026-12-09 09:55.
 
 ## Running now
 
-- `6782053` `gml-run-foodr1-table`: Food-R1's ingredient table at 4 bits (8 bits ran out of memory).
+- Nothing. Food-R1's 4-bit table ran (6782053); its row waits on the builder's fix to the list reader.
 
 ## Done today
 
