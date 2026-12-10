@@ -189,6 +189,11 @@ machine and this project that reading the code does not reveal.
 - The app's watches are Wear OS, and maybe Garmin; never Apple Watch. A result on another device is evidence only, and a
   pilot is tested on Samsung or Wear OS data where it exists. The owner, 2026-12-10: "we do not have apple watch
   support. We might add garmin but apple is not go".
+- A result meant for the app ships as a model or dataset on Hugging Face (GlucoseDao), with its link, and its glucowatch
+  issue is a task a student can do: the link, inputs and outputs, steps and checks, in plain words. The owner,
+  2026-12-10: "put trained models or datasets on hf and as urls, you make issues that are like ideas but nobody
+  without senior level of experience can implement them. Also, you should use language good for average
+  politechnica student".
 - An ask of the owner (accept a licence, download a file, log in) carries the exact URL to open. The owner,
   2026-12-10: "when you fucking need for me to accept something give a fucking url".
 - Results ship as usable things: trained models and datasets go on Hugging Face (GlucoseDao) with their URLs, so a
