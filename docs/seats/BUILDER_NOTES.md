@@ -180,3 +180,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Quota 2026-12-10 03:45 CET: 7-day 84 % (binding). Pace down: queue builds, fewer chat turns.
 - Recipe1M+: the owner applied for access (648738137), answer by email within days; no Hub copy. Was: access closed (403);
   or skip. MM-Food-100K labels are GPT-4o/Qwen-max output reviewed by crowd users: distillation data, not truth.
+- Target devices (the owner, 2026-12-10): "we do not have apple watch support. We might add garmin but apple is not
+  go". Pilots target Wear OS (Galaxy) and maybe Garmin; Apple Watch data is test data only. Sleep pilot: check
+  against Samsung's own sleep stages in the owner's and Livia's exports before any app use.
