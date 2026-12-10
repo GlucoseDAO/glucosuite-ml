@@ -205,3 +205,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Lesson: `uv run pytest | tail -1 && git commit` committed a failing test (ddfdfc4, fixed 970fb42). Gate a commit on
   `${PIPESTATUS[0]}`, never on tail's exit. The project venv carries lightgbm, scipy, narwhals outside pyproject:
   `uv sync` would remove them; `uv run` (inexact) does not.
+- **On the Hub:** https://huggingface.co/GlucoseDao/food-photo-nutrition-dinov2-small (4680fdf; anymodel.json,
+  reference pair from the app's resize). DFood-TJ never seen: carbs 23.8 (guess 27.7), protein/fat ~2x high.
+  DINOv2-base v2 on DFood-TJ: carbs 17.4 best, protein/fat/kcal worst; not published. PE-Core-L v2 score pending (6799012).
