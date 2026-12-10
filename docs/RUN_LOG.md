@@ -606,3 +606,17 @@ below the shuffled null, and it follows a person's own good and bad nights (with
 people apart (0.73). It reads about 16 ms high, as beat jitter would, so a user would read the trend, not the number.
 Oura is the reference here, not an ECG; Oura's nightly RMSSD has ECG validations behind it. Verdict: nightly HRV
 trends from a Galaxy Watch's raw PPG are usable, with a fixed offset; 23 people, 151 nights.
+
+### The watch activity model, published (the owner's ask for models on Hugging Face)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 03:50 | `rm12_activity_model.py` on WISDM's watch (51 people, 17,032 windows of 10 s): six classes from raw accelerometer and gyroscope, person-grouped folds, then one model on all people exported to ONNX | 6795905, compute, 4 cores, 5 min | `3f68d4c` | done |
+
+Result (`results/watch-activity-wisdm-v1/`), out of fold, AUROC with 95 % bootstrap over people: eating 0.948 [0.926,
+0.965] (the feature model of `rm12_eating.py` gave 0.952), drinking 0.956, sitting 0.912 [0.862, 0.953], standing 0.945,
+walking 0.962, other 0.948; balanced accuracy 0.752. Eating is mostly confused with drinking, sitting and standing. The
+ONNX export (130 KB, 32,550 weights) matches PyTorch within 5e-7. Not yet scored on a dataset it never saw (ExtraSensory,
+Capture-24): the card says so. Published, public, CC BY 4.0 as WISDM:
+https://huggingface.co/GlucoseDao/watch-activity-wisdm (its Python example run from the Hub before announcing).
+glucowatch #9 rewritten as a student task around it.
