@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm13_vlm_unseen.py` (RM13): an OpenRouter vision model on DFood-TJ, a food dataset no model of ours trained
+  on, scored as the exported food models are, with its spend.
 - `scripts/rm12_activity_model.py` (RM12): a small watch activity model (eating, drinking, sitting, standing, walking,
   other) on raw 10 s accelerometer and gyroscope windows, scored by person on WISDM, exported to ONNX for Android.
 - `scripts/export_food_onnx.py` (RM13, for the Hub): DINOv2-base and ridge heads trained on Nutrition5k only, as one ONNX
