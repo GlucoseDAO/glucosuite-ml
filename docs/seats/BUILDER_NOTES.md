@@ -161,3 +161,10 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - Recipe1M+ (registration) and Food.com (Kaggle token): waiting on the owner's steps, URLs given (648735691,
     648735842). Food.com has no photos.
   - DFood-TJ V3 downloading into `food/dfood-tj/v3/`; then labels into `labels()`.
+- Desk #159 answered and closed (the owner's "allow the outside code", 2026-12-10): Oxford's `asleep` may run for
+  RM10 too, at a pinned commit after reading its code.
+- The owner (2026-12-10): pilots across models; each that shows a hint becomes a glucowatch workshop issue (the runner
+  files them). KronLSTM wanted as a model and as a head: activity model (Capture-24 unpacking), and a sequence head on
+  encoder patch tokens; layer from kron-fm's `scripts/vendor_kronlstm.py`.
+- Night HRV built and handed over (648736960): nightly Spearman 0.79 with Oura, watch ~16 ms high; participants 1,
+  2, 11, 23 disagree on HR at every lag (likely no watch at night).
