@@ -10,7 +10,7 @@
 
 --keep-dishes scores the dishes DIR's `estimates.csv` already names, photos and truth from DIR (a folder
 `food_nutritionverse_prep.py` laid out), instead of drawing from Nutrition5k. `claude` is Opus.
-`or:<model id>` asks a model on OpenRouter (its API, the photo inline), the key from OPENROUTER_API_KEY or
+`or:<model id>` asks a model on OpenRouter (its API, the photo inline; `orc:` also asks an 80 % range and a confidence), the key from OPENROUTER_API_KEY or
 the clone's git-ignored `.env`: `--estimators or:qwen/qwen3.8-27b,or:z-ai/glm-5.4`.
 
 Nutrition5k (Google, CC BY 4.0) weighed every ingredient of about 5,000 cafeteria dishes and photographed
@@ -41,6 +41,11 @@ PROMPT = ("Look at the food photo{where}. Estimate the total carbohydrates in gr
           "and also its total mass in grams, fat, protein and calories. Answer with one line of JSON only: "
           '{{"carbs_g": number, "mass_g": number, "fat_g": number, "protein_g": number, "kcal": number, '
           '"items": [short strings]}}')
+# The same question, also asking how sure the model is: an 80 % range for carbs and mass, and a confidence 0 to 1.
+PROMPT_CONF = PROMPT.replace('"items": [short strings]}}', '"items": [short strings], "carbs_low": number, '
+                             '"carbs_high": number, "mass_low": number, "mass_high": number, "confidence": number}}') + (
+    " carbs_low..carbs_high and mass_low..mass_high are ranges you are 80 % sure hold the true value; confidence is "
+    "0 to 1, how sure you are of carbs_g.")
 ESTIMATORS = {
     "claude": lambda image: ["claude", "-p", PROMPT.format(where=f" at {image}"), "--allowedTools", "Read",
                              "--add-dir", str(image.parent), "--model", "claude-opus-5-5", "--output-format", "text"],
@@ -61,11 +66,11 @@ def openrouter_key() -> str:
     return os.environ["OPENROUTER_API_KEY"]
 
 
-def openrouter(model: str, image: Path, key: str) -> str:
+def openrouter(model: str, image: Path, key: str, prompt: str = PROMPT) -> str:
     """One answer from an OpenRouter model for the photo: its text, then a line with the call's tokens and cost."""
     body = {"model": model, "max_tokens": 16000, "usage": {"include": True},
             "messages": [{"role": "user", "content": [
-                {"type": "text", "text": PROMPT.format(where="")},
+                {"type": "text", "text": prompt.format(where="")},
                 {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image.read_bytes()).decode()}}]}]}
     request = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", json.dumps(body).encode(),
                                      {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
@@ -162,13 +167,14 @@ def main():
             image.write_bytes(fetch(f"{BUCKET}/imagery/realsense_overhead/{dish}/rgb.png"))
         calls += [(name, image, answers / f"{dish}.{safe(name)}.txt") for name in names if not (answers / f"{dish}.{safe(name)}.txt").exists()]
 
-    key = openrouter_key() if any(n.startswith("or:") for n in names) else ""
+    key = openrouter_key() if any(n.startswith(("or:", "orc:")) for n in names) else ""
 
     def call(job):
         name, image, cached = job
-        if name.startswith("or:"):
+        if name.startswith(("or:", "orc:")):
+            conf = name.startswith("orc:")
             try:
-                cached.write_text(openrouter(name[3:], image, key))
+                cached.write_text(openrouter(name.split(":", 1)[1], image, key, PROMPT_CONF if conf else PROMPT))
                 print(f"{cached.name} 0", flush=True)
             except Exception as error:  # left uncached, so a rerun asks again
                 print(f"{cached.name} failed: {type(error).__name__}: {str(error)[:200]}", flush=True)

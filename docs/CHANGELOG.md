@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Food: `orc:<model>` asks an OpenRouter model also for an 80 % range and a confidence. Qwen4 and DeepSeek on the
+  three tests: the stated confidence barely tracks error, the ranges hold the truth 27-63 % of the time, and a
+  wider range marks a larger relative error weakly (Spearman 0.2-0.5); picking the more confident model never beats
+  averaging.
+
 - `scripts/build_loneliness_night_hrv.py` (RM12, night HRV): a Galaxy Watch's raw 25 Hz pulse through the GalaxyPPG beat
   pipeline, 5 minutes at a time inside Oura's sleep rows, beside Oura's own 5-minute RMSSD and heart rate, with
   night medians and a clock check (Dryad loneliness set, 37 people).
