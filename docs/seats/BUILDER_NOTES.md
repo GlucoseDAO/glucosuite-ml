@@ -148,3 +148,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   be reviewed, pinned and run? Default from 06:00: yes, after reading their `.py` files at a pinned commit.
 - Queued on gpu10, one at a time, each with its heads: DINOv3 ViT-B and ViT-L (timm copy), PE-Core-L,
   PE-Spatial-L, SigLIP2-so400m.
+- Outside code allowed (owner, 2026-12-10, relayed to desk #159 as its answer). Reviewed and pinned: TIPSv2-L
+  52847a7 (clean), C-RADIOv4-SO400M c0457f5 (downloads NVIDIA's own weights; torch.load paths). Queued on gpu10 after
+  PE-Core-L, PE-Spatial-L, SigLIP2-so400m: DINOv3-L in float32 (fp16 overflowed), TIPSv2-L, C-RADIOv4-SO400M.
+- Platonic JEPA (Balestriero and LeCun): the runner applies it on the cached embeddings; nothing for the builder.
+- Pending: DFood-TJ V3 download (`food/dfood-tj/v3/`), night HRV rerun (6795526), dataset search (Anton's ask).
