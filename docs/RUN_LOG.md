@@ -684,7 +684,7 @@ glucowatch #9 rewritten as a student task around it.
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-10 18:45 | `rm12_activity_unseen.py`: the activity model with the accelerometer alone, trained on all of WISDM, scored on ExtraSensory's self-labelled daily-life minutes (55 people, 137,296 minutes) | 6806450, 47 min | `a1779fc` | done |
-| 2026-12-10 20:50 | the same with `--align`: ExtraSensory's axes renamed to WISDM's by mean gravity, no labels used | 6807772 | this commit | running |
+| 2026-12-10 20:50 | the same with `--align`: ExtraSensory's axes renamed to WISDM's by mean gravity, no labels used | 6807772, 44 min | `b7f1827` | done |
 
 Result (`results/watch-activity-extrasensory-v1/`), AUROC, 95 % bootstrap over people:
 
@@ -700,3 +700,22 @@ at chance. Two causes are mixed here and not yet separated: (1) the watches name
 gravity lies on +x, ExtraSensory's Pebble on +y and -z; units checked, |a| 10.0 m/s²), and the model leans on wrist
 orientation; (2) WISDM's 3-minute scripted activities are not daily life, and self-reports are noisy. The aligned run
 tests (1). Until then the published model's card must not suggest it works in daily life.
+
+Every wrist model on ExtraSensory (jobs 6807772; 6808171 and 6808172 on CPU; 6808213 KronLSTM on gpu10; code `7f31830`),
+AUROC, 95 % bootstrap over 55 people, axes as recorded / aligned to the training data by gravity:
+
+| Model (trained on) | eating | sitting | standing | walking |
+|---|---|---|---|---|
+| CNN (WISDM, the published one) | 0.52 / 0.52 | 0.56 / 0.60 | 0.51 / 0.47 | 0.71 / 0.72 |
+| LightGBM features (Capture-24) | 0.53 / 0.57 [0.53, 0.60] | 0.63 / 0.68 | 0.49 / 0.54 | 0.73 / 0.77 [0.75, 0.80] |
+| CNN (Capture-24) | 0.54 / 0.57 | 0.59 / 0.64 | 0.40 / 0.50 | 0.71 / 0.76 |
+| KronLSTM (Capture-24) | 0.51 / 0.56 | 0.58 / 0.61 | 0.48 / 0.53 | 0.69 / 0.76 |
+
+Same models on held-out people of their own dataset: eating 0.82 to 0.91, walking 0.89 to 0.98.
+
+Reading: no wrist model we have finds eating on ExtraSensory (best 0.57), whatever it was trained on, and the axis
+alignment explains only a few points. Walking carries (0.76 to 0.77 aligned); sitting and standing barely. So the drop
+is not WISDM's scripted blocks alone: Capture-24's daily-life model fails the same way. Open causes, not separated:
+ExtraSensory records 20 s of each minute and its labels are the person's own taps (an eating minute may hold no hand
+movement); its Pebble's wrist (dominant or not) is not known; and a model may learn the training watch's own signal.
+Until a model passes a dataset it never saw, no eating detector of ours is fit to prompt a user.
