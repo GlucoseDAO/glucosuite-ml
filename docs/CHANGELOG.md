@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/export_food_onnx.py` (RM13, for the Hub): DINOv2-base and ridge heads trained on Nutrition5k only, as one ONNX
+  file (photo in, mass, kcal and macros out), scored by running the exported file on the 60 test dishes.
 - `scripts/rm13_leave_one_out.py` (RM13): food heads trained on all datasets but one, scored on the whole held-out one.
 - `scripts/food_heads_lodo.py` (RM13, the owner's question): leave one food dataset out, heads trained on the others and
   scored on every dish of the one left out, with bias and scale beside the error.
