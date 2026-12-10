@@ -192,5 +192,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Food model v2 (the owner's major rule, CLAUDE.md §8): heads on N5k + NV + FPB + OmniFood8K with the encoder best on
   unseen sets (SigLIP2 so far); scored on never-seen sets: DFood-TJ (downloading: Nutr, F-Nutr, Rec in; Seg pending),
   ECUSTFD (fetch from github.com/Liang-yc/ECUSTFD-resized-), January Food Benchmark (CC BY 4.0), plus leave one dataset
-  out. Licence CC BY-NC 4.0 (FPB, OmniFood8K are NC) unless the owner prefers commercial-only sets (asked 648741456).
+  out. Licence CC BY-NC 4.0: the owner chose A, all sets (648741810).
   Order once the quota frees: int8 v1 copy for glucowatch's app test, v2, datasets on the Hub, Capture-24 model.
