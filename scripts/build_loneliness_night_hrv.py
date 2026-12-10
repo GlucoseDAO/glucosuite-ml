@@ -63,7 +63,9 @@ def watch_samples(folder: Path) -> pl.DataFrame | None:
     files = sorted(folder.glob("data_*.csv"))
     if not files:
         return None
-    parts = [pl.read_csv(f, columns=["timestamp", "ppg", "hrm"], schema_overrides={"ppg": pl.Float64, "hrm": pl.Float64})
+    # some participants' files write numbers with a decimal comma, quoted ("2128966,00"): read as text, then convert
+    parts = [pl.read_csv(f, columns=["timestamp", "ppg", "hrm"], schema_overrides={"ppg": pl.Utf8, "hrm": pl.Utf8})
+             .with_columns(pl.col("ppg", "hrm").str.replace(",", ".", literal=True).cast(pl.Float64))
              for f in files]
     return pl.concat(parts).unique("timestamp", keep="first").sort("timestamp")
 

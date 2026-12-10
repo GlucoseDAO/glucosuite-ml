@@ -38,6 +38,15 @@ def test_lag_check_finds_a_shifted_clock():
     assert got["median_abs_bpm_lag0"] > 0
 
 
+def test_watch_files_with_decimal_commas(tmp_path):
+    from build_loneliness_night_hrv import watch_samples
+    (tmp_path / "data_1.csv").write_text('timestamp,ppg,hrm,accx\n2,"2128966,50","61,00","-1,86"\n1,"2132615,00","0,00","0,63"\n')
+    (tmp_path / "data_2.csv").write_text("timestamp,ppg,hrm,accx\n3,587786.0,62.0,-0.01\n1,1.0,1.0,1.0\n")
+    w = watch_samples(tmp_path)
+    assert w["timestamp"].to_list() == [1, 2, 3]  # sorted, a repeated time kept once
+    assert w["ppg"].to_list()[1:] == [2128966.5, 587786.0] and w["hrm"].to_list()[1] == 61.0
+
+
 @real
 def test_one_real_participant(tmp_path):
     import subprocess
