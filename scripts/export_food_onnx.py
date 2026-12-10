@@ -36,7 +36,7 @@ import polars as pl
 sys.path.insert(0, str(Path(__file__).parent))
 from food_encoder_heads import TARGETS, fit_ridge, labels  # noqa: E402
 
-MODEL = "facebook/dinov2-base"
+MODELS = ("facebook/dinov2-small", "facebook/dinov2-base")  # the encoder is the one the embeddings were built with
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 EXAMPLE = '''# Food photo -> grams and macros, with onnxruntime (pip install onnxruntime pillow numpy)
 import numpy as np, onnxruntime as ort
@@ -80,8 +80,9 @@ def main():
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     manifest = json.loads((args.emb.parent / "manifest.json").read_text())
-    if manifest["model"] != MODEL or manifest["pooling"] != "cls+mean":
-        raise SystemExit(f"{args.emb} is {manifest['model']} / {manifest['pooling']}, not {MODEL} with cls+mean")
+    if manifest["model"] not in MODELS or manifest["pooling"] != "cls+mean":
+        raise SystemExit(f"{args.emb} is {manifest['model']} / {manifest['pooling']}, not one of {MODELS} with cls+mean")
+    MODEL = manifest["model"]
     import torch
     from transformers import AutoModel
     emb = pl.read_parquet(args.emb)
