@@ -40,10 +40,12 @@ None.
   to the owner 2026-12-10 (648732549), answered from summaries only. `unattended`.
 - Score each new encoder's heads as the builder lands them (done: DINOv3-B, PE-Core-L; next C-RADIOv4, LingBot-Vision,
   SigLIP2-SO400M, PE-Spatial, V-JEPA 2) with `rm13_heads_score.py` and add each to `rm13_heads_curve.py`.
-- Done 2026-12-10: the activity model on https://huggingface.co/GlucoseDao/watch-activity-wisdm, and glucowatch #9,
-  #10, #11 rewritten as student tasks. Next: score it on a dataset it never saw (ExtraSensory, Capture-24) and add that to
-  its card; a KronLSTM version on the same windows and folds (promised, 648739603): the layer is in
-  kron-fm `src/kron_core/vendor/fla` (Triton kernels, a GPU job), read from there, never edited.
+- 2026-12-10 state: activity model (HF watch-activity-wisdm) and every Capture-24 wrist model fail on ExtraSensory
+  (eating 0.51 to 0.57; c126f2b); card and glucowatch#9 warn. Face model published (HF face-expression-emotiefflib,
+  FER2013 57.6 %), passed the emulator; glucowatch#14. #9, #10, #11, #14 rewritten around a question about the
+  student (the owner, 649053604, 649054088: tasks must tell students something about themselves, nothing the watch
+  already shows). Open: the gait pilot offered to the owner (pose ONNX + gait numbers; needs video input in the
+  app), unanswered; the builder merges both Astra runs (docs/WORKSHOP_IDEAS*).
 - Pilots to glucowatch ideas (split with the builder, 2026-12-10: it builds, the runner scores and files an issue for
   each pilot that clears its control). Filed: glucowatch #9 (activity), #10 (night HRV), #11 (night view). Next: a
   KronLSTM output head (the owner, 648737158) against the gradient-boosted heads on the activity model and nightly
