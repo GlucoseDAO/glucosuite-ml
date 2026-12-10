@@ -219,3 +219,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   owner (648893698): every model that passes the emulator gets a student issue.
 - UBFC-rPPG `Agreement.xlsx` is a per-subject consent table (share data / show image), not a form: use only shared
   subjects, never show a face. Download blocked by Drive's rate limit; retry after 2026-12-11 15:00.
+- Wrist activity v2 on Capture-24 (the owner's "Continue", 648980132): windows f06382c (job 6806446, eating =
+  13030/13035, "with or without eating" dropped; no drinking label exists), trainer 6eb7ecc (kron-fm pinned at
+  ddac099 on GitHub; local 8c59756 is not pushed, same kron_core). Queued: LightGBM 6806447, CNN 6806448, then
+  KronLSTM 6806449 on gpu10. Next: compare on held-out people, WISDM/ExtraSensory as outside tests, ONNX via
+  kron_core.onnx's PlainKronMixer, emulator check, then the HF card (v2 of the runner's watch-activity-wisdm).
