@@ -456,4 +456,16 @@ people, lab sessions.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-10 02:25 | `rm12_eating.py` on WISDM's watch (51 people, 18 scripted activities, 10 s windows) | 6795090, compute | local | submitted |
+| 2026-12-10 02:25 | `rm12_eating.py` on WISDM's watch (51 people, 18 scripted activities, 10 s windows) | 6795090, compute, 42 s | `ce20a33` | done |
+
+Result (`results/wisdm-eating-v1/`): 17,032 windows, 3,757 eating, 51 people; out of fold, person-grouped folds,
+AUROC with 95 % bootstrap over people: LightGBM on the watch's accelerometer and gyroscope 0.952 [0.930, 0.970];
+movement alone 0.258 [0.243, 0.275] (eating moves the wrist less than the average activity, so read reversed it is
+0.74). At the threshold that catches 80 % of eating windows, the share of other activities flagged: drinking 37.5 %,
+sitting 13.0 %, standing 12.0 %, writing 8.7 %, typing 8.0 %, brushing teeth 4.2 %, the sports and walking under 2 %.
+
+Reading: in clean 3-minute blocks the watch tells eating from the other activities well. A reminder in daily life
+would meet sitting and standing for hours, where 12 to 13 % of 10-second windows look like eating; it needs to wait
+for a run of eating windows (a meal lasts minutes) before asking, and drinking stays the main confusion. Verdict:
+eating gestures are detectable from a consumer watch (AUROC 0.95, scripted); a daily-life false-alarm rate is not
+measured and needs free-living data with meal times (ExtraSensory's self-reports are the next check).
