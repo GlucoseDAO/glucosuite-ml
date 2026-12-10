@@ -45,3 +45,12 @@ def test_pooling_by_family():
     assert pooling("facebook/dinov2-base") == "cls+mean"
     assert pooling("google/siglip2-base-patch16-224") == "image_features"
     assert pooling("facebook/ijepa_vith14_1k") == "mean"
+
+
+def test_remote_code_needs_a_pinned_revision(tmp_path, monkeypatch):
+    import sys
+    from food_encoder_embed import main
+    monkeypatch.setattr(sys, "argv", ["x", "--food", str(food(tmp_path)), "--out", str(tmp_path / "out"),
+                                      "--model", "google/tipsv2-l14", "--trust-remote-code"])
+    with pytest.raises(SystemExit, match="needs --revision"):
+        main()
