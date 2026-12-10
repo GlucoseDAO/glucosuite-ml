@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["polars>=1.20", "numpy>=2.0", "scikit-learn>=1.10"]
+# dependencies = ["polars>=1.20", "fastexcel", "numpy>=2.0", "scikit-learn>=1.10"]
 # ///
 """Heads on frozen encoder embeddings that score a food photo's mass, macros and ingredients (RM13).
 
@@ -13,6 +13,8 @@ The embeddings are a `food_encoder_embed.py` build. Labels, from the datasets' o
 - NutritionVerse training photos (`nutritionverse-real/data/nutritionverse_dish_metadata3.csv`, by dish id): the
   totals, no ingredients in Nutrition5k's names;
 - FPB training photos: mass only, the sum of the grams in their `train_fpb.jsonl` answer;
+- OmniFood8K, when the embeddings hold it (`--omnifood`): its weighed totals, kJ turned to kcal, for training views
+  and its 60 test dishes;
 - the tests: the truth `food_photo_eval.py` scores against (`estimates.csv`'s `true_*`; FPB's plate grams from
   `truth_items.csv`), so these numbers sit beside the food table's.
 
@@ -34,11 +36,16 @@ import json
 import subprocess
 from pathlib import Path
 
+import sys
+
 import numpy as np
 import polars as pl
 
+sys.path.insert(0, str(Path(__file__).parent))
+
 TARGETS = ["mass", "kcal", "carbs", "protein", "fat"]
 TESTS = {"n5k_test": "nutrition5k", "nv_test": "nutritionverse-real/test60", "fpb_test": "fpb/test60"}
+SCORED = list(TESTS) + ["omni_test"]  # omni_test only where the embeddings hold it
 ALPHAS = [1.0, 10.0, 100.0, 1e3, 1e4, 1e5]
 MIN_DISHES = 20
 
@@ -74,9 +81,16 @@ def labels(food: Path, sets: pl.DataFrame) -> pl.DataFrame:
     plates: dict[str, float] = {}
     for r in csv.DictReader((food / "fpb/test60/truth_items.csv").open()):
         plates[r["plate"]] = plates.get(r["plate"], 0.0) + float(r["grams"])
+    omni = None
+    if sets["set"].str.starts_with("omni").any():
+        from food_encoder_embed import omni_labels
+        omni = omni_labels(food)
     rows = []
     for s, i in sets.select("set", "id").iter_rows():
-        if s == "n5k_train":
+        if s.startswith("omni"):
+            group = i.split("/")[0]
+            lab = omni[int(group)]
+        elif s == "n5k_train":
             lab, group = n5k[i], i
         elif s == "nv_train":
             group = i.rsplit("-", 1)[0]
@@ -136,7 +150,7 @@ def main():
             ok = train_mask & lab[t].is_not_null().to_numpy() & ((lab["set"] == "n5k_train").to_numpy() if pool == "n5k" else True)
             y = lab[t].to_numpy()[ok].astype(float)
             model, alphas[f"{pool}/{t}"] = fit_ridge(x_all[ok], y, lab["group"].to_numpy()[ok])
-            for test in TESTS:
+            for test in SCORED:
                 te = (lab["set"] == test).to_numpy() & lab[t].is_not_null().to_numpy()
                 if not te.any():
                     continue

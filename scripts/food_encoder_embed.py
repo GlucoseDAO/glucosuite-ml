@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "timm>=1.0.20", "pillow", "polars>=1.20", "numpy>=2.0", "sentencepiece", "protobuf"]
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "timm>=1.0.20", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0", "sentencepiece", "protobuf"]
 # ///
 """Frozen image-encoder embeddings of the food photos, training sets and the three tests, for trained heads (RM13).
 
@@ -9,7 +9,9 @@
 FOOD_DIR is the food data folder: `nutrition5k/` (its `finetune/train.jsonl`, `train_nv.jsonl`, `train_fpb.jsonl`
 name the training photos relative to it, none of them a test dish) and the three tests, `nutrition5k/`,
 `nutritionverse-real/test60/` and `fpb/test60/`, each with `estimates.csv` naming its 60 dishes and the photo at
-`img/<dish>/rgb.png`. Every photo is passed once through the encoder in eval mode, half precision on the GPU, in
+`img/<dish>/rgb.png`. With --omnifood, OmniFood8K (`omnifood8k/0-OminiFood8k/`, CC BY-NC 4.0) too: 60 test dishes
+drawn with seed 7 from those with a folder and a labelled row (`8k-result.xlsx`), one view each (`camera_0`), and two views of every other dish for
+training (`camera_0`, `camera_3`). Every photo is passed once through the encoder in eval mode, half precision on the GPU, in
 batches of 16, with the model's own processor; the embedding by family:
 
 - DINOv2 / DINOv3: the class token and the mean of the patch tokens of the last layer, side by side;
@@ -42,11 +44,38 @@ import numpy as np
 import polars as pl
 
 TRAIN = {"n5k_train": "train.jsonl", "nv_train": "train_nv.jsonl", "fpb_train": "train_fpb.jsonl"}
+OMNI = "omnifood8k/0-OminiFood8k"
+OMNI_TRAIN_VIEWS = ("camera_0", "camera_3")
+OMNI_TEST_VIEW = "camera_0"
+
+
+def omni_labels(food: Path) -> dict[int, dict[str, float]]:
+    """OmniFood8K's dish totals by id (`8k-result.xlsx`): mass g, kcal (its energy is kJ, / 4.184), carbs, protein, fat
+    in g; rows without totals are left out."""
+    sheet = pl.read_excel(food / OMNI / "8k-result.xlsx", columns=["ID", "Total Weight", "Total Energy", "Total Protein",
+                                                                    "Total Fat", "Total Carbohydrates"])
+    out = {}
+    for i, mass, kj, protein, fat, carbs in sheet.iter_rows():
+        if None not in (i, mass, kj, protein, fat, carbs):
+            out[int(i)] = {"mass": float(mass), "kcal": float(kj) / 4.184, "carbs": float(carbs), "protein": float(protein),
+                           "fat": float(fat)}
+    return out
+
+
+def omni_split(food: Path) -> tuple[list[int], list[int]]:
+    """OmniFood8K's dish ids with a folder and a labelled row: 60 test dishes drawn with seed 7, the rest training."""
+    import random
+    root = food / OMNI
+    folders = {int(p.name) for p in (root / "8036").iterdir() if p.name.isdigit()}
+    ids = sorted(folders & set(omni_labels(food)))
+    test = sorted(random.Random(7).sample(ids, 60))
+    return [i for i in ids if i not in set(test)], test
 TESTS = {"n5k_test": "nutrition5k", "nv_test": "nutritionverse-real/test60", "fpb_test": "fpb/test60"}
 
 
-def photos(food: Path) -> list[tuple[str, str, Path]]:
-    """(set, id, path) of every training and test photo, in a fixed order; refuses a missing one."""
+def photos(food: Path, omni: bool = False) -> list[tuple[str, str, Path]]:
+    """(set, id, path) of every training and test photo, in a fixed order; refuses a missing one. With omni, OmniFood8K
+    too: two views of each training dish (id `<dish>/<view>`), one view of each of its 60 test dishes."""
     out = []
     base = food / "nutrition5k"
     for name, jsonl in TRAIN.items():
@@ -56,6 +85,11 @@ def photos(food: Path) -> list[tuple[str, str, Path]]:
     for name, folder in TESTS.items():
         dishes = sorted({r["dish"] for r in csv.DictReader((food / folder / "estimates.csv").open())})
         out += [(name, d, food / folder / "img" / d / "rgb.png") for d in dishes]
+    if omni:
+        train, test = omni_split(food)
+        base = food / OMNI / "8036"
+        out += [("omni_train", f"{d}/{v}", base / str(d) / f"{v}.jpg") for d in train for v in OMNI_TRAIN_VIEWS]
+        out += [("omni_test", str(d), base / str(d) / f"{OMNI_TEST_VIEW}.jpg") for d in test]
     missing = [str(p) for _, _, p in out if not p.is_file()]
     if missing:
         raise SystemExit(f"{len(missing)} photos missing, first {missing[:3]}")
@@ -77,6 +111,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--omnifood", action="store_true", help="add OmniFood8K (training views and a 60-dish test)")
     parser.add_argument("--precision", choices=["float16", "float32"], default="float16",
                         help="float32 for a model whose activations overflow half precision (DINOv3 ViT-L)")
     parser.add_argument("--revision", help="a pinned commit; required with --trust-remote-code")
@@ -87,7 +122,7 @@ def main():
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     if args.trust_remote_code and not args.revision:
         raise SystemExit("--trust-remote-code needs --revision: the commit whose code was read")
-    todo = photos(args.food)
+    todo = photos(args.food, args.omnifood)
     import torch
     from PIL import Image
     from transformers import AutoImageProcessor, AutoModel

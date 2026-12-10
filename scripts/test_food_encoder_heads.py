@@ -49,3 +49,18 @@ def test_every_photo_gets_its_label():
         part = lab.filter(pl.col("set") == s)
         assert part["mass"].null_count() == 0 and part["carbs"].null_count() == part.height, s
     assert lab.filter(pl.col("set") == "nv_train")["group"].n_unique() == 165
+
+
+@real
+def test_omnifood_split_is_fixed_and_labelled():
+    from food_encoder_embed import omni_labels, omni_split, photos
+    train, test = omni_split(FOOD)
+    assert omni_split(FOOD) == (train, test) and len(test) == 60 and not set(train) & set(test)
+    labs = omni_labels(FOOD)
+    assert all(d in labs for d in train + test)
+    assert all(0 < labs[d]["mass"] < 5000 and labs[d]["kcal"] < labs[d]["mass"] * 9.5 for d in test)  # kcal, not kJ
+    from food_encoder_heads import labels
+    sets = pl.DataFrame([{"set": s, "id": i} for s, i, _ in photos(FOOD, True) if s.startswith("omni")][:500])
+    lab = labels(FOOD, sets)
+    assert lab["carbs"].null_count() == 0 and (lab.filter(pl.col("set") == "omni_train")["group"].n_unique() * 2 == 
+           lab.filter(pl.col("set") == "omni_train").height)

@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `food_encoder_embed.py --omnifood`, `food_encoder_heads.py`: OmniFood8K (8,036 weighed Chinese dishes, CC BY-NC) as
+  training photos (two views per dish) and a fourth 60-dish test drawn with seed 7; energy converted from kJ.
 - `scripts/rm13_platonic.py` (RM13): food photos tied to Balestriero and LeCun's Platonic JEPA text encoder by one
   orthonormal map, nutrition read from the nearest training captions; against nearest photos and ridge heads.
 - `scripts/build_food_captions.py` (RM13, the owner's photo-text idea): a nutrition caption per food photo (mass, items
