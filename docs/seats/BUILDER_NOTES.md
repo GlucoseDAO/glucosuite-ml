@@ -132,3 +132,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   build the environment first.
 - RM13 (the owner's encoder question): embeddings d082b01 (SigLIP fix after), heads c8d4028; I-JEPA, then DINOv2,
   then SigLIP2 chained on gpu10; heads run when each lands; the runner scores.
+- RM13 results (2026-12-10, posted 648728860, handed to the runner 648728876): ridge heads on frozen encoders,
+  60 test dishes. DINOv2-base best on Nutrition5k (carbs 5.8 g, mass 29 g; ingredients precision 0.73, recall 0.54);
+  SigLIP2-base with all training photos 114 g on FPB plates (Kimi 113, Codex 142), the FPB training photos holding
+  none of the test's 16 classes (checked). Trained on Nutrition5k alone, every encoder is worse than the mean guess
+  off that menu. I-JEPA worst. Next: MLP heads; Lian's public fine-tuned DINOv2 as a direct control.
+- Garmin (owner's questions, 2026-12-10): spec sent to glucowatch/builder (648726861); their corrections (RFCOMM
+  link, not the Data Layer; closed SDK only outside F-Droid builds) taken; the owner decided full and FOSS builds,
+  recorded by glucowatch as D17.
