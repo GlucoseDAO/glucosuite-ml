@@ -238,3 +238,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   themselves, never what the watch already shows. Astra list in docs/WORKSHOP_IDEAS.md (f5978d7); merged shortlist
   posted (649054279). glucowatch #13 rewritten as "which of my meals fools me most on carbs" (mine); #9-#11, #14 the
   runner's. Strongest new task: repeat-meal glucose variability, with the photo model's carb guess beside it.
+- Food step 2 started 2026-12-11 (default, the owner did not pick it against the gait pilot): DINOv2-small fine-tuned
+  end to end on 4 sets (256b1e7), job 6810085 on gpu10 -> `benchmark/food-finetune-dinov2-small-v1`; DFood-TJ score
+  6810086 after it. CGMacros phone photos: ask e0/runner to run their scorer on the new ONNX. Publish only if it beats
+  guessing on both never-seen sets.
