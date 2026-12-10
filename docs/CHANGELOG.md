@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_hr_flag.py` and `scripts/rm12_eating.py` (RM12): a flag on the watch's heart rate when likely wrong
+  (GalaxyPPG, watch motion against the chest strap), and eating from the watch for a meal reminder (WISDM).
 - `scripts/food_encoder_embed.py`, `scripts/food_encoder_heads.py` (RM13, the owner's encoder question): frozen image
   encoders (DINOv2, SigLIP2, I-JEPA) embed every food training photo and the three tests; ridge heads score mass,
   kcal, carbs, protein and fat, and on Nutrition5k which ingredients with their grams (carbs priced from them).

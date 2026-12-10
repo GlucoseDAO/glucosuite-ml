@@ -424,3 +424,36 @@ the meal's own logged macros (every interval holds 0.5). Two cautions: the free 
 participants and may be rough, and 6 to 12 free meals per person make wide intervals. Verdict: on CGMacros, no
 method shown to rank a person's own free meals by glucose rise; the earlier 0.66 was the set meals. The 4B macros
 route (6791033) is scored the same way when it lands.
+
+The 4B's carbs from the CGMacros photos (6791033, 2 h 40 min on a 2080 Ti; `rm12_meal_estimates.py`, then
+`rm12_meal_rise.py --estimates`, job 6795051, `results/cgmacros-rise-4b-v1/`): the 4B gave a list for 967 of 1,352
+photos (385 without one, left out and counted). Concordance: all meals 0.594 [0.569, 0.618] new user; free meals
+0.533 [0.492, 0.574] new user, 0.511 known user. Like the photo embedding and the true macros, no ranking of free
+meals shown.
+
+### A flag on the watch's heart rate when it is likely wrong (Astra's idea 5)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 02:15 | `rm12_hr_flag.py` on `galaxyppg-motion-v1` (builder, watch-only motion features) and the chest strap of `galaxyppg-hrv-v2`: wrong = the watch's own heart rate more than 10 bpm from the chest's | 6795087, compute, real-data test passed | local | done |
+
+Result (`results/galaxyppg-hr-flag-v1/`): 974 windows of 21 people with both heart rates; 48 wrong (4.9 %), in 17
+people, mostly jogging, walking and running. Out of fold, person-grouped folds, AUROC with 95 % bootstrap over people:
+
+| Score | AUROC | Wrong left after flagging the top 10 % | MAE left, bpm |
+|---|---|---|---|
+| none | - | 4.9 % | 2.27 |
+| wrist movement alone (enmo) | 0.892 [0.848, 0.941] | 1.6 % | 1.32 |
+| logistic, all watch features | 0.752 [0.626, 0.877] | 2.2 % | 1.43 |
+| LightGBM, all watch features | 0.806 [0.743, 0.872] | 2.7 % | 1.51 |
+
+Reading: how much the wrist moves is the flag; the spectral features (motion at the heart's rate) add nothing and
+the fitted models do worse than the single score, with 48 wrong windows to learn from. Verdict: a "heart rate
+uncertain while moving" mark from wrist movement alone works on the Galaxy Watch (AUROC 0.89); one device, 21
+people, lab sessions.
+
+### Eating from the watch, for a "log a meal?" reminder (Astra's idea 7)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 02:25 | `rm12_eating.py` on WISDM's watch (51 people, 18 scripted activities, 10 s windows) | 6795090, compute | local | submitted |
