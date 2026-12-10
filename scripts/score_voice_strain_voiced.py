@@ -101,6 +101,8 @@ def main():
         d = info(args.voiced / f"{r}-info.txt")
         e = encode(rec.p_signal[:, 0], int(rec.fs))
         diagnosis = d.get("Diagnosis", "").lower()
+        if not diagnosis:
+            raise SystemExit(f"{r}: no diagnosis in {r}-info.txt; a voice of unknown label is never counted either way")
         rows.append({"record": r, "diagnosis": diagnosis, "disordered": int(diagnosis != "healthy"),
                      "seconds": round(len(rec.p_signal) / rec.fs, 2), "distance": 1 - cos(e, healthy),
                      "contrast": cos(e, hyper) - cos(e, healthy)})
