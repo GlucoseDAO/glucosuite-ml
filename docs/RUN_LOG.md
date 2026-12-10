@@ -577,6 +577,22 @@ phone photos of real meals no VLM beats guessing the mean; several of the larges
 (761 g carbs for one dinner, a whole pizza logged under a two-slice photo), so the logged carbs are a rough truth. The
 four exported food models on the same photos: e0's job 6805599.
 
+Our four exported food models on the same CGMacros photos (glucosuite-ml-e0, job 6805599, nothing fitted; output
+`results/cgmacros-photo-carbs-onnx-v1/`), carbs MAE against the logged carbs, same scorer:
+
+| Model | All meals (1,352) | Spearman | Self-chosen (516) | Spearman |
+|---|---|---|---|---|
+| guess the mean | 27.6 [26.4, 29.2] | | 29.4 [26.4, 33.0] | |
+| dinov2-n5k-v1 | 34.7 | -0.07 | 28.5 (bias -17.8) | 0.19 |
+| dinov2-small-all-v2 (on the Hub) | 32.9 [31.4, 34.8] | 0.19 | 37.7 [34.4, 41.5] | 0.13 |
+| dinov2-base-all-v2 | 34.3 | 0.23 | 39.8 | 0.15 |
+| pe-core-l-all-v2 | 32.7 [31.1, 34.5] | 0.24 | 40.5 | 0.15 |
+| Qwen4-35B-A3B | 29.7 [28.2, 31.6] | 0.33 | 27.3 [24.2, 30.9] | 0.41 |
+
+Reading: on real phone photos every one of our encoder models is worse than guessing the mean and ranks meals more
+weakly than Qwen4; dinov2-n5k-v1's lower self-chosen error comes from predicting small numbers, not skill. Our models
+carry neither to Chinese dishes on protein and fat (DFood-TJ) nor to phone photos (here): Qwen4 stays the reference.
+
 ### DFood-TJ: Qwen4 on a whole dataset no model of ours trained on (the owner's ask)
 
 | Started | Run | Job | Code | State |
