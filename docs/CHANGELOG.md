@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm13_heads_curve.py` (RM13): the food heads' learning curve, retrained on 10 to 100 % of the training
+  dishes, to read whether more labelled photos would pay.
 - `scripts/rm13_heads_score.py` (RM13): frozen-encoder heads scored on the food table's dishes, checked to be the
   same dishes and truths, paired against Codex, the 4B table and Kimi.
 - Food: `orc:<model>` asks an OpenRouter model also for an 80 % range and a confidence. Qwen4 and DeepSeek on the
