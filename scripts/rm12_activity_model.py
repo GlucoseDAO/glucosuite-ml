@@ -67,16 +67,17 @@ def raw_windows(root: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return np.stack(xs).astype(np.float32), np.array(ys), np.array(ps)
 
 
-def build_model():
+def build_model(channels: int = 6):
+    """channels 6: accelerometer and gyroscope; 3: the accelerometer alone (for watches and datasets without a gyro)."""
     import torch
     from torch import nn
 
     class Activity(nn.Module):
         def __init__(self):
             super().__init__()
-            self.register_buffer("scale", torch.tensor([9.81, 9.81, 9.81, 1.0, 1.0, 1.0]))
+            self.register_buffer("scale", torch.tensor([9.81, 9.81, 9.81, 1.0, 1.0, 1.0][:channels]))
             block = lambda a, b, s: nn.Sequential(nn.Conv1d(a, b, 5, stride=s, padding=2), nn.BatchNorm1d(b), nn.ReLU())  # noqa: E731
-            self.net = nn.Sequential(block(6, 32, 1), block(32, 64, 2), block(64, 64, 2))
+            self.net = nn.Sequential(block(channels, 32, 1), block(32, 64, 2), block(64, 64, 2))
             self.head = nn.Linear(64, len(CLASSES))
 
         def forward(self, window):  # window: [N, 200, 6], raw units
@@ -90,7 +91,7 @@ def train(x: np.ndarray, y: np.ndarray, seed: int = 0, epochs: int = EPOCHS):
     import torch
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = build_model()
+    model = build_model(x.shape[2])
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     weight = torch.tensor(len(y) / (len(CLASSES) * np.bincount(y, minlength=len(CLASSES)).clip(1)), dtype=torch.float32)
     xt, yt = torch.tensor(x), torch.tensor(y)
@@ -100,7 +101,8 @@ def train(x: np.ndarray, y: np.ndarray, seed: int = 0, epochs: int = EPOCHS):
             xb = xt[idx].clone()
             flip = torch.tensor(rng.choice([-1.0, 1.0], size=(len(idx), 1, 2)), dtype=torch.float32)
             xb[:, :, 0:2] *= flip  # accel x, y
-            xb[:, :, 3:5] *= flip  # gyro x, y
+            if xb.shape[2] == 6:
+                xb[:, :, 3:5] *= flip  # gyro x, y
             probs = model(xb)
             loss = torch.nn.functional.nll_loss(torch.log(probs.clamp_min(1e-8)), yt[idx], weight=weight)
             opt.zero_grad()

@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_activity_unseen.py` (RM12): the watch activity model, accelerometer only, trained on WISDM and scored on
+  ExtraSensory's daily life (self-reported minutes), against its own WISDM score. `rm12_activity_model.build_model`
+  takes 3 channels too.
 - Food: `food_photo_eval.py --answers-only` caches answers for photos whose truth is not Nutrition5k's (CGMacros).
   Qwen4-35B-A3B and DeepSeek V4.1 Flash on CGMacros' 1,352 phone photos against the participants' logged carbs: no
   better than guessing the mean (MAE 29.7 and 32.2 g against 27.6; on self-chosen meals 27.3 and 29.9 against 29.4),

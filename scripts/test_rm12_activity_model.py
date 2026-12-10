@@ -32,3 +32,9 @@ def test_training_learns_a_separable_toy_problem():
     model = am.train(x[:200], y[:200], epochs=60)  # one batch an epoch here: 60 steps
     acc = (am.predict(model, x[200:]).argmax(1) == y[200:]).mean()
     assert acc > 0.9
+
+
+def test_an_accelerometer_only_model_takes_three_channels():
+    model = am.build_model(3).eval()
+    p = model(torch.randn(2, am.WINDOW, 3) + torch.tensor([0, 0, 9.81]))
+    assert p.shape == (2, len(am.CLASSES)) and model.scale.tolist() == pytest.approx([9.81] * 3)
