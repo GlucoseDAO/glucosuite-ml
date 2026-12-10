@@ -54,6 +54,10 @@ ROWS = [
     ("calorie-lens", ("calorie-lens", "direct"), ("calorie-lens", "direct"), ("calorie-lens", "direct")),
     ("boba-0.8b, table", ("boba-0.8b", "free"), ("boba-0.8b", "free"), None),
     ("Food-R1 8B, 4 bits, table", ("food-r1-4bit", "free"), ("food-r1-4bit", "free"), ("food-r1-4bit", "free")),
+    ("Kimi K3.1 Pro (OpenRouter)", ("or_moonshotai_kimi-k3.1-pro", "direct"), ("or_moonshotai_kimi-k3.1-pro", "direct"), ("or_moonshotai_kimi-k3.1-pro", "direct")),
+    ("DeepSeek V4.1 Flash (OpenRouter)", ("or_deepseek_deepseek-v4.1-flash", "direct"), ("or_deepseek_deepseek-v4.1-flash", "direct"), ("or_deepseek_deepseek-v4.1-flash", "direct")),
+    ("GLM-5.3 Flash (OpenRouter)", ("or_z-ai_glm-5.3-flash", "direct"), ("or_z-ai_glm-5.3-flash", "direct"), ("or_z-ai_glm-5.3-flash", "direct")),
+    ("Qwen4-35B-A3B (OpenRouter)", ("or_qwen_qwen4-35b-a3b", "direct"), ("or_qwen_qwen4-35b-a3b", "direct"), ("or_qwen_qwen4-35b-a3b", "direct")),
 ]
 
 

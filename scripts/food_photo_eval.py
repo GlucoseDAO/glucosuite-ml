@@ -1,11 +1,17 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["python-dotenv>=1.0"]
+# ///
 """Score carbohydrate estimates from food photos against measured dishes (Nutrition5k).
 
-    python3 scripts/food_photo_eval.py --out DIR [--dishes 60] [--seed 7] [--estimators claude,codex] [--parallel 4]
-    python3 scripts/food_photo_eval.py --out DIR --keep-dishes --estimators claude-sonnet,claude-haiku
+    uv run scripts/food_photo_eval.py --out DIR [--dishes 60] [--seed 7] [--estimators claude,codex] [--parallel 4]
+    uv run scripts/food_photo_eval.py --out DIR --keep-dishes --estimators claude-sonnet,claude-haiku
 
 --keep-dishes scores the dishes DIR's `estimates.csv` already names, photos and truth from DIR (a folder
 `food_nutritionverse_prep.py` laid out), instead of drawing from Nutrition5k. `claude` is Opus.
+`or:<model id>` asks a model on OpenRouter (its API, the photo inline), the key from OPENROUTER_API_KEY or
+the clone's git-ignored `.env`: `--estimators or:qwen/qwen3.8-27b,or:z-ai/glm-5.4`.
 
 Nutrition5k (Google, CC BY 4.0) weighed every ingredient of about 5,000 cafeteria dishes and photographed
 them from above. This takes a seeded sample of its test split that has an overhead photo, asks each
@@ -17,7 +23,9 @@ goes on where it stopped. Only this public dataset's photos are sent to them: ne
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
+import os
 import json
 import random
 import re
@@ -42,6 +50,30 @@ ESTIMATORS = {
     "codex": lambda image: ["codex", "exec", "--skip-git-repo-check", "-s", "read-only", "-m", "gpt-6.2-astra",
                             PROMPT.format(where=" attached"), "-i", str(image)],
 }
+
+
+def openrouter_key() -> str:
+    """OPENROUTER_API_KEY from the environment, else from the clone's git-ignored .env (python-dotenv); never printed."""
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    if not os.environ.get("OPENROUTER_API_KEY"):
+        raise SystemExit("OPENROUTER_API_KEY is neither set nor in .env")
+    return os.environ["OPENROUTER_API_KEY"]
+
+
+def openrouter(model: str, image: Path, key: str) -> str:
+    """One answer from an OpenRouter model for the photo: its text, then a line with the call's tokens and cost."""
+    body = {"model": model, "max_tokens": 16000, "usage": {"include": True},
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": PROMPT.format(where="")},
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(image.read_bytes()).decode()}}]}]}
+    request = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", json.dumps(body).encode(),
+                                     {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=600) as response:
+        reply = json.loads(response.read())
+    usage = reply.get("usage", {})
+    return (reply["choices"][0]["message"].get("content") or "") + \
+        f"\nUSAGE {json.dumps({k: usage.get(k) for k in ('prompt_tokens', 'completion_tokens', 'cost')})}\n"
 
 
 def fetch(url: str) -> bytes:
@@ -79,6 +111,11 @@ def overhead(meta: Path) -> set[str]:
             break
     cache.write_text("\n".join(sorted(found)) + "\n")
     return found
+
+
+def safe(name: str) -> str:
+    """An estimator's name as a file name: an OpenRouter model id's slashes and colons replaced."""
+    return name.replace("/", "_").replace(":", "_")
 
 
 def answer(text: str) -> dict | None:
@@ -123,10 +160,19 @@ def main():
         if not image.exists():
             image.parent.mkdir(exist_ok=True)
             image.write_bytes(fetch(f"{BUCKET}/imagery/realsense_overhead/{dish}/rgb.png"))
-        calls += [(name, image, answers / f"{dish}.{name}.txt") for name in names if not (answers / f"{dish}.{name}.txt").exists()]
+        calls += [(name, image, answers / f"{dish}.{safe(name)}.txt") for name in names if not (answers / f"{dish}.{safe(name)}.txt").exists()]
+
+    key = openrouter_key() if any(n.startswith("or:") for n in names) else ""
 
     def call(job):
         name, image, cached = job
+        if name.startswith("or:"):
+            try:
+                cached.write_text(openrouter(name[3:], image, key))
+                print(f"{cached.name} 0", flush=True)
+            except Exception as error:  # left uncached, so a rerun asks again
+                print(f"{cached.name} failed: {type(error).__name__}: {str(error)[:200]}", flush=True)
+            return
         run = subprocess.run(ESTIMATORS[name](image), capture_output=True, text=True, timeout=600, cwd=args.out)
         cached.write_text(run.stdout + ("\n" + run.stderr[-2000:] if run.returncode else ""))
         print(f"{cached.name} {run.returncode}", flush=True)
@@ -138,7 +184,8 @@ def main():
     rows = []
     for dish in sample:
         for name in names:
-            got = answer((answers / f"{dish}.{name}.txt").read_text())
+            cached = answers / f"{dish}.{safe(name)}.txt"
+            got = answer(cached.read_text()) if cached.exists() else None
             rows.append({"dish": dish, "estimator": name, **{f"true_{f}": truth[dish][f] for f in FIELDS},
                          **{f"est_{f}": (got or {}).get(f) for f in FIELDS}, "items": json.dumps((got or {}).get("items"))})
     with (args.out / "estimates.csv").open("w", newline="") as handle:

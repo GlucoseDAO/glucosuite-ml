@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Food: open models on OpenRouter as photo estimators (`food_photo_eval.py --estimators or:<model>`, the key from
+  `.env` by python-dotenv); Kimi K3.1 Pro, DeepSeek V4.1 Flash, GLM-5.3 Flash and Qwen4-35B-A3B scored on the three
+  60-dish tests and added to `food_summary_table.py`. None beats Codex or Opus on carbs; Kimi is best on FPB grams.
+
 - `scripts/rm12_meal_estimates.py` (RM12): a food model's ingredient lists for the CGMacros photos priced into carbs
   and kcal, the `--estimates` input of `rm12_meal_rise.py`.
 - `scripts/embed_cgmacros_photos.py` (RM12, the runner's request): DINOv2 class-token embeddings of each CGMacros
