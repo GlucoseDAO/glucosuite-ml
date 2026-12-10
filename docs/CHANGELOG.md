@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_activity_model.py` (RM12): a small watch activity model (eating, drinking, sitting, standing, walking,
+  other) on raw 10 s accelerometer and gyroscope windows, scored by person on WISDM, exported to ONNX for Android.
 - `scripts/export_food_onnx.py` (RM13, for the Hub): DINOv2-base and ridge heads trained on Nutrition5k only, as one ONNX
   file (photo in, mass, kcal and macros out), scored by running the exported file on the 60 test dishes.
 - `scripts/rm13_leave_one_out.py` (RM13): food heads trained on all datasets but one, scored on the whole held-out one.
