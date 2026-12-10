@@ -191,6 +191,11 @@ machine and this project that reading the code does not reveal.
   support. We might add garmin but apple is not go".
 - An ask of the owner (accept a licence, download a file, log in) carries the exact URL to open. The owner,
   2026-12-10: "when you fucking need for me to accept something give a fucking url".
+- Results ship as usable things: trained models and datasets go on Hugging Face (GlucoseDao) with their URLs, so a
+  workshop issue can be done without senior experience; texts use plain words. The owner, 2026-12-10: "I fucking ask
+  you to put trained models or datasets on hf and as urls, you make issues that are like ideas but nobody without
+  senior level of experience can implement them. Also, you should use language good for average politechnica
+  student".
 
 ## Seats
 
