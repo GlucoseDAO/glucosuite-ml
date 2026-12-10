@@ -234,3 +234,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   updated (worse than guessing).
 - PE-Core-L v2 on DFood-TJ: carbs 21.4 (guess 27.7; DINOv2-base v2 17.4), protein 37.9, fat 25.0 (3.5-4x the truth);
   CGMacros 32.7 vs 27.6. Not published. Food v2 on frozen encoders closed; next food route: end-to-end fine-tune.
+- Student tasks (the owner, 649053604, 649053904, 649054088): each must tell the student something new about
+  themselves, never what the watch already shows. Astra list in docs/WORKSHOP_IDEAS.md (f5978d7); merged shortlist
+  posted (649054279). glucowatch #13 rewritten as "which of my meals fools me most on carbs" (mine); #9-#11, #14 the
+  runner's. Strongest new task: repeat-meal glucose variability, with the photo model's carb guess beside it.
