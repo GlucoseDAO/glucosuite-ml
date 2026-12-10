@@ -129,6 +129,18 @@ draws), Kimi minus: Codex -29.4 [-56.6, -4.2], the FPB-trained 2B -34.2 [-69.8, 
 shown. So on unseen plates an open model beats Codex on weight; it does not beat the open 4B listing ingredients.
 N5k mass MAE: Kimi 89.0, DeepSeek 55.0, GLM 76.6, Qwen 56.5 (Codex 39.0, Opus 56.0).
 
+Does a model's stated confidence tell which answer is right? (Anton's question; run by glucosuite-ml-e0,
+`7b3a1a7`, about 0.6 USD.) Qwen4-35B-A3B and DeepSeek V4.1 Flash asked again on the three tests for an 80 % range
+and a confidence (`orc:`, answers `<dish>.orc_<model>.txt`; logs `food/openrouter/{n5k,nv,fpb}/conf.log`; the
+analysis script kept at `food/openrouter/analysis/conf_an.py` in the data folder). Spearman of stated confidence
+against error, Qwen / DeepSeek: N5k -0.01 / -0.07, NV -0.09 / +0.06, FPB -0.18 / -0.39 (relative error, Qwen on FPB:
+-0.53). The 80 % ranges held the truth 35 / 63 % (N5k), 38 / 32 % (NV), 37 / 35 % (FPB). Range width against relative
+error +0.22 to +0.47. Picking each dish's answer by the more confident model: N5k 8.9 g against 6.8 for the average,
+NV 21.4 against 22.2, FPB 133.1 against 132.8. Reading: stated confidence carries little (only on FPB, weakly), the
+ranges are far too narrow (35 % where 80 % was claimed), and choosing by confidence does no better than averaging.
+Asking for confidence alone moved Qwen's carbs MAE (N5k 7.5 to 6.6, NV 20.9 to 25.0): the wording of a prompt shifts
+a model by a few grams. No intervals over dishes were computed.
+
 ### RM3 verdict: the 2B trained with FPB photos
 
 Paired on the same FPB plates (5,000 draws), plate-gram error of the FPB-trained 2B minus another's:
