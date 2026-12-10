@@ -64,14 +64,19 @@ def main():
     parser.add_argument("--lr", type=float, default=2e-5)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--export-only", action="store_true",
+                        help="skip training: export and score the model.pt already in OUT_DIR (a run whose export failed)")
     args = parser.parse_args()
-    if args.out.exists() and any(args.out.iterdir()):
+    if args.export_only:
+        if not (args.out / "model.pt").is_file() or (args.out / "food_nutrition_dinov2_finetuned.onnx").exists():
+            raise SystemExit(f"--export-only needs {args.out}/model.pt and no exported file yet")
+    elif args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     import torch
     from PIL import Image
     from torchvision import transforms as T
     from transformers import AutoModel
-    if not torch.cuda.is_available():
+    if not torch.cuda.is_available() and not args.export_only:
         raise SystemExit("no GPU visible: set CUDA_VISIBLE_DEVICES to a free card")
     torch.manual_seed(args.seed)
     items = photos(args.food, omni=True)
@@ -114,7 +119,11 @@ def main():
             h = self.enc(pixel_values=x).last_hidden_state
             return self.head(torch.cat([h[:, 0], h[:, 1:].mean(1)], dim=1))
 
-    net = Net().cuda()
+    net = Net()
+    if args.export_only:
+        net.load_state_dict(torch.load(args.out / "model.pt", map_location="cpu", weights_only=True))
+    else:
+        net = net.cuda()
     loader = torch.utils.data.DataLoader(Photos(fit, aug), batch_size=args.batch, shuffle=True, num_workers=args.workers,
                                          drop_last=True, pin_memory=True, multiprocessing_context="fork")
     val_loader = torch.utils.data.DataLoader(Photos(val, plain), batch_size=96, num_workers=args.workers,
@@ -129,8 +138,8 @@ def main():
         loss = torch.nn.functional.huber_loss(pred, y, reduction="none", delta=1.0)
         return (loss * known).sum() / known.sum().clamp(min=1)
 
-    history = []
-    for epoch in range(args.epochs):
+    history = json.loads((args.out / "history.json").read_text()) if (args.out / "history.json").is_file() else []
+    for epoch in range(0 if args.export_only else args.epochs):
         net.train()
         total, n = 0.0, 0
         for x, y, known in loader:
@@ -159,7 +168,9 @@ def main():
         """Pixels in [0, 1] -> grams and kcal: normalisation, the network, and the inverse of the target scaling."""
         def __init__(self):
             super().__init__()
-            self.net = net.float().cpu().eval()
+            # a fresh CPU copy: on CUDA, transformers may swap in device-only kernels (GELU) that export cannot run
+            self.net = Net().eval()
+            self.net.load_state_dict({k: v.float().cpu() for k, v in net.state_dict().items()})
             self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
             self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
             self.register_buffer("mu", torch.tensor(mu, dtype=torch.float32))
@@ -170,7 +181,9 @@ def main():
             return torch.clamp(torch.expm1(z * self.sd + self.mu), min=0.0)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    torch.save(net.state_dict(), args.out / "model.pt")
+    if not args.export_only:
+        torch.save(net.state_dict(), args.out / "model.pt")
+        (args.out / "history.json").write_text(json.dumps(history, indent=1) + "\n")
     chain = Chain().eval()
     onnx_path = args.out / "food_nutrition_dinov2_finetuned.onnx"
     with torch.inference_mode():
