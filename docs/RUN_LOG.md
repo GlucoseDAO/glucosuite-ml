@@ -742,4 +742,5 @@ pixels in [0, 1], softmax out; matches the authors' pipeline within 1.5e-8 on th
 https://huggingface.co/GlucoseDao/face-expression-emotiefflib (Apache-2.0 as the authors', AffectNet's research terms
 named; `anymodel.json`; reference pair on a fictional face drawn by an image model; the card's example run from the
 Hub, unauthenticated). The card says it reads expressions, not feelings, and is no mood measure. The cards now say the
-code repository is private.
+code repository is private. Emulator: passed (glucowatch builder, all ten values within 0.02 of the reference, 2026-12-10,
+649047655); student task https://github.com/GlucoseDAO/glucowatch/issues/14 (14 selfies of one's own face).
