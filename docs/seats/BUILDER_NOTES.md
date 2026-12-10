@@ -199,3 +199,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   (~88 MB float32) with heads on all sets, embeddings queued after C-RADIOv4; glucowatch's builder told (no int8).
 - Food model v2 (DINOv2-base, all four sets, `food-onnx-dinov2-all-v2`): N5k test carbs 9.9 g, mass 56 g (v1: 5.7, 29);
   DFood-TJ never-seen scoring of v1 and v2 running (`food-unseen-dfood-v{1,2}`) before v2 is published.
+- Food model v2 is PE-Core-L (the runner's never-seen table, 648782226): embeddings with OmniFood8K 6799010, export
+  6799011 (`food-onnx-pe-core-all-v2`, with `preprocess.json`), DFood-TJ score 6799012. DINOv2-small stays the
+  phone-sized one (export 6798775, score 6798776).
+- Lesson: `uv run pytest | tail -1 && git commit` committed a failing test (ddfdfc4, fixed 970fb42). Gate a commit on
+  `${PIPESTATUS[0]}`, never on tail's exit. The project venv carries lightgbm, scipy, narwhals outside pyproject:
+  `uv sync` would remove them; `uv run` (inexact) does not.
