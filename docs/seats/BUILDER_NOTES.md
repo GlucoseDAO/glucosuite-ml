@@ -215,3 +215,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Emulator screenshots of each working model: asked of glucowatch/builder for the small food model (648892295).
 - glucowatch/lead handed RM9 (best datasets/models per signal): covered by the survey, told them. Two of the owner's
   open decisions now ours to raise: glucosuite-ml public or not; Claude account labelling photos for training.
+- Small food model passed the emulator (glucowatch builder, 648943481); student task glucowatch#13. Rule from the
+  owner (648893698): every model that passes the emulator gets a student issue.
+- UBFC-rPPG `Agreement.xlsx` is a per-subject consent table (share data / show image), not a form: use only shared
+  subjects, never show a face. Download blocked by Drive's rate limit; retry after 2026-12-11 15:00.
