@@ -186,6 +186,8 @@ machine and this project that reading the code does not reveal.
   devices, and say why a model built on clinical hardware would transfer before using it. The owner, 2026-12-09:
   "It is especially important that model should run with either watch or phone data as there are many datasets and
   models trained on expensive medical hardware that doesn't translate to watch or phone".
+- An ask of the owner (accept a licence, download a file, log in) carries the exact URL to open. The owner,
+  2026-12-10: "when you fucking need for me to accept something give a fucking url".
 
 ## Seats
 
