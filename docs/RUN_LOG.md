@@ -168,6 +168,28 @@ could run on a phone, where a VLM cannot; mass, kcal, protein and fat come out t
 Composition (DINOv2, n5k): ingredient precision 0.69, recall 0.53 over 133 modelled ingredients, 11.9 g error on the
 matched ones; carbs summed from the predicted parts 9.6 to 11.7 g, worse than predicting carbs directly.
 
+Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
+on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
+
+| Encoder, test | 10 % | 25 % | 50 % | 100 % |
+|---|---|---|---|---|
+| DINOv2, N5k carbs g | 8.5 | 9.0 | 8.4 | 9.6 |
+| DINOv2, NV carbs g | 35.6 | 26.6 | 25.5 | 20.6 |
+| DINOv2, FPB plate g | 130.3 | 151.7 | 144.4 | 155.6 |
+| SigLIP2, N5k carbs g | 11.2 | 10.9 | 11.2 | 10.9 |
+| SigLIP2, NV carbs g | 35.9 | 29.5 | 29.8 | 27.3 |
+| SigLIP2, FPB plate g | 108.2 | 124.5 | 119.0 | 114.2 |
+| I-JEPA, N5k carbs g | 11.9 | 11.2 | 10.2 | 11.3 |
+| I-JEPA, NV carbs g | 49.3 | 38.1 | 39.0 | 35.4 |
+| I-JEPA, FPB plate g | 153.2 | 131.6 | 152.6 | 166.8 |
+
+Reading: flat on N5k and FPB from a tenth of the data to all of it (the draws vary by more than the trend), and
+falling only on NV, whose test is served by its own 160 dishes' photos (35.6 to 20.6 for DINOv2). So for a linear head
+on a frozen encoder, more labelled photos of the kinds we hold buy little; what moved NV was adding photos of that
+source. Pooling sources even costs on N5k (9.6 g pooled against 5.8 g from Nutrition5k alone). The limit is the head
+and the frozen features, not the amount of data: the builder's next steps (MLP heads, fine-tuning the encoder end to
+end) are the ones this curve points to, and new labelled data pays mainly where it brings a new kind of kitchen.
+
 ### RM3 verdict: the 2B trained with FPB photos
 
 Paired on the same FPB plates (5,000 draws), plate-gram error of the FPB-trained 2B minus another's:
