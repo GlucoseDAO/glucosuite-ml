@@ -142,3 +142,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   recorded by glucowatch as D17.
 - **The owner (2026-12-10): "when you fucking need for me to accept something give a fucking url".** Any step that
   waits on his acceptance, login or click carries the exact URL and the account to use, in the same message.
+- The owner, 2026-12-10, on GPUs: "I cn stop A100 if needed, so do not restrict only to 2080". An A100 job is
+  asked for in chat first, naming the job; the 2080 Ti share (one card) still holds otherwise.
+- Asked (648731979, human decisions 648732002): may 2026 encoders that run their repo's code (TIPSv2, C-RADIOv4)
+  be reviewed, pinned and run? Default from 06:00: yes, after reading their `.py` files at a pinned commit.
+- Queued on gpu10, one at a time, each with its heads: DINOv3 ViT-B and ViT-L (timm copy), PE-Core-L,
+  PE-Spatial-L, SigLIP2-so400m.
