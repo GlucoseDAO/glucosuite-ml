@@ -126,3 +126,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   `#glucowatch>ui` (its honest form is "My spikes").
 - Dryad: the owner downloads it by hand (648649084) into `raw/finnish-loneliness/` (made). Then: unpack, build
   per-person-night Samsung against Oura night HRV for the runner. Waits on the owner's upload.
+- **GPU share:** this repo gets one 2080 Ti at a time (job prefixes `gml-` and `food-`; the rigger's share). Chain GPU
+  jobs with `--dependency=afterany`, never several at once without the rigger's OK (overran with three, 2026-12-10).
+- Two jobs building one `uv run --script` environment at once race (one read a half-installed torch): chain them, or
+  build the environment first.
+- RM13 (the owner's encoder question): embeddings d082b01 (SigLIP fix after), heads c8d4028; I-JEPA, then DINOv2,
+  then SigLIP2 chained on gpu10; heads run when each lands; the runner scores.
