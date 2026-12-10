@@ -1143,7 +1143,7 @@
       "source": "our run",
       "measured_by_us": "Nutrition5k test split, 60 dishes, overhead photo only (2026-12-08): carbs MAE 6.56 g, bias +2.65 g, 78% within 10 g; dishes of 30 g or more: MAE 14.3 g. Always guessing the mean: 12.8 g. Script scripts/food_photo_eval.py",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://www.anthropic.com",
           "state": "reachable",
@@ -1168,7 +1168,7 @@
       "source": "our run",
       "measured_by_us": "the same 60 dishes: carbs MAE 4.01 g, bias -0.93 g, 88% within 10 g; dishes of 30 g or more: MAE 8.0 g. The mean of both: 4.76 g",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://openai.com",
           "state": "reachable",
@@ -1192,7 +1192,7 @@
       "verdict": "research only, a candidate to score",
       "source": "search snippet only",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://preprints.jmir.org/preprint/116178",
           "state": "reachable",
@@ -1218,7 +1218,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 56: carbs MAE 31.3 g, bias +27.8 g, 52% within 10 g. Always guessing the mean: 12.8 g. With a food table (scripts/food_ingredients_table.py, 2026-12-08): ingredients and grams, carbs from Nutrition5k's own per-gram table: carbs MAE 14.9 g on 60 dishes (bias +9.8 g); 11.8 g choosing names from the table, on 48. Against USDA SR Legacy with the same matcher: 17.5 g. Fine-tuned (RM15, scripts/food_finetune.py, 2026-12-08: LoRA r=16 on the language model, 2 epochs over 2,755 Nutrition5k train dishes with their weighed ingredients, 40 min on one RTX 2080 Ti): on the 60 test dishes, 58 answered, carbs MAE 3.7 g with Nutrition5k's table (carb share 2.0 points, mass 23.6 g, against 122.0 g untuned), 8.0 g with USDA. The test dishes share the train dishes' cafeteria menu. On NutritionVerse-Real (60 dishes, other kitchens) it loops on 21, repeating cafeteria names to the 512-token cap; on the 39 it finishes, 25.3 g, the same as the untuned 4B on those 39 (25.4 g), mass 200.6 g against 174.3 g: the gain does not carry beyond the cafeteria.",
       "may_suggest": "no: worse than guessing the mean",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/Qwen/Qwen3-VL-2B-Instruct",
           "state": "public",
@@ -1266,7 +1266,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. Usable answer for 60: carbs MAE 30.7 g, bias +29.5 g, 33% within 10 g; about 11 s a photo on an RTX 2080 Ti. Split of its error (scripts/food_portion_depth.py, 2026-12-08): its mass is off by 68 g on average, but its share of carbs is off by 16 points (it says 26 % where the dishes hold 12 %); given the true mass it still misses by 28.5 g. Its fault is what the food holds, not how much there is. With a food table (scripts/food_ingredients_table.py, 2026-12-08): asked instead for the ingredients and grams of each, carbs computed from Nutrition5k's own per-gram table (the one the true values come from), names matched by spelling: carbs MAE 6.8 g (bias +2.1 g, 78% within 10 g, carb share off by 3.1 points); choosing names from the table in the question: 6.0 g on the 53 dishes it answered. Against USDA FoodData Central SR Legacy instead (about 7,700 generic foods, names matched by shared words and plain rules, the rules adjusted once after reading these matches): carbs MAE 8.2 g (bias +3.6 g, 72% within 10 g). Off the cafeteria (NutritionVerse-Real, 60 weighed dishes photographed on an iPhone from random angles, larger plates: 414 g and 42 g of carbs on average; scripts/food_nutritionverse_prep.py): direct answer 42.8 g, ingredients with the USDA table and the matcher unchanged 27.1 g, Nutrition5k's table 23.7 g, guessing the mean 30.6 g. The carb share stays fixed (13 to 8 points); the mass error, 170 g, is now most of what is left.",
       "may_suggest": "not yet: only through a food table (RM14), which is not built",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/Qwen/Qwen3-VL-4B-Instruct",
           "state": "public",
@@ -1314,7 +1314,7 @@
       "measured_by_us": "Nutrition5k test split, the same 60 dishes as Claude and Codex, overhead photo only, the same question, half precision on a GPU (2026-12-08; a phone would run a 4-bit copy, not measured). Script scripts/food_photo_vlm.py, scored by scripts/food_photo_eval.py. A usable answer for only 22 of 60 (it lists items instead of totals); on those 22 carbs MAE 10.8 g, bias -8.2 g, a number not comparable with the others.",
       "may_suggest": "no: answers too rarely",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/HuggingFaceTB/SmolVLM2-2.2B-Instruct",
           "state": "public",
@@ -1362,7 +1362,7 @@
       "measured_by_us": "Nutrition5k, the same 60 test dishes; a least-squares fit from the food's volume and area above the table (plane fitted on the image border) to grams, on 399 train dishes (2026-12-08, scripts/food_portion_depth.py, on CPU). Mass MAE: from the photo's estimated depth 101.7 g, from the dataset's depth camera 85.9 g, guessing the train mean 117.4 g; the models' own guesses are better (Codex 39, Claude 56, Qwen3-VL 4B 68). Carbs, each model's carb share times a mass: Codex 4.0 g with its own mass, 4.3 with the true mass, 8.3 with sensor depth, 10.4 with photo depth; Claude 6.6, 4.9, 9.5, 12.3; Qwen3-VL 4B 30.7, 28.5, 31.5, 38.1. The rig is at a fixed height, which a phone is not.",
       "may_suggest": "no: as used here it makes every model worse",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf",
           "state": "public",
@@ -1549,7 +1549,7 @@
       "verdict": "data",
       "source": "named by an agent or the trainer's notes",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://github.com/google-research-datasets/Nutrition5k",
           "state": "reachable",
@@ -2116,7 +2116,7 @@
       "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "fine with attribution as a barcode lookup at run time; a copy we ship stays under ODbL",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://world.openfoodfacts.org/data",
           "state": "reachable",
@@ -2139,7 +2139,7 @@
       "source": "the lead, from memory, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "fine: may ship inside the app",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://fdc.nal.usda.gov/download-datasets",
           "state": "reachable",
@@ -2162,7 +2162,7 @@
       "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "ask first: no licence on its page",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://catalog.data.gov/dataset/dohmh-menustat-historical",
           "state": "reachable",
@@ -2185,7 +2185,7 @@
       "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
       "may_suggest": "research only: not for a model we publish",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "datasets/Humanbased-AI/MM-Food-100K",
           "state": "public",
@@ -2212,7 +2212,7 @@
       "source": "the repository and the paper's page read on 2026-12-08; the paper's body not opened",
       "may_suggest": "research only: non-commercial; ask Glovo before publishing a model trained on it",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://github.com/Glovo/foodi-ml-dataset",
           "state": "reachable",
@@ -2241,7 +2241,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://github.com/MRC-Epid-it24/Menu_Tracker",
           "state": "reachable",
@@ -2270,7 +2270,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://dev.to/snacklyapp/how-i-parsed-1545-official-us-restaurant-nutrition-pdfs-and-built-an-open-0-100-nutrient-density-4pgn",
           "state": "reachable",
@@ -2293,7 +2293,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://arxiv.org/abs/2401.08598",
           "state": "reachable",
@@ -2316,7 +2316,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://data.mendeley.com/datasets/98kpkwy698/2",
           "state": "reachable",
@@ -2339,7 +2339,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://www.nature.com/articles/s41597-026-07334-9",
           "state": "reachable",
@@ -2362,7 +2362,7 @@
       "source": "web search by the lead, 2026-12-08; the record not opened, terms not read",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "url": "https://arxiv.org/abs/2409.01966",
           "state": "reachable",
@@ -2661,7 +2661,7 @@
       "source": "named in glucowatch's RM15",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/zy12123/Food-R1",
           "state": "public",
@@ -2696,7 +2696,7 @@
       "may_suggest": null,
       "measured_by_us": "carb MAE: Nutrition5k test 3.6 g, NutritionVerse-Real 60 dishes 32.4 g (mean guess 30.6); FPB plate grams 320 (mean plate 191). glucowatch's builder, 2026-12-08",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/shalev396/calorie-lens",
           "state": "public",
@@ -2731,7 +2731,7 @@
       "may_suggest": null,
       "measured_by_us": "Nutrition5k test: carb MAE 3.3 g on 54 of 60 dishes. glucowatch's builder, 2026-12-08",
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "models/Doses-AI/boba-0.8b-food-GGUF",
           "state": "public",
@@ -2766,7 +2766,7 @@
       "may_suggest": null,
       "measured_by_us": "carb MAE: Nutrition5k test 3.7 g; NutritionVerse-Real 15.3 g with the NV table (all 41 test foods seen in training); FPB plate grams 198 (mix) and 220 (Nutrition5k only), mean plate 191. glucowatch's builder, 2026-12-08",
       "checked": {
-        "date": "2026-12-09"
+        "date": "2026-12-10"
       }
     },
     {
@@ -2894,7 +2894,7 @@
       "source": "our use, scripts/food_fpb_prep.py",
       "may_suggest": null,
       "checked": {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "url": {
           "hub": "datasets/issai/Food_Portion_Benchmark",
           "state": "public",
@@ -4030,6 +4030,195 @@
           "url": "https://cseweb.ucsd.edu/~jmcauley/datasets.html",
           "state": "reachable",
           "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "Nutrition5k baselines (Thames et al.)",
+      "year": 2021,
+      "predicts": "kcal, mass, fat, carbs, protein",
+      "input": "side frames or overhead RGB-D, InceptionV2 + MLP heads",
+      "evidence": "official test: carbs 6.1 g side frames, 4.6 g RGB-D, mean guess 12.5 g",
+      "licence_reported": "no weights",
+      "url": "https://arxiv.org/abs/2103.03375",
+      "weights_url": null,
+      "size": null,
+      "verdict": "control to cite",
+      "source": "opened",
+      "may_suggest": "no weights released: cite only",
+      "runs_on": "phone (camera)",
+      "user_value": "mass and macros from a meal photo",
+      "testable_here": "Nutrition5k 60 test dishes (a subset of the official test split)",
+      "checked": {
+        "date": "2026-12-10",
+        "url": {
+          "url": "https://arxiv.org/abs/2103.03375",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "DPF-Nutrition (Han et al.)",
+      "year": 2023,
+      "predicts": "kcal, mass, macros",
+      "input": "overhead RGB (predicted depth inside)",
+      "evidence": "official test: carbs 4.09 g, mass 21.2 g; RGB-only ResNet101 4.56 g",
+      "licence_reported": "no code or weights",
+      "url": "https://arxiv.org/abs/2310.11702",
+      "weights_url": null,
+      "size": null,
+      "verdict": "control to cite",
+      "source": "opened",
+      "may_suggest": "no weights released: cite only",
+      "runs_on": "phone (camera)",
+      "user_value": "mass and macros from a meal photo",
+      "testable_here": "Nutrition5k 60 test dishes (a subset of the official test split)",
+      "checked": {
+        "date": "2026-12-10",
+        "url": {
+          "url": "https://arxiv.org/abs/2310.11702",
+          "state": "reachable",
+          "http": 200
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "foodmass-transfer, fine-tuned DINOv2 (Lian)",
+      "year": 2026,
+      "predicts": "mass, kcal, macros",
+      "input": "overhead RGB, DINOv2-base + small heads, 5-fold ensemble",
+      "evidence": "502 official test dishes: mass 24.8 g fine-tuned vs 35.2 g frozen; carbs 4.4 g (chosen on the test set: optimistic)",
+      "licence_reported": "MIT (code and weights)",
+      "url": "https://github.com/yongshenglian/foodmass-transfer",
+      "weights_url": "https://github.com/yongshenglian/foodmass-transfer",
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "runs_on": "phone (camera)",
+      "user_value": "mass and macros from a meal photo",
+      "testable_here": "Nutrition5k 60 test dishes (a subset of the official test split)",
+      "checked": {
+        "date": "2026-12-10",
+        "url": {
+          "url": "https://github.com/yongshenglian/foodmass-transfer",
+          "state": "reachable",
+          "http": 200,
+          "github": "yongshenglian/foodmass-transfer",
+          "weights": "yes",
+          "weights_in": [
+            "release"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 9622727410
+        },
+        "weights_url": {
+          "url": "https://github.com/yongshenglian/foodmass-transfer",
+          "state": "reachable",
+          "http": 200,
+          "github": "yongshenglian/foodmass-transfer",
+          "weights": "yes",
+          "weights_in": [
+            "release"
+          ],
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 9622727410
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "CalorieK (SigLIP2 + MLP)",
+      "year": 2025,
+      "predicts": "kcal, mass, macros",
+      "input": "side-angle centre frame, SigLIP2-base, last 4 blocks tuned",
+      "evidence": "606 official test dishes, side frames: carbs 6.3 g, mass 55.3 g (self-reported card)",
+      "licence_reported": "MIT",
+      "url": "https://huggingface.co/Dralkh/CalorieK",
+      "weights_url": "https://huggingface.co/Dralkh/CalorieK",
+      "size": null,
+      "verdict": "research only, a candidate to score",
+      "source": "opened",
+      "may_suggest": "fine: show the licence and author",
+      "runs_on": "phone (camera)",
+      "user_value": "mass and macros from a meal photo",
+      "testable_here": "Nutrition5k 60 test dishes (a subset of the official test split)",
+      "checked": {
+        "date": "2026-12-10",
+        "url": {
+          "hub": "models/Dralkh/CalorieK",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-07-13",
+          "files": 11,
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 374774573,
+          "weights": "yes"
+        },
+        "weights_url": {
+          "hub": "models/Dralkh/CalorieK",
+          "state": "public",
+          "http": 200,
+          "licence_on_hub": "mit",
+          "last_modified": "2026-07-13",
+          "files": 11,
+          "weight_files": [
+            ".pt"
+          ],
+          "onnx": false,
+          "weights_bytes": 374774573,
+          "weights": "yes"
+        }
+      }
+    },
+    {
+      "field": "food",
+      "kind": "model",
+      "name": "Neural Additive Adapters (Emelianov and Martinel)",
+      "year": 2025,
+      "predicts": "nutrition from frozen CLIP, MAE, DINOv2 with patch adapters",
+      "input": "overhead RGB",
+      "evidence": "numbers not read (the PDF refused access)",
+      "licence_reported": "MIT (code)",
+      "url": "https://github.com/vitaly-emelianov/nutrition-adapters",
+      "weights_url": null,
+      "size": null,
+      "verdict": "research only, watch it",
+      "source": "search snippet only",
+      "may_suggest": "fine: show the licence and author",
+      "runs_on": "phone (camera)",
+      "user_value": "mass and macros from a meal photo",
+      "testable_here": "Nutrition5k 60 test dishes (a subset of the official test split)",
+      "checked": {
+        "date": "2026-12-10",
+        "url": {
+          "url": "https://github.com/vitaly-emelianov/nutrition-adapters",
+          "state": "reachable",
+          "http": 200,
+          "github": "vitaly-emelianov/nutrition-adapters",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
         }
       }
     }
