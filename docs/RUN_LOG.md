@@ -123,7 +123,10 @@ Qwen 0.04). Logged here by the runner, 2026-12-10; the table rebuilt with `food_
 
 Reading: on N5k and NV the open models sit with Opus and Haiku (7.5 to 13.3 g; 20.9 to 23.7 g), none near Codex
 (4.0, 17.9). On FPB, foods no model trained on, Kimi K3.1 Pro has the lowest point error of any model, 112.9 g
-[89.1, 137.7], with Food-R1's table 120.4 and the untuned 4B table 131.1 next; not yet compared on paired plates.
+[89.1, 137.7], with Food-R1's table 120.4 and the untuned 4B table 131.1 next. Paired on the same plates (5,000
+draws), Kimi minus: Codex -29.4 [-56.6, -4.2], the FPB-trained 2B -34.2 [-69.8, -2.7], the mean guess -77.8 [-118.6,
+-39.4]; the untuned 4B table -18.2 [-49.1, +9.8] and Food-R1's table -19.4 [-53.9, +9.4] (52 plates), no difference
+shown. So on unseen plates an open model beats Codex on weight; it does not beat the open 4B listing ingredients.
 N5k mass MAE: Kimi 89.0, DeepSeek 55.0, GLM 76.6, Qwen 56.5 (Codex 39.0, Opus 56.0).
 
 ### RM3 verdict: the 2B trained with FPB photos
