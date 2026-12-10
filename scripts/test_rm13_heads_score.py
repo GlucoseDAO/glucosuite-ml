@@ -24,4 +24,4 @@ def test_targets_other_than_the_tests_measure_are_not_checked():
 
 def test_interval_holds_the_mean():
     mae, lo, hi = hs.interval([1.0, 2.0, 6.0, 3.0], 500)
-    assert lo <= mae == pytest.approx(3.0) <= hi
+    assert mae == pytest.approx(3.0) and lo <= mae <= hi
