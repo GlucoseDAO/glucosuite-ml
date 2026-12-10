@@ -223,6 +223,11 @@ the lowest FPB plate error of any head, 108.2 [88.8, 129.4] (against Codex -34.2
 NV carbs 20.3, N5k carbs 7.6 (n5k pool). SigLIP2-SO400M trained on Nutrition5k alone carries further than the others
 to NutritionVerse, 22.6 [13.8, 35.0] where the other n5k-pool heads sit at 26 to 33 g; N5k carbs 6.5; FPB 192.4 (all).
 
+C-RADIOv4-SO400M (NVIDIA, 2026; job 6798475), scored the same way: the best head yet on both carbs tests, N5k 5.0
+[4.0, 6.1] (n5k pool; against Codex +1.0 [-0.3, +2.3], no difference shown) and NV 18.4 [14.0, 22.9] (all; against Codex
++0.4 [-13.6, +10.3]); FPB 148.1 (all). Trained on Nutrition5k alone it still fails NV (32.0) and FPB (217.8). Leave one
+dataset out for it, PE-Core and PE-Spatial: job 6798777.
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
