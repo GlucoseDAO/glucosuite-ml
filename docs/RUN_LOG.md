@@ -200,6 +200,24 @@ trained on Wikipedia sentences and reads a caption's numbers poorly; the paper t
 Verdict: on our tests the Platonic route adds nothing over nearest-neighbour search in the photo space. A by-product:
 nearest photos (`image-knn`) is a strong, simple head, the best FPB number among the heads (119.0 g) with no fitting.
 
+Leave one dataset out (`rm13_leave_one_out.py`, job 6795697, `results/food-leave-one-out-v1.csv`; the owner's
+question: does training help on a whole dataset never seen?). Ridge heads trained on the other sources, scored on every
+dish of the held-out one (Nutrition5k 2,815 dishes, NutritionVerse 225, FPB 3,060 plates). MAE, 95 % bootstrap over dishes:
+
+| Held out, target | DINOv2 | SigLIP2 | DINOv3 | training sources' mean | held-out set's own mean |
+|---|---|---|---|---|---|
+| Nutrition5k, mass g | 145.8 | 321.0 | 334.2 | 302.4 | 123.8 |
+| NutritionVerse, mass g | 147.8 [120.8, 179.3] | 206.7 | 227.4 | 210.2 | 216.9 |
+| FPB, mass g | 355.9 | 276.7 [267.5, 286.0] | 332.2 | 344.3 | 319.0 |
+| Nutrition5k, carbs g (trained on NV only) | 83.0 | 61.3 | 97.0 | 50.3 | 12.8 |
+| NutritionVerse, carbs g (trained on N5k only) | 49.1 | 48.8 | 45.8 | 50.1 | 56.6 |
+
+Reading: on a whole dataset never seen, the heads mostly do no better than guessing the training sets' mean, and
+carbs (only two sources carry them, so each is trained on one) are no better or worse. Mass carries in part: DINOv2 on
+Nutrition5k and NutritionVerse, SigLIP2 on FPB, each beating the training mean clearly, but no encoder carries on all
+three. Verdict: with three sources, a frozen-encoder head does not generalise to a new dataset; the five-source run
+(with OmniFood8K and DFood-TJ, the builder's) and an end-to-end fine-tune are the next readings.
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 

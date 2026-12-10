@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm13_leave_one_out.py` (RM13): food heads trained on all datasets but one, scored on the whole held-out one.
 - `scripts/food_heads_lodo.py` (RM13, the owner's question): leave one food dataset out, heads trained on the others and
   scored on every dish of the one left out, with bias and scale beside the error.
 - `food_encoder_embed.py --omnifood`, `food_encoder_heads.py`: OmniFood8K (8,036 weighed Chinese dishes, CC BY-NC) as
