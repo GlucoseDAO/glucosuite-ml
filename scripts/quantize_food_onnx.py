@@ -17,13 +17,23 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
-from export_food_onnx import prepare  # noqa: E402
+
+
+def prepare(path: Path) -> np.ndarray:
+    """As export_food_onnx.py and the card's example: short side 256, centre crop 224, RGB in [0, 1], CHW."""
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    s = 256 / min(w, h)
+    im = im.resize((round(w * s), round(h * s)), Image.BICUBIC)
+    w, h = im.size
+    left, top = (w - 224) // 2, (h - 224) // 2
+    im = im.crop((left, top, left + 224, top + 224))
+    return (np.asarray(im, dtype=np.float32) / 255.0).transpose(2, 0, 1)
 
 TARGETS = ["mass", "kcal", "carbs", "protein", "fat"]
 TRUTH = {"mass": "true_mass_g", "kcal": "true_kcal", "carbs": "true_carbs_g", "protein": "true_protein_g", "fat": "true_fat_g"}
