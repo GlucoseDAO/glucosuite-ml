@@ -562,3 +562,24 @@ would meet sitting and standing for hours, where 12 to 13 % of 10-second windows
 for a run of eating windows (a meal lasts minutes) before asking, and drinking stays the main confusion. Verdict:
 eating gestures are detectable from a consumer watch (AUROC 0.95, scripted); a daily-life false-alarm rate is not
 measured and needs free-living data with meal times (ExtraSensory's self-reports are the next check).
+
+### A night of a watch's raw pulse against a ring's nightly HRV (Finnish loneliness set, Dryad)
+
+The builder's `loneliness-night-hrv-v1` (`0206161`, `6e677de`): Galaxy Watch Active 2 raw PPG (about 25 Hz) through the
+GalaxyPPG beat pipeline inside Oura's 5-minute sleep windows, night medians over 3 or more windows with both RMSSDs; the
+watch records about 10 minutes in every 2 hours. Scored by the runner, 2026-12-10, `rm12_night_hrv.py` (`86993c5`), on
+the login node in seconds, `results/loneliness-night-hrv-v1/`: 151 nights of 23 people, none left out. A check fixed
+before scoring, a person dropped if the watch's night heart rate sits more than 10 bpm from Oura's (watch off the
+wrist): no one fell under it at night level (the builder's four off-wrist people are off at window level only), so
+the two readings are the same. 95 % bootstrap over people (1,000 draws):
+
+| Pair | Bias | MAE | Null MAE (nights shuffled within person) | Between people r | Within a person r |
+|---|---|---|---|---|---|
+| RMSSD, ms | +15.7 [11.3, 20.5] | 16.2 [12.3, 20.7] | 20.8 [17.2, 25.5] | 0.73 [0.38, 0.97] | 0.53 [0.36, 0.75] |
+| heart rate, bpm | +0.0 [-0.1, 0.1] | 0.6 [0.5, 0.9] | 3.8 [2.9, 4.9] | 0.999 | 0.98 [0.95, 0.99] |
+
+Reading: averaged over a night, the watch's raw 25 Hz pulse does carry HRV, unlike over 60 s by day (RM9): its MAE is
+below the shuffled null, and it follows a person's own good and bad nights (within-person r 0.53) as well as telling
+people apart (0.73). It reads about 16 ms high, as beat jitter would, so a user would read the trend, not the number.
+Oura is the reference here, not an ECG; Oura's nightly RMSSD has ECG validations behind it. Verdict: nightly HRV
+trends from a Galaxy Watch's raw PPG are usable, with a fixed offset; 23 people, 151 nights.
