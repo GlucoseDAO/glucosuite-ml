@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_encoder_embed.py`, `scripts/food_encoder_heads.py` (RM13, the owner's encoder question): frozen image
+  encoders (DINOv2, SigLIP2, I-JEPA) embed every food training photo and the three tests; ridge heads score mass,
+  kcal, carbs, protein and fat, and on Nutrition5k which ingredients with their grams (carbs priced from them).
 - Food: open models on OpenRouter as photo estimators (`food_photo_eval.py --estimators or:<model>`, the key from
   `.env` by python-dotenv); Kimi K3.1 Pro, DeepSeek V4.1 Flash, GLM-5.3 Flash and Qwen4-35B-A3B scored on the three
   60-dish tests and added to `food_summary_table.py`. None beats Codex or Opus on carbs; Kimi is best on FPB grams.
