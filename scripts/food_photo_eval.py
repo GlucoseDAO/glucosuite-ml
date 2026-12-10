@@ -141,6 +141,8 @@ def main():
     parser.add_argument("--estimators", default="claude,codex")
     parser.add_argument("--keep-dishes", action="store_true", help="score the dishes DIR/estimates.csv names")
     parser.add_argument("--parallel", type=int, default=1, help="estimator calls at once")
+    parser.add_argument("--answers-only", action="store_true",
+                        help="cache the answers and stop: for photos whose truth is not Nutrition5k's tables (CGMacros)")
     args = parser.parse_args()
     meta, images, answers = args.out / "meta", args.out / "img", args.out / "answers"
     for folder in (meta, images, answers):
@@ -186,6 +188,9 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(args.parallel) as pool_:
         list(pool_.map(call, calls))
+    if args.answers_only:
+        print(f"answers cached in {answers}; not scored (--answers-only)")
+        return
 
     rows = []
     for dish in sample:

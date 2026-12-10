@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Food: `food_photo_eval.py --answers-only` caches answers for photos whose truth is not Nutrition5k's (CGMacros).
+  Qwen4-35B-A3B and DeepSeek V4.1 Flash on CGMacros' 1,352 phone photos against the participants' logged carbs: no
+  better than guessing the mean (MAE 29.7 and 32.2 g against 27.6; on self-chosen meals 27.3 and 29.9 against 29.4),
+  ranking meals weakly (Spearman 0.32 to 0.41); several of the largest misses are logging errors.
+
 - `scripts/rm13_vlm_unseen.py` (RM13): an OpenRouter vision model on DFood-TJ, a food dataset no model of ours trained
   on, scored as the exported food models are, with its spend.
 - `scripts/rm12_activity_model.py` (RM12): a small watch activity model (eating, drinking, sitting, standing, walking,
