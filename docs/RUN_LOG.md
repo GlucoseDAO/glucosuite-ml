@@ -173,6 +173,10 @@ N5k carbs 6.3 [5.1, 7.7] (n5k pool), NV carbs 20.8 [16.3, 25.7] (all), FPB plate
 DINOv2-B 5.8, 20.6, 155.6 and SigLIP2's 114.2 on FPB. Paired against Codex: N5k +2.3 [+1.2, +3.5], NV +2.8 [-10.1, +12.0],
 FPB -1.8 [-48.1, +45.8]. No step up from DINOv2 at base size.
 
+PE-Core-L/14 (Meta Perception Encoder, 2025, Apache-2.0; job 6795548): N5k carbs 6.4 [5.0, 8.1] (n5k), NV carbs
+19.0 [14.7, 23.7] (all), the lowest NV head yet, level with Codex (+1.1 [-11.8, +10.9]) and Opus (18.1); FPB plate 133.7
+[115.2, 154.6] (all), no difference from Codex (-8.7 [-46.2, +26.3]).
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
