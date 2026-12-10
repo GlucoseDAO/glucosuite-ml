@@ -208,3 +208,10 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - **On the Hub:** https://huggingface.co/GlucoseDao/food-photo-nutrition-dinov2-small (4680fdf; anymodel.json,
   reference pair from the app's resize). DFood-TJ never seen: carbs 23.8 (guess 27.7), protein/fat ~2x high.
   DINOv2-base v2 on DFood-TJ: carbs 17.4 best, protein/fat/kcal worst; not published. PE-Core-L v2 score pending (6799012).
+- Selfie heart rate (ME-rPPG, MIT, pinned bec0855 at `data/rppg/me-rppg-bec0855` (large-file area); scorer 212eea6):
+  UBFC-rPPG's Drive folder carries `Agreement.xlsx` (unread: Drive rate-limited the download, 2026-12-10) and only
+  empty subject folders were made at `data/rppg/ubfc-rppg`. Owner asked to open the agreement
+  (648892733); MMPD needs a faculty-signed agreement. Nothing downloaded before an agreement is read.
+- Emulator screenshots of each working model: asked of glucowatch/builder for the small food model (648892295).
+- glucowatch/lead handed RM9 (best datasets/models per signal): covered by the survey, told them. Two of the owner's
+  open decisions now ours to raise: glucosuite-ml public or not; Claude account labelling photos for training.
