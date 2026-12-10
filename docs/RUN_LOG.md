@@ -168,6 +168,11 @@ could run on a phone, where a VLM cannot; mass, kcal, protein and fat come out t
 Composition (DINOv2, n5k): ingredient precision 0.69, recall 0.53 over 133 modelled ingredients, 11.9 g error on the
 matched ones; carbs summed from the predicted parts 9.6 to 11.7 g, worse than predicting carbs directly.
 
+DINOv3 ViT-B/16 (the builder's heads, timm's copy of the weights, job 6795486; scored the same way, 2026-12-10):
+N5k carbs 6.3 [5.1, 7.7] (n5k pool), NV carbs 20.8 [16.3, 25.7] (all), FPB plate 140.6 [114.7, 171.3] (all); against
+DINOv2-B 5.8, 20.6, 155.6 and SigLIP2's 114.2 on FPB. Paired against Codex: N5k +2.3 [+1.2, +3.5], NV +2.8 [-10.1, +12.0],
+FPB -1.8 [-48.1, +45.8]. No step up from DINOv2 at base size.
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
