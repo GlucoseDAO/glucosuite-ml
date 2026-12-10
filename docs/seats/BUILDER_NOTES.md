@@ -224,3 +224,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   ddac099 on GitHub; local 8c59756 is not pushed, same kron_core). Queued: LightGBM 6806447, CNN 6806448, then
   KronLSTM 6806449 on gpu10. Next: compare on held-out people, WISDM/ExtraSensory as outside tests, ONNX via
   kron_core.onnx's PlainKronMixer, emulator check, then the HF card (v2 of the runner's watch-activity-wisdm).
+- Capture-24 activity results (30 held-out people): eating AUROC LightGBM 0.84, CNN 0.82, KronLSTM 0.82; sleep 0.95-0.96,
+  walking 0.89-0.90. KronLSTM = CNN on 10 s windows; next for it: minute-long streams. ExtraSensory outside test handed
+  to the runner (posted 2026-12-10). Next of mine: voice strain (ECAPA-TDNN-VHE, 8.8 MB, Apache-2.0) on VOICED
+  (PhysioNet, smartphone recordings), ONNX + Hub; the app needs an `audio` input kind (ask glucowatch builder).
