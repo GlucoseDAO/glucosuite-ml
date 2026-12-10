@@ -183,3 +183,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Target devices (the owner, 2026-12-10): "we do not have apple watch support. We might add garmin but apple is not
   go". Pilots target Wear OS (Galaxy) and maybe Garmin; Apple Watch data is test data only. Sleep pilot: check
   against Samsung's own sleep stages in the owner's and Livia's exports before any app use.
+- **On the Hub:** https://huggingface.co/GlucoseDao/food-photo-nutrition-dinov2 (2026-12-10; export 4a17410, card in
+  plain words, scores from the exported file: carbs 5.7 g, mass 29 g on N5k test; worse than guessing on FPB).
+  To do: an int8 copy (~90 MB) beside it, since the phone's bundle limit is 128 MiB (promised in 648740493).
+  Next on the Hub: night-HRV windows, GalaxyPPG windows with motion, Sleep-Accel epochs (licences allow).
+- AnyModel corrections posted for glucowatch (648740493): image preprocessing fields, normalisation inside the graph,
+  a `values` output kind, sensor-window input, per-kind size limits, a reference pair, licence in the manifest.
