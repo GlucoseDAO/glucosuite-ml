@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_food_captions.py` (RM13, the owner's photo-text idea): a nutrition caption per food photo (mass, items
+  with grams heaviest first, macros where known), from the same labels the encoder heads use.
 - `scripts/rm13_heads_curve.py` (RM13): the food heads' learning curve, retrained on 10 to 100 % of the training
   dishes, to read whether more labelled photos would pay.
 - `scripts/rm13_heads_score.py` (RM13): frozen-encoder heads scored on the food table's dishes, checked to be the
