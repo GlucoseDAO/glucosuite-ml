@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["polars>=1.20", "numpy>=2.0", "scikit-learn>=1.5"]
+# dependencies = ["polars>=1.20", "numpy>=2.0", "scikit-learn>=1.10"]
 # ///
 """Heads on frozen encoder embeddings that score a food photo's mass, macros and ingredients (RM13).
 
@@ -163,7 +163,8 @@ def main():
     grams = np.zeros((len(te_ids), len(kept)))
     for j, name in enumerate(kept):
         y = np.array([name in meta[d]["parts"] for d in tr_ids])
-        present[:, j] = LogisticRegression(C=0.1, max_iter=2000).fit(x_tr, y).predict_proba(x_te)[:, 1] >= 0.5
+        # alpha is 1/C since scikit-learn 1.10 (C is deprecated): alpha 10 is the C 0.1 of the first run
+        present[:, j] = LogisticRegression(alpha=10.0, max_iter=2000).fit(x_tr, y).predict_proba(x_te)[:, 1] >= 0.5
         g = np.array([meta[d]["parts"].get(name, 0.0) for d in tr_ids])
         grams[:, j] = np.clip(Ridge(alpha=1e3).fit(x_tr[y], g[y]).predict(x_te), 0, None)
     tp = fp = fn = 0
