@@ -189,10 +189,6 @@ machine and this project that reading the code does not reveal.
 - The app's watches are Wear OS, and maybe Garmin; never Apple Watch. A result on another device is evidence only, and a
   pilot is tested on Samsung or Wear OS data where it exists. The owner, 2026-12-10: "we do not have apple watch
   support. We might add garmin but apple is not go".
-- Every food model is scored on whole nutrition datasets it never saw, not even in part (leave one dataset out), beside
-  its held-out test split; models meant for use are trained on several datasets, not one. The owner, 2026-12-10: "when
-  you check food you should ALWAYS check how it evaluate nutiors datasets it was never (even partially trained on). It
-  is the major rule ... please use not only one dataset but multiple for fine-tuning".
 - An ask of the owner (accept a licence, download a file, log in) carries the exact URL to open. The owner,
   2026-12-10: "when you fucking need for me to accept something give a fucking url".
 - Results ship as usable things: trained models and datasets go on Hugging Face (GlucoseDao) with their URLs, so a
