@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_face_expression.py` (RM12, photo input): EmotiEffLib's face-expression models (Apache-2.0, trained on
+  AffectNet) on FER2013's test split, a face set they never trained on; accuracy and balanced accuracy against the
+  commonest label.
 - `scripts/rm12_c24_on_extrasensory.py` (RM12): the builder's Capture-24 wrist models (LightGBM, CNN; KronLSTM on a
   GPU) on ExtraSensory's daily life, prepared as Capture-24's windows, with or without the label-free axis alignment.
 - `scripts/rm12_activity_unseen.py` (RM12): the watch activity model, accelerometer only, trained on WISDM and scored on
