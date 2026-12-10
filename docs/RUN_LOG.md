@@ -662,3 +662,25 @@ ONNX export (130 KB, 32,550 weights) matches PyTorch within 5e-7. Not yet scored
 Capture-24): the card says so. Published, public, CC BY 4.0 as WISDM:
 https://huggingface.co/GlucoseDao/watch-activity-wisdm (its Python example run from the Hub before announcing).
 glucowatch #9 rewritten as a student task around it.
+
+### The watch activity model on a dataset it never saw (ExtraSensory)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 18:45 | `rm12_activity_unseen.py`: the activity model with the accelerometer alone, trained on all of WISDM, scored on ExtraSensory's self-labelled daily-life minutes (55 people, 137,296 minutes) | 6806450, 47 min | `a1779fc` | done |
+| 2026-12-10 20:50 | the same with `--align`: ExtraSensory's axes renamed to WISDM's by mean gravity, no labels used | 6807772 | this commit | running |
+
+Result (`results/watch-activity-extrasensory-v1/`), AUROC, 95 % bootstrap over people:
+
+| Class | ExtraSensory (never seen) | WISDM, unseen people, same model |
+|---|---|---|
+| eating (11,259 min) | 0.52 [0.49, 0.55] | 0.91 [0.89, 0.94] |
+| sitting (86,586) | 0.56 [0.54, 0.58] | 0.88 |
+| standing (24,850) | 0.51 [0.49, 0.53] | 0.92 |
+| walking (14,601) | 0.71 [0.69, 0.74] | 0.98 |
+
+Reading: in daily life on another watch the model detects nothing but walking, and walking only moderately; eating is
+at chance. Two causes are mixed here and not yet separated: (1) the watches name their axes differently (WISDM's mean
+gravity lies on +x, ExtraSensory's Pebble on +y and -z; units checked, |a| 10.0 m/s²), and the model leans on wrist
+orientation; (2) WISDM's 3-minute scripted activities are not daily life, and self-reports are noisy. The aligned run
+tests (1). Until then the published model's card must not suggest it works in daily life.

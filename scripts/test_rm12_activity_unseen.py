@@ -31,3 +31,12 @@ def test_a_minute_becomes_whole_windows_in_m_per_s2(tmp_path):
     w = au.minute_windows(f)
     assert w.shape == (2, 200, 3)
     assert w[..., 2] == pytest.approx(9.81)
+
+
+def test_alignment_recovers_a_renamed_and_flipped_axis():
+    source = np.array([9.0, -3.0, 1.0])
+    truth = np.array([[0, 1, 0], [0, 0, -1], [1, 0, 0]], float)  # how the other watch names the axes
+    target = truth @ source
+    m = au.align_axes(source, target)
+    assert m @ target == pytest.approx(source)
+    assert len(au.signed_permutations()) == 48

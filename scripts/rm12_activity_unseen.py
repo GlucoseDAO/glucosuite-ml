@@ -17,7 +17,9 @@ are the mean over its windows.
 
 Scored per class, one against the rest among the scored minutes: AUROC with a 95 % bootstrap over people, against the
 same model's WISDM score by person-grouped folds (accelerometer only), so the drop from one dataset to the other shows.
-Labels are self-reports in daily life: a wrong report counts against the model. Written to OUT_DIR: `scores.csv`,
+With --align, ExtraSensory's axes are first renamed to WISDM's: of the 48 signed permutations, the one that turns
+its mean gravity closest to WISDM's (the two watches name their axes differently; no labels are used). Labels are
+self-reports in daily life: a wrong report counts against the model. Written to OUT_DIR: `scores.csv`,
 `minutes.csv`, `run.json`.
 """
 from __future__ import annotations
@@ -77,6 +79,27 @@ def extrasensory(root: Path):
             yield uuid, int(row["timestamp"]), name, path if path.exists() else None
 
 
+def signed_permutations() -> list[np.ndarray]:
+    """The 48 ways a watch can name its axes: every order of x, y, z with every sign."""
+    from itertools import permutations, product
+    out = []
+    for order in permutations(range(3)):
+        for signs in product((1.0, -1.0), repeat=3):
+            m = np.zeros((3, 3))
+            m[range(3), order] = signs
+            out.append(m)
+    return out
+
+
+def align_axes(source_gravity: np.ndarray, target_gravity: np.ndarray) -> np.ndarray:
+    """The signed permutation that turns the target watch's mean gravity closest in direction to the source's.
+
+    Uses no labels: only where each watch sees gravity on average, so it can be fitted on the test data.
+    """
+    s = source_gravity / np.linalg.norm(source_gravity)
+    return max(signed_permutations(), key=lambda m: float(s @ (m @ target_gravity) / np.linalg.norm(target_gravity)))
+
+
 def bootstrap_auroc(truth, score, people, draws=1000, seed=7):
     names = np.unique(people)
     index = {p: np.flatnonzero(people == p) for p in names}
@@ -94,6 +117,8 @@ def main():
     parser.add_argument("--extrasensory", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=am.EPOCHS)
+    parser.add_argument("--align", action="store_true",
+                        help="rename ExtraSensory's axes to WISDM's by mean gravity (no labels used)")
     args = parser.parse_args()
     import os
     import torch
@@ -107,7 +132,7 @@ def main():
     for tr, te in GroupKFold(n_splits=5).split(x, y, people):
         oof[te] = am.predict(am.train(x[tr], y[tr], epochs=args.epochs), x[te])
     model = am.train(x, y, epochs=args.epochs)
-    rows, skipped = [], {"no_label": 0, "no_recording": 0, "too_short": 0}
+    rows, wins, skipped = [], [], {"no_label": 0, "no_recording": 0, "too_short": 0}
     for uuid, ts, name, path in extrasensory(args.extrasensory):
         if name is None:
             skipped["no_label"] += 1
@@ -119,8 +144,15 @@ def main():
         if w is None:
             skipped["too_short"] += 1
             continue
-        p = am.predict(model, w).mean(0)
-        rows.append({"person": uuid, "timestamp": ts, "label": name, **{c: float(v) for c, v in zip(am.CLASSES, p)}})
+        rows.append({"person": uuid, "timestamp": ts, "label": name})
+        wins.append(w)
+    axes = np.eye(3)
+    if args.align:
+        target = np.mean([w.mean((0, 1)) for w in wins], axis=0)
+        axes = align_axes(x.mean((0, 1)), target)
+    for row, w in zip(rows, wins):
+        p = am.predict(model, np.ascontiguousarray((w @ axes.T).astype(np.float32))).mean(0)
+        row.update({c: float(v) for c, v in zip(am.CLASSES, p)})
     minutes = pl.DataFrame(rows)
     out = []
     for cls in ("eating", "sitting", "standing", "walking"):
@@ -135,7 +167,8 @@ def main():
     minutes.write_csv(args.out / "minutes.csv")
     pl.DataFrame(out).write_csv(args.out / "scores.csv")
     (args.out / "run.json").write_text(json.dumps(dict(es_people=minutes["person"].n_unique(), es_minutes=minutes.height,
-                                                       skipped=skipped, epochs=args.epochs), indent=2) + "\n")
+                                                       skipped=skipped, epochs=args.epochs,
+                                                       axes=axes.tolist()), indent=2) + "\n")
     with pl.Config(float_precision=3, tbl_width_chars=200):
         print(pl.DataFrame(out))
         print(skipped)
