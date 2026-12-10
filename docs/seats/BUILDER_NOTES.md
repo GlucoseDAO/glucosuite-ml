@@ -140,3 +140,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Garmin (owner's questions, 2026-12-10): spec sent to glucowatch/builder (648726861); their corrections (RFCOMM
   link, not the Data Layer; closed SDK only outside F-Droid builds) taken; the owner decided full and FOSS builds,
   recorded by glucowatch as D17.
+- **The owner (2026-12-10): "when you fucking need for me to accept something give a fucking url".** Any step that
+  waits on his acceptance, login or click carries the exact URL and the account to use, in the same message.
