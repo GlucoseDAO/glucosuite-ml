@@ -719,3 +719,27 @@ is not WISDM's scripted blocks alone: Capture-24's daily-life model fails the sa
 ExtraSensory records 20 s of each minute and its labels are the person's own taps (an eating minute may hold no hand
 movement); its Pebble's wrist (dominant or not) is not known; and a model may learn the training watch's own signal.
 Until a model passes a dataset it never saw, no eating detector of ours is fit to prompt a user.
+
+### Face expression from one photo: EmotiEffLib on FER2013, then published
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 22:35 | `rm12_face_expression.py`: three EmotiEffLib ONNX models (Apache-2.0, trained on AffectNet; fetched at 8de2d590c5d6, sha256 in `models/emotiefflib/SOURCE.txt`) on FER2013's 7,178 test faces, never trained on | 6808779, 4 min | `40558c4` | done |
+
+Result (`results/face-expression-fer2013-v1/`), 7 expressions (contempt dropped), 95 % bootstrap over photos:
+
+| Model | Size | Accuracy | Balanced accuracy |
+|---|---|---|---|
+| enet_b0_8_va_mtl | 16 MB | 57.6 % [56.4, 58.7] | 56.9 % [55.3, 58.5] |
+| mbf_va_mtl | 8 MB | 55.0 % [53.8, 56.1] | 55.5 % [54.0, 57.1] |
+| enet_b2_8 | 30 MB | 54.6 % [53.5, 55.7] | 55.3 % [53.8, 56.7] |
+| always "happy" | | 24.7 % | 14.3 % |
+
+By expression (enet_b0): happy 85 %, disgust 72 %, angry 55 %, surprise 55 %, neutral 53 %, sad 47 %, fear 33 %. It reads
+expressions on a face set it never saw, well above the commonest answer. Not measured: phone selfies (no open labelled
+set exists; FER2013 is small grey web faces), valence and arousal. enet_b0 wrapped by `export_face_onnx.py` (input
+pixels in [0, 1], softmax out; matches the authors' pipeline within 1.5e-8 on three FER faces) and published:
+https://huggingface.co/GlucoseDao/face-expression-emotiefflib (Apache-2.0 as the authors', AffectNet's research terms
+named; `anymodel.json`; reference pair on a fictional face drawn by an image model; the card's example run from the
+Hub, unauthenticated). The card says it reads expressions, not feelings, and is no mood measure. The cards now say the
+code repository is private.

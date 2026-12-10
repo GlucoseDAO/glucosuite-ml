@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/export_face_onnx.py`: wraps an EmotiEffLib face-expression ONNX for the app (pixels in [0, 1] in,
+  probabilities out), refusing to write when it differs from the authors' pipeline. Published as
+  https://huggingface.co/GlucoseDao/face-expression-emotiefflib .
 - `scripts/rm12_face_expression.py` (RM12, photo input): EmotiEffLib's face-expression models (Apache-2.0, trained on
   AffectNet) on FER2013's test split, a face set they never trained on; accuracy and balanced accuracy against the
   commonest label.

@@ -12,7 +12,7 @@ The models (sb-ai-lab/EmotiEffLib, Apache-2.0; trained on AffectNet) take one fa
 Each photo is prepared as the authors' `hsemotion_onnx` prepares it: RGB, resized to the model's square (224 for
 EfficientNet-B0, 112 for MobileFaceNet `mbf_`), scaled to [0, 1], normalised by the model's mean and sd.
 
-FER2013's public test split (3,589 grey 48x48 web faces, 7 labels; read from the CLIP benchmark's copy on the Hub,
+FER2013's test faces (7,178 grey 48x48 web faces, public and private test together, 7 labels; read from the CLIP benchmark's copy on the Hub,
 `clip-benchmark/wds_fer2013`, `test/*.tar`) has no contempt, so contempt is dropped and the other seven compared.
 Scored: accuracy and balanced accuracy with a 95 % bootstrap over photos (2,000 draws), against always answering the
 commonest label; per label the recall, and the confusion matrix. FER2013's faces are small, grey and from the web,
