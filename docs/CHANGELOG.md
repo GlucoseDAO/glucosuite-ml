@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_c24_on_extrasensory.py` (RM12): the builder's Capture-24 wrist models (LightGBM, CNN; KronLSTM on a
+  GPU) on ExtraSensory's daily life, prepared as Capture-24's windows, with or without the label-free axis alignment.
 - `scripts/rm12_activity_unseen.py` (RM12): the watch activity model, accelerometer only, trained on WISDM and scored on
   ExtraSensory's daily life (self-reported minutes), against its own WISDM score. `rm12_activity_model.build_model`
   takes 3 channels too; `--align` renames the test watch's axes to WISDM's by mean gravity (no labels).
