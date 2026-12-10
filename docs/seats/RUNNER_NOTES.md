@@ -38,8 +38,11 @@ None.
 
 - Read the Platonic JEPA paper itself (Balestriero, LeCun, arXiv 2610.39302) before anyone builds on it: promised
   to the owner 2026-12-10 (648732549), answered from summaries only. `unattended`.
-- Score each new encoder's heads as the builder lands them (DINOv3 B and L, then C-RADIOv4, LingBot-Vision, PE-Core,
-  V-JEPA 2) with `rm13_heads_score.py` and add each to `rm13_heads_curve.py`.
-- Score the nightly HRV agreement (`rm12_night_hrv.py`) once the builder's Finnish loneliness nights table lands.
+- Score each new encoder's heads as the builder lands them (done: DINOv3-B, PE-Core-L; next C-RADIOv4, LingBot-Vision,
+  SigLIP2-SO400M, PE-Spatial, V-JEPA 2) with `rm13_heads_score.py` and add each to `rm13_heads_curve.py`.
+- Pilots to glucowatch ideas (split with the builder, 2026-12-10: it builds, the runner scores and files an issue for
+  each pilot that clears its control). Filed: glucowatch #9 (activity), #10 (night HRV), #11 (night view). Next: a
+  KronLSTM output head (the owner, 648737158) against the gradient-boosted heads on the activity model and nightly
+  HRV sequences, once the builder has it.
 - ExtraSensory: the eating reminder's daily-life false alarms and the movement-break idea, once fetched.
 - The owner's and Livia's Samsung Health against their CGM: asked where the CGM is (648722165).
