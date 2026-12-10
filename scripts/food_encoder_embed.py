@@ -86,6 +86,7 @@ def main():
             pixels = processor(images=images, return_tensors="pt")["pixel_values"].to("cuda", torch.float16)
             if how == "image_features":
                 v = model.get_image_features(pixel_values=pixels)
+                v = v if isinstance(v, torch.Tensor) else v.pooler_output  # newer transformers return an output object
             else:
                 h = model(pixel_values=pixels).last_hidden_state
                 v = torch.cat([h[:, 0], h[:, 1:].mean(1)], dim=1) if how == "cls+mean" else h.mean(1)
