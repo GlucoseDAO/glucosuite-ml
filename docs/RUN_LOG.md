@@ -228,6 +228,22 @@ C-RADIOv4-SO400M (NVIDIA, 2026; job 6798475), scored the same way: the best head
 +0.4 [-13.6, +10.3]); FPB 148.1 (all). Trained on Nutrition5k alone it still fails NV (32.0) and FPB (217.8). Leave one
 dataset out for it, PE-Core and PE-Spatial: job 6798777.
 
+Leave one dataset out for the newer encoders (job 6798777, `results/food-leave-one-out-v2.csv`), MAE on the whole
+held-out set, against guessing the training sets' mean:
+
+| Held out, target | C-RADIOv4 | PE-Core-L | PE-Spatial-L | training mean |
+|---|---|---|---|---|
+| Nutrition5k, mass g | 359.6 | 169.5 [164.2, 175.1] | 138.6 | 302.4 |
+| NutritionVerse, mass g | 233.9 | 174.5 [144.6, 208.1] | 258.5 | 210.2 |
+| FPB, mass g | 268.8 | 271.4 [262.0, 281.6] | 271.0 | 344.3 |
+| Nutrition5k, carbs g | 46.9 | 45.2 [43.8, 46.6] | 63.8 | 50.3 |
+| NutritionVerse, carbs g | 51.9 | 46.0 [35.0, 58.2] | 52.9 | 50.1 |
+
+Reading: PE-Core-L is the one encoder that beats guessing on all five held-out readings, clearly on mass (by 35 to 133 g),
+narrowly on carbs. C-RADIOv4, best inside the sources it trained on, fails on two of the five datasets it never saw.
+Under the owner's rule (scored on datasets never seen), PE-Core-L is the encoder to build the published food model on
+(Apache-2.0, it can ship); a model with seen-source numbers alone would have picked C-RADIOv4.
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
