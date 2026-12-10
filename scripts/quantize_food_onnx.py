@@ -6,8 +6,8 @@
 
     uv run --script scripts/quantize_food_onnx.py --food FOOD_DIR --model DIR/food_nutrition_dinov2.onnx
 
-Dynamic int8 quantisation of the weights (onnxruntime's `quantize_dynamic`, MatMul and Gemm); activations stay
-float. The copy is written beside the original as `food_nutrition_dinov2_int8.onnx` and run on the same 60
+Dynamic int8 quantisation of the encoder's weights (onnxruntime's `quantize_dynamic`, MatMul only); the heads (Gemm)
+and activations stay float. The copy is written beside the original as `food_nutrition_dinov2_int8.onnx` and run on the same 60
 Nutrition5k test dishes, prepared as `export_food_onnx.py` prepares them; its errors and their difference from the
 original's go into `scores_int8.json`. A copy whose errors grow by more than 10 % on any output is still written, and
 the file says so: the card decides.
@@ -49,7 +49,13 @@ def main():
     out = args.model.with_name(args.model.stem + "_int8.onnx")
     if out.exists():
         raise SystemExit(f"{out} exists: never over one a run reads")
-    quantize_dynamic(str(args.model), str(out), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gemm"])
+    import onnx
+    graph = onnx.load(str(args.model), load_external_data=False).graph
+    # the heads stay float: their weights carry the folded standardisation (1 / sd), too wide for int8 (a first copy
+    # with them quantised was 167 % to 768 % worse); only the encoder's matrix products are quantised
+    head = [n.name for n in graph.node if n.op_type == "Gemm"]
+    quantize_dynamic(str(args.model), str(out), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"],
+                     nodes_to_exclude=head)
     test = sorted({r["dish"]: r for r in csv.DictReader((args.food / "nutrition5k/estimates.csv").open())}.values(), key=lambda r: r["dish"])
     x = np.stack([prepare(args.food / "nutrition5k/img" / r["dish"] / "rgb.png") for r in test])
     truth = np.array([[float(r[TRUTH[t]]) for t in TARGETS] for r in test])
