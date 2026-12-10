@@ -40,9 +40,9 @@ None.
   to the owner 2026-12-10 (648732549), answered from summaries only. `unattended`.
 - Score each new encoder's heads as the builder lands them (done: DINOv3-B, PE-Core-L; next C-RADIOv4, LingBot-Vision,
   SigLIP2-SO400M, PE-Spatial, V-JEPA 2) with `rm13_heads_score.py` and add each to `rm13_heads_curve.py`.
-- Activity model on Hugging Face (the owner, 648738701): `rm12_activity_model.py`, job 6795905; then publish to
-  GlucoseDao with a plain card, and rewrite glucowatch #9, #10, #11 as student tasks (link, inputs and outputs,
-  steps, checks). Then a KronLSTM version on the same windows and folds (promised, 648739603): the layer is in
+- Done 2026-12-10: the activity model on https://huggingface.co/GlucoseDao/watch-activity-wisdm, and glucowatch #9,
+  #10, #11 rewritten as student tasks. Next: score it on a dataset it never saw (ExtraSensory, Capture-24) and add that to
+  its card; a KronLSTM version on the same windows and folds (promised, 648739603): the layer is in
   kron-fm `src/kron_core/vendor/fla` (Triton kernels, a GPU job), read from there, never edited.
 - Pilots to glucowatch ideas (split with the builder, 2026-12-10: it builds, the runner scores and files an issue for
   each pilot that clears its control). Filed: glucowatch #9 (activity), #10 (night HRV), #11 (night view). Next: a
