@@ -232,3 +232,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   not published (4746f5c, `benchmark/voice-strain-voiced-v1`). Capture-24 activity models on ExtraSensory (runner,
   c126f2b): eating 0.56-0.57, chance like WISDM's; no eating prompt for users. CGMacros phone photos: both food cards
   updated (worse than guessing).
+- PE-Core-L v2 on DFood-TJ: carbs 21.4 (guess 27.7; DINOv2-base v2 17.4), protein 37.9, fat 25.0 (3.5-4x the truth);
+  CGMacros 32.7 vs 27.6. Not published. Food v2 on frozen encoders closed; next food route: end-to-end fine-tune.
