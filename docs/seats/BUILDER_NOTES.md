@@ -178,5 +178,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   10 s windows resampled to 25 Hz. Models: KronLSTM (kron-fm's vendored layer), a small CNN, features + LightGBM;
   split by person; WISDM and ExtraSensory as outside tests. Then ONNX, card to the owner, into glucowatch #9.
 - Quota 2026-12-10 03:45 CET: 7-day 84 % (binding). Pace down: queue builds, fewer chat turns.
-- Recipe1M+: official access closed (403 everywhere); owner asked (648737692): write to authors (default), Hub copy,
+- Recipe1M+: the owner applied for access (648738137), answer by email within days; no Hub copy. Was: access closed (403);
   or skip. MM-Food-100K labels are GPT-4o/Qwen-max output reviewed by crowd users: distillation data, not truth.
