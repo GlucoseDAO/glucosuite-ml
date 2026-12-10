@@ -116,8 +116,9 @@ def main():
 
     net = Net().cuda()
     loader = torch.utils.data.DataLoader(Photos(fit, aug), batch_size=args.batch, shuffle=True, num_workers=args.workers,
-                                         drop_last=True, pin_memory=True)
-    val_loader = torch.utils.data.DataLoader(Photos(val, plain), batch_size=96, num_workers=args.workers)
+                                         drop_last=True, pin_memory=True, multiprocessing_context="fork")
+    val_loader = torch.utils.data.DataLoader(Photos(val, plain), batch_size=96, num_workers=args.workers,
+                                             multiprocessing_context="fork")  # Python 3.14 defaults to forkserver: Photos is local
     opt = torch.optim.AdamW([{"params": net.enc.parameters(), "lr": args.lr},
                              {"params": net.head.parameters(), "lr": 20 * args.lr}], weight_decay=0.05)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[args.lr, 20 * args.lr], total_steps=args.epochs * len(loader),
