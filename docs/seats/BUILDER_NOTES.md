@@ -153,3 +153,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   PE-Core-L, PE-Spatial-L, SigLIP2-so400m: DINOv3-L in float32 (fp16 overflowed), TIPSv2-L, C-RADIOv4-SO400M.
 - Platonic JEPA (Balestriero and LeCun): the runner applies it on the cached embeddings; nothing for the builder.
 - Pending: DFood-TJ V3 download (`food/dfood-tj/v3/`), night HRV rerun (6795526), dataset search (Anton's ask).
+- 2026-12-10 owner requests, open:
+  - Wrist activity model (sitting, standing, walking, eating/drinking): Capture-24 (151 people, CC BY 4.0) downloading
+    to `raw/capture24/`; with WISDM; ExtraSensory as outside test; ONNX to the Hub (card shown to the owner first);
+    a glucowatch ideas issue once it has a held-out score.
+  - Fine-tune an encoder end to end, scored leave one dataset out (the runner scores); A100 asked first.
+  - Recipe1M+ (registration) and Food.com (Kaggle token): waiting on the owner's steps, URLs given (648735691,
+    648735842). Food.com has no photos.
+  - DFood-TJ V3 downloading into `food/dfood-tj/v3/`; then labels into `labels()`.
