@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/build_loneliness_night_hrv.py` (RM12, night HRV): a Galaxy Watch's raw 25 Hz pulse through the GalaxyPPG beat
+  pipeline, 5 minutes at a time inside Oura's sleep rows, beside Oura's own 5-minute RMSSD and heart rate, with
+  night medians and a clock check (Dryad loneliness set, 37 people).
 - `scripts/rm12_night_hrv.py` (RM12): does a night of a watch's raw pulse follow a ring's nightly HRV; bias, MAE
   against a within-person shuffle, and correlation between people and within a person.
 - `scripts/rm12_hr_flag.py` and `scripts/rm12_eating.py` (RM12): a flag on the watch's heart rate when likely wrong
