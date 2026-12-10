@@ -93,6 +93,39 @@ FPB plates (5,000 draws), Food-R1's table minus: the mean guess -72.3 [-102.2, -
 but lists too little (bias -72 g). Verdict: Food-R1 8B lists portions as well as the untuned 4B and Codex; no gain
 over them shown, and its carbs on N5k and NV are no better than Opus.
 
+### Open models on OpenRouter (Anton's ask, 2026-12-09)
+
+Run by the adoption session glucosuite-ml-e0 on Anton's word (`4130679`): `food_photo_eval.py` estimators
+`or:<model id>`, the same prompt and parsing as the endpoints; answers `answers/<dish>.or_<model>.txt` with a USAGE
+line; run folders `food/openrouter/{n5k,nv,fpb}`. 744 calls, about 4 USD (Kimi 3.39, DeepSeek 0.50, GLM 0.04,
+Qwen 0.04). Logged here by the runner, 2026-12-10; the table rebuilt with `food_summary_table.py`:
+
+| Model | N5k carbs g | NV carbs g | FPB plate g |
+|---|---|---|---|
+| mean guess | 12.8 [10.7, 15.0] | 30.6 [22.4, 42.2] | 190.7 [154.3, 231.8] |
+| Opus | 6.6 [4.7, 8.6] | 18.1 [10.2, 31.1] | not run |
+| Sonnet | 7.0 [5.5, 8.7] | 19.2 [11.2, 32.2] | not run |
+| Haiku | 8.7 [6.7, 11.0] | 22.1 [13.6, 35.2] | not run |
+| Codex | 4.0 [3.0, 5.1] | 17.9 [10.2, 30.9] | 142.4 [107.5, 180.3] |
+| Food-R1 8B, 8 bits, direct | 7.3 [4.4, 10.8] | 21.6 [12.8, 35.0] (57 of 60) | 167.9 [127.6, 213.7] (59 of 60) |
+| Qwen3-VL 4B, direct | 30.7 [22.8, 39.5] | 42.8 [32.0, 56.9] | 141.9 [103.9, 182.5] |
+| Qwen3-VL 4B, table | 6.8 [5.1, 8.9] | 23.6 [15.2, 36.9] | 131.1 [95.0, 170.1] |
+| 2B LoRA on N5k | 3.7 [2.5, 5.1] | 24.7 [14.6, 40.1] (54 of 60) | 220.3 [182.5, 264.8] (59 of 60) |
+| 2B LoRA on N5k + NV | 3.8 [2.6, 5.3] | 15.3 [8.5, 23.7] | 198.4 [160.1, 239.6] |
+| 2B LoRA on N5k + FPB | 4.2 [2.7, 5.9] | 21.6 [12.9, 35.4] | 147.1 [122.8, 178.3] |
+| calorie-lens | 3.6 [2.3, 5.1] | 32.4 [22.8, 45.3] | 319.9 [263.5, 381.5] |
+| boba-0.8b, table | 3.8 [2.0, 6.4] (56 of 60) | 27.4 [15.6, 46.3] (39 of 60) | not run |
+| Food-R1 8B, 4 bits, table | 5.7 [4.1, 7.6] (54 of 60) | 29.3 [18.2, 44.6] (50 of 60) | 120.4 [79.1, 172.1] (52 of 60) |
+| Kimi K3.1 Pro (OpenRouter) | 13.3 [10.5, 16.3] | 23.7 [15.5, 37.1] | 112.9 [89.1, 137.7] |
+| DeepSeek V4.1 Flash (OpenRouter) | 8.0 [6.2, 10.3] | 21.8 [13.3, 35.1] (59 of 60) | 130.0 [100.2, 161.1] |
+| GLM-5.3 Flash (OpenRouter) | 8.9 [6.6, 11.5] | 21.7 [13.2, 35.4] | 133.7 [105.8, 162.3] |
+| Qwen4-35B-A3B (OpenRouter) | 7.5 [5.8, 9.4] | 20.9 [13.0, 33.2] | 143.6 [109.3, 180.5] |
+
+Reading: on N5k and NV the open models sit with Opus and Haiku (7.5 to 13.3 g; 20.9 to 23.7 g), none near Codex
+(4.0, 17.9). On FPB, foods no model trained on, Kimi K3.1 Pro has the lowest point error of any model, 112.9 g
+[89.1, 137.7], with Food-R1's table 120.4 and the untuned 4B table 131.1 next; not yet compared on paired plates.
+N5k mass MAE: Kimi 89.0, DeepSeek 55.0, GLM 76.6, Qwen 56.5 (Codex 39.0, Opus 56.0).
+
 ### RM3 verdict: the 2B trained with FPB photos
 
 Paired on the same FPB plates (5,000 draws), plate-gram error of the FPB-trained 2B minus another's:
