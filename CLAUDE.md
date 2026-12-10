@@ -202,6 +202,9 @@ machine and this project that reading the code does not reveal.
   "when you check food you should ALWAYS check how it evaluate nutiors datasets it was never (even partially trained
   on). It is the major rule. Also, I think students will more use models thatn fine-tune, so please use not only one
   dataset but multiple".
+- Every reference meant for the owner carries its clickable URL: issues and pull requests (never a bare #N), commits,
+  plan items, papers, datasets, models. The owner, 2026-12-11: "how the fuck do I rememberr what #x is about if I
+  cannot click on it?" Kit issue https://github.com/winternewt/agent-seat-blueprints/issues/1104.
 
 ## Seats
 
