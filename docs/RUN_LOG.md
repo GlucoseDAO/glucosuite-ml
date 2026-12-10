@@ -568,6 +568,27 @@ photos (385 without one, left out and counted). Concordance: all meals 0.594 [0.
 0.533 [0.492, 0.574] new user, 0.511 known user. Like the photo embedding and the true macros, no ranking of free
 meals shown.
 
+Carbs from the CGMacros photos by open models (run by glucosuite-ml-e0, `b461d12`, 4.17 USD; logged by the runner,
+2026-12-10; scorer and output `results/cgmacros-photo-carbs-openrouter-v1/`): Qwen4-35B-A3B and DeepSeek V4.1 Flash on all
+1,352 clean meal photos against the participants' logged carbs. MAE 29.7 [28.2, 31.6] and 32.2 [30.7, 34.2] g against
+guessing the mean 27.6 [26.4, 29.2]; on the 516 self-chosen meals 27.3 [24.2, 30.9] and 29.9 against 29.4; Spearman with
+the logged carbs 0.32 to 0.41. The untuned 4B's table route above, scored the same way: 36.2 (967 meals). On these
+phone photos of real meals no VLM beats guessing the mean; several of the largest misses are the logs, not the photos
+(761 g carbs for one dinner, a whole pizza logged under a two-slice photo), so the logged carbs are a rough truth. The
+four exported food models on the same photos: e0's job 6805599.
+
+### DFood-TJ: Qwen4 on a whole dataset no model of ours trained on (the owner's ask)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-10 13:30 | `rm13_vlm_unseen.py`, Qwen4-35B-A3B (OpenRouter) on all 3,280 DFood-TJ F-Nutr photos, scored as `score_food_onnx_unseen.py` scores the exported models | 6803714, 1 h 8 min, 1.02 USD | `1cfe5cd` | done |
+
+Result (`results/dfood-qwen4-v1/`): all 3,280 answered. MAE, 95 % bootstrap over photos, against guessing DFood-TJ's own
+mean: carbs 17.4 [15.8, 19.2] g (guess 27.7), protein 7.2 (9.1), fat 8.4 (10.9), kcal 142 (196); bias small (carbs +2.1,
+median ratio 0.94). Beside the builder's exported models on the same photos (its post 648837904): carbs v2 base 17.4,
+v2 small 23.8, v1 24.4; protein and fat 16 to 23 g for those models, about twice the truth, where Qwen4 gives 7 and 8.
+So on new food Qwen4 matches our best head on carbs and is far better on protein, fat and kcal.
+
 ### A flag on the watch's heart rate when it is likely wrong (Astra's idea 5)
 
 | Started | Run | Job | Code | State |
