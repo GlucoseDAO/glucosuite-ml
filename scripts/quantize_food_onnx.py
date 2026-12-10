@@ -51,11 +51,12 @@ def main():
         raise SystemExit(f"{out} exists: never over one a run reads")
     import onnx
     graph = onnx.load(str(args.model), load_external_data=False).graph
-    # the heads stay float: their weights carry the folded standardisation (1 / sd), too wide for int8 (a first copy
-    # with them quantised was 167 % to 768 % worse); only the encoder's matrix products are quantised
+    # the heads (Gemm) stay float. Per-tensor int8 of the encoder alone was 167 % to 768 % worse (two runs, the head
+    # quantised or not, identical): the ridge heads magnify small shifts of the embedding. One scale per output
+    # channel is the usual cure for ViT weights.
     head = [n.name for n in graph.node if n.op_type == "Gemm"]
     quantize_dynamic(str(args.model), str(out), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"],
-                     nodes_to_exclude=head)
+                     nodes_to_exclude=head, per_channel=True)
     test = sorted({r["dish"]: r for r in csv.DictReader((args.food / "nutrition5k/estimates.csv").open())}.values(), key=lambda r: r["dish"])
     x = np.stack([prepare(args.food / "nutrition5k/img" / r["dish"] / "rgb.png") for r in test])
     truth = np.array([[float(r[TRUTH[t]]) for t in TARGETS] for r in test])
