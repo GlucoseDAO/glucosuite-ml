@@ -178,7 +178,7 @@ def main():
 
         def forward(self, pixels):
             z = self.net((pixels - self.mean) / self.std)
-            return torch.clamp(torch.expm1(z * self.sd + self.mu), min=0.0)
+            return torch.clamp(torch.exp(z * self.sd + self.mu) - 1.0, min=0.0)  # expm1 has no ONNX opset 17 operator
 
     args.out.mkdir(parents=True, exist_ok=True)
     if not args.export_only:
