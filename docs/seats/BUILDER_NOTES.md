@@ -194,3 +194,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   ECUSTFD (fetch from github.com/Liang-yc/ECUSTFD-resized-), January Food Benchmark (CC BY 4.0), plus leave one dataset
   out. Licence CC BY-NC 4.0: the owner chose A, all sets (648741810).
   Order once the quota frees: int8 v1 copy for glucowatch's app test, v2, datasets on the Hub, Capture-24 model.
+- int8 of the DINOv2-base food model fails (3 tries kept under `food-onnx-dinov2-n5k-v1/int8-try{1,2,3}`): per-tensor
+  with or without the head, and per-channel, all 3-8x worse on every output. Not published. Phone route: DINOv2-small
+  (~88 MB float32) with heads on all sets, embeddings queued after C-RADIOv4; glucowatch's builder told (no int8).
+- Food model v2 (DINOv2-base, all four sets, `food-onnx-dinov2-all-v2`): N5k test carbs 9.9 g, mass 56 g (v1: 5.7, 29);
+  DFood-TJ never-seen scoring of v1 and v2 running (`food-unseen-dfood-v{1,2}`) before v2 is published.
