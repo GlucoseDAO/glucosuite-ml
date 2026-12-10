@@ -228,3 +228,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   walking 0.89-0.90. KronLSTM = CNN on 10 s windows; next for it: minute-long streams. ExtraSensory outside test handed
   to the runner (posted 2026-12-10). Next of mine: voice strain (ECAPA-TDNN-VHE, 8.8 MB, Apache-2.0) on VOICED
   (PhysioNet, smartphone recordings), ONNX + Hub; the app needs an `audio` input kind (ask glucowatch builder).
+- Voice strain (ECAPA-TDNN-VHE v2) on VOICED (smartphone, 8 kHz, 208 voices): AUROC 0.45 [0.37, 0.54], chance;
+  not published (4746f5c, `benchmark/voice-strain-voiced-v1`). Capture-24 activity models on ExtraSensory (runner,
+  c126f2b): eating 0.56-0.57, chance like WISDM's; no eating prompt for users. CGMacros phone photos: both food cards
+  updated (worse than guessing).
