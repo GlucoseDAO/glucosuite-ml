@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["torch>=2.5", "transformers>=4.57", "pillow", "polars>=1.20", "numpy>=2.0", "sentencepiece", "protobuf"]
+# dependencies = ["torch>=2.5", "transformers>=4.57", "timm>=1.0.20", "pillow", "polars>=1.20", "numpy>=2.0", "sentencepiece", "protobuf"]
 # ///
 """Frozen image-encoder embeddings of the food photos, training sets and the three tests, for trained heads (RM13).
 
@@ -15,6 +15,10 @@ batches of 16, with the model's own processor; the embedding by family:
 - DINOv2 / DINOv3: the class token and the mean of the patch tokens of the last layer, side by side;
 - SigLIP / SigLIP2: the pooled image feature (`get_image_features`);
 - I-JEPA and any other: the mean of the last layer's tokens (I-JEPA has no class token).
+
+A model id starting `timm/` loads through timm with its own preprocessing (DINOv3, whose Meta copy is gated, is
+published there under the same DINOv3 licence); its embedding is the class token and the mean of the patch tokens
+after the model's prefix tokens (DINOv3 has four register tokens besides the class token).
 
 Written to OUT_DIR (new): `embeddings.parquet` with `set` (n5k_train, nv_train, fpb_train, n5k_test, nv_test,
 fpb_test), `id` (the jsonl's `dish`, or the test dish) and `emb_*`; `manifest.json` with the counts, the pooling and
@@ -77,14 +81,29 @@ def main():
     if not torch.cuda.is_available():
         raise SystemExit("no GPU visible: set CUDA_VISIBLE_DEVICES to a free card")
     how = pooling(args.model)
-    processor = AutoImageProcessor.from_pretrained(args.model)
-    model = AutoModel.from_pretrained(args.model, torch_dtype=torch.float16).eval().to("cuda")
+    use_timm = args.model.startswith("timm/")
+    if use_timm:
+        import timm
+        model = timm.create_model("hf-hub:" + args.model, pretrained=True).eval().to("cuda", torch.float16)
+        transform = timm.data.create_transform(**timm.data.resolve_data_config({}, model=model))
+        prefix = model.num_prefix_tokens
+        how = f"timm cls+mean after {prefix} prefix tokens"
+    else:
+        processor = AutoImageProcessor.from_pretrained(args.model)
+        model = AutoModel.from_pretrained(args.model, torch_dtype=torch.float16).eval().to("cuda")
     vectors = []
     with torch.inference_mode():
         for start in range(0, len(todo), args.batch):
             images = [Image.open(p).convert("RGB") for _, _, p in todo[start:start + args.batch]]
-            pixels = processor(images=images, return_tensors="pt")["pixel_values"].to("cuda", torch.float16)
-            if how == "image_features":
+            if use_timm:
+                pixels = torch.stack([transform(im) for im in images]).to("cuda", torch.float16)
+                h = model.forward_features(pixels)
+                v = torch.cat([h[:, 0], h[:, prefix:].mean(1)], dim=1)
+            else:
+                pixels = processor(images=images, return_tensors="pt")["pixel_values"].to("cuda", torch.float16)
+            if use_timm:
+                pass
+            elif how == "image_features":
                 v = model.get_image_features(pixel_values=pixels)
                 v = v if isinstance(v, torch.Tensor) else v.pooler_output  # newer transformers return an output object
             else:
