@@ -36,4 +36,10 @@ None.
 
 ## Requests open
 
-- RM2's table needs intervals: bootstrap over the 60 dishes from each model's per-dish answers, once Food-R1 is in.
+- Read the Platonic JEPA paper itself (Balestriero, LeCun, arXiv 2610.39302) before anyone builds on it: promised
+  to the owner 2026-12-10 (648732549), answered from summaries only. `unattended`.
+- Score each new encoder's heads as the builder lands them (DINOv3 B and L, then C-RADIOv4, LingBot-Vision, PE-Core,
+  V-JEPA 2) with `rm13_heads_score.py` and add each to `rm13_heads_curve.py`.
+- Score the nightly HRV agreement (`rm12_night_hrv.py`) once the builder's Finnish loneliness nights table lands.
+- ExtraSensory: the eating reminder's daily-life false alarms and the movement-break idea, once fetched.
+- The owner's and Livia's Samsung Health against their CGM: asked where the CGM is (648722165).
