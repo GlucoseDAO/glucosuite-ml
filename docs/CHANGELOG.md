@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm13_heads_score.py` (RM13): frozen-encoder heads scored on the food table's dishes, checked to be the
+  same dishes and truths, paired against Codex, the 4B table and Kimi.
 - Food: `orc:<model>` asks an OpenRouter model also for an 80 % range and a confidence. Qwen4 and DeepSeek on the
   three tests: the stated confidence barely tracks error, the ranges hold the truth 27-63 % of the time, and a
   wider range marks a larger relative error weakly (Spearman 0.2-0.5); picking the more confident model never beats

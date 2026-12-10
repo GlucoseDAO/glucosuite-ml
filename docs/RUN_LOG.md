@@ -141,6 +141,33 @@ ranges are far too narrow (35 % where 80 % was claimed), and choosing by confide
 Asking for confidence alone moved Qwen's carbs MAE (N5k 7.5 to 6.6, NV 20.9 to 25.0): the wording of a prompt shifts
 a model by a few grams. No intervals over dishes were computed.
 
+### Frozen image encoders with small heads (RM13; Anton's JEPA question)
+
+The builder's heads (`c8d4028`): DINOv2-base, SigLIP2-base and I-JEPA-H embeddings of the photos, ridge heads per
+target, trained either on Nutrition5k alone (`n5k`) or on Nutrition5k plus NutritionVerse and FPB training photos
+(`all`; the test dishes and FPB's 16 test classes left out). Scored by the runner with `rm13_heads_score.py` on the
+food table's own dishes (checked: same dishes, same truths), 2026-12-10; paired against Codex, the untuned 4B's
+table and Kimi K3.1 Pro (head minus control; below zero the head is better). MAE, 95 % bootstrap over dishes:
+
+| Test, measure | Pool | DINOv2 | SigLIP2 | I-JEPA | best head against Codex |
+|---|---|---|---|---|---|
+| N5k carbs g | n5k | 5.8 [4.5, 7.1] | 6.1 [4.9, 7.6] | 8.3 [6.6, 9.9] | +1.7 [+0.3, +3.3] |
+| N5k carbs g | all | 9.6 | 10.9 | 11.3 | +5.6 [+3.5, +7.6] |
+| NV carbs g | n5k | 32.6 | 29.3 | 30.5 | +11.3 [+7.0, +15.8] |
+| NV carbs g | all | 20.6 [15.6, 26.1] | 27.3 | 35.4 | +2.7 [-10.2, +12.3] |
+| FPB plate g | n5k | 260.6 | 226.6 | 172.2 | +29.8 [+3.3, +55.7] |
+| FPB plate g | all | 155.6 | 114.2 [92.5, 137.8] | 166.8 | -28.1 [-71.5, +12.4] |
+
+Against the others, the best head of each row: N5k (n5k pool) level with the 4B table (DINOv2 -1.1 [-3.4, +1.1]) and
+better than Kimi (-7.6); FPB (all pool, SigLIP2) level with Kimi (+1.3 [-23.7, +26.5]) and the 4B table (-16.9
+[-62.6, +24.7]). Reading: a head on a frozen encoder learns the source it is trained on. Trained on Nutrition5k it
+is close to Codex there and no better than the mean guess on other kitchens (NV 29 to 33 g against 30.6; FPB worse
+than guessing). Trained with photos from the other two sources it comes level with the best VLMs on them, never past
+Codex. The same pattern as our fine-tunes (RM3). What it adds is size: an 86M-parameter encoder and a ridge head
+could run on a phone, where a VLM cannot; mass, kcal, protein and fat come out too (in `results/` beside it).
+Composition (DINOv2, n5k): ingredient precision 0.69, recall 0.53 over 133 modelled ingredients, 11.9 g error on the
+matched ones; carbs summed from the predicted parts 9.6 to 11.7 g, worse than predicting carbs directly.
+
 ### RM3 verdict: the 2B trained with FPB photos
 
 Paired on the same FPB plates (5,000 draws), plate-gram error of the FPB-trained 2B minus another's:
