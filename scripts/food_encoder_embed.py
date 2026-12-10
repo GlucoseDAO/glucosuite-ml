@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "timm>=1.0.20", "einops", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0", "sentencepiece", "protobuf"]
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "timm>=1.0.20", "einops", "open-clip-torch", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0", "sentencepiece", "protobuf"]
 # ///
 """Frozen image-encoder embeddings of the food photos, training sets and the three tests, for trained heads (RM13).
 
