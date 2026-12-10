@@ -171,3 +171,12 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - MM-Food-100K table at `food/mm-food-100k/` (OpenRAIL-M, non-commercial; estimated, not weighed): photos are URLs
   (~1.4 MB each, ~140 GB for all). Plan: 20k, resized to 512 px, after the encoder queue. Recipe1M+ mirrors on the Hub
   carry no licence: not used to get around MIT's registration.
+- Activity model plan (Capture-24 unpacked at `raw/capture24/capture24/`: `P001.csv.gz`..., 100 Hz x,y,z + annotation;
+  `annotation-label-dictionary.csv`, `metadata.csv`). Labels: `eating/drinking` where the raw annotation names
+  eating or drinking (30 annotation types; every published scheme folds them into sitting), else
+  `label:WillettsSpecific2018` (sleep, sitting, standing, walking, bicycling, vehicle, household-chores, ...).
+  10 s windows resampled to 25 Hz. Models: KronLSTM (kron-fm's vendored layer), a small CNN, features + LightGBM;
+  split by person; WISDM and ExtraSensory as outside tests. Then ONNX, card to the owner, into glucowatch #9.
+- Quota 2026-12-10 03:45 CET: 7-day 84 % (binding). Pace down: queue builds, fewer chat turns.
+- Recipe1M+: official access closed (403 everywhere); owner asked (648737692): write to authors (default), Hub copy,
+  or skip. MM-Food-100K labels are GPT-4o/Qwen-max output reviewed by crowd users: distillation data, not truth.
