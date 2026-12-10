@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm12_night_hrv.py` (RM12): does a night of a watch's raw pulse follow a ring's nightly HRV; bias, MAE
+  against a within-person shuffle, and correlation between people and within a person.
 - `scripts/rm12_hr_flag.py` and `scripts/rm12_eating.py` (RM12): a flag on the watch's heart rate when likely wrong
   (GalaxyPPG, watch motion against the chest strap), and eating from the watch for a meal reminder (WISDM).
 - `scripts/food_encoder_embed.py`, `scripts/food_encoder_heads.py` (RM13, the owner's encoder question): frozen image
