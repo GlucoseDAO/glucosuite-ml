@@ -1,0 +1,201 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0",
+#                 "onnx", "onnxruntime", "onnxscript"]
+# ///
+"""Fine-tune a DINOv2 food model end to end on four food datasets and export it as one ONNX file (RM13, step 2).
+
+    uv run --script scripts/finetune_food_encoder.py --food FOOD_DIR --out OUT_DIR [--model facebook/dinov2-small]
+
+The frozen-encoder heads did not carry to food they never saw (DFood-TJ, CGMacros' phone photos), so here the
+encoder itself trains. Photos and labels are `food_encoder_embed.photos(omni=True)` and `food_encoder_heads.labels`:
+every training photo of Nutrition5k, NutritionVerse, the Food Portion Benchmark (weight only) and OmniFood8K. Each
+of the five outputs (mass g, kcal, carbs, protein, fat g) is learned on the log scale, log1p of the value, centred
+and scaled by the training photos', with a Huber loss counted only where that photo has that label. A tenth of the
+training dishes (by group, seed 7) is held back to report progress; the four datasets' own test photos are scored
+once, at the end, never used to choose anything. Training: AdamW, encoder at `--lr` and head at 20 times that,
+cosine decay, `--epochs`, mixed precision (float16 autocast, the 2080 Ti has no bfloat16), random resized crops of
+224 px (scale 0.5 to 1) and flips; evaluation and export use DINOv2's own preparation (short side 256, centre 224).
+
+Written to OUT_DIR (new): `food_nutrition_dinov2_finetuned.onnx` (input `pixels` [N, 3, 224, 224] RGB in [0, 1],
+output `nutrition` [N, 5] in grams and kcal, never below 0; normalisation inside), `preprocess.json`, `model.pt`,
+`history.json` (loss per epoch), `scores.json` (per test set and output: mean absolute error of the exported file),
+`manifest.json`. Scoring on sets it never saw is `score_food_onnx_unseen.py`'s, run afterwards.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+
+sys.path.insert(0, str(Path(__file__).parent))
+from food_encoder_embed import photos  # noqa: E402
+from food_encoder_heads import TARGETS, labels  # noqa: E402
+
+MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic", "mean": MEAN, "std": STD}
+
+
+def split_groups(groups: list[str], frac: float, seed: int) -> set[str]:
+    """A fixed share of groups (dishes), never a share of photos, so no dish sits on both sides."""
+    uniq = np.array(sorted(set(groups)))
+    return set(np.random.default_rng(seed).permutation(uniq)[: int(round(len(uniq) * frac))])
+
+
+def target_scale(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Mean and sd of log1p(y) per column over the known values (NaN where unknown)."""
+    z = np.log1p(np.clip(y, 0, None))
+    mu, sd = np.nanmean(z, 0), np.nanstd(z, 0)
+    return mu, np.where(sd > 0, sd, 1.0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--food", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--model", default="facebook/dinov2-small")
+    parser.add_argument("--epochs", type=int, default=8)
+    parser.add_argument("--batch", type=int, default=48)
+    parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    if args.out.exists() and any(args.out.iterdir()):
+        raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
+    import torch
+    from PIL import Image
+    from torchvision import transforms as T
+    from transformers import AutoModel
+    if not torch.cuda.is_available():
+        raise SystemExit("no GPU visible: set CUDA_VISIBLE_DEVICES to a free card")
+    torch.manual_seed(args.seed)
+    items = photos(args.food, omni=True)
+    lab = labels(args.food, pl.DataFrame({"set": [s for s, _, _ in items], "id": [i for _, i, _ in items]}))
+    path = {(s, i): p for s, i, p in items}
+    train = lab.filter(pl.col("set").str.ends_with("_train"))
+    held = split_groups(train["group"].to_list(), 0.1, args.seed)
+    fit = train.filter(~pl.col("group").is_in(list(held)))
+    val = train.filter(pl.col("group").is_in(list(held)))
+    y_fit = fit.select(TARGETS).to_numpy().astype(np.float64)
+    mu, sd = target_scale(y_fit)
+    print(f"fit {fit.height} photos, val {val.height}, labelled per output {dict(zip(TARGETS, (~np.isnan(y_fit)).sum(0).tolist()))}", flush=True)
+
+    norm = T.Normalize(MEAN, STD)
+    aug = T.Compose([T.RandomResizedCrop(224, scale=(0.5, 1.0), interpolation=T.InterpolationMode.BICUBIC),
+                     T.RandomHorizontalFlip(), T.ColorJitter(0.2, 0.2, 0.1), T.ToTensor()])
+    plain = T.Compose([T.Resize(256, interpolation=T.InterpolationMode.BICUBIC), T.CenterCrop(224), T.ToTensor()])
+
+    class Photos(torch.utils.data.Dataset):
+        def __init__(self, frame, tf):
+            self.keys = list(zip(frame["set"], frame["id"]))
+            z = (np.log1p(np.clip(frame.select(TARGETS).to_numpy().astype(np.float64), 0, None)) - mu) / sd
+            self.y = torch.tensor(np.nan_to_num(z), dtype=torch.float32)
+            self.known = torch.tensor(~np.isnan(z))
+            self.tf = tf
+
+        def __len__(self):
+            return len(self.keys)
+
+        def __getitem__(self, k):
+            return self.tf(Image.open(path[self.keys[k]]).convert("RGB")), self.y[k], self.known[k]
+
+    class Net(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.enc = AutoModel.from_pretrained(args.model, torch_dtype=torch.float32)
+            self.head = torch.nn.Linear(2 * self.enc.config.hidden_size, len(TARGETS))
+
+        def forward(self, x):  # x already normalised
+            h = self.enc(pixel_values=x).last_hidden_state
+            return self.head(torch.cat([h[:, 0], h[:, 1:].mean(1)], dim=1))
+
+    net = Net().cuda()
+    loader = torch.utils.data.DataLoader(Photos(fit, aug), batch_size=args.batch, shuffle=True, num_workers=args.workers,
+                                         drop_last=True, pin_memory=True)
+    val_loader = torch.utils.data.DataLoader(Photos(val, plain), batch_size=96, num_workers=args.workers)
+    opt = torch.optim.AdamW([{"params": net.enc.parameters(), "lr": args.lr},
+                             {"params": net.head.parameters(), "lr": 20 * args.lr}], weight_decay=0.05)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[args.lr, 20 * args.lr], total_steps=args.epochs * len(loader),
+                                                pct_start=0.1, anneal_strategy="cos")
+    scaler = torch.amp.GradScaler()
+
+    def masked(pred, y, known):
+        loss = torch.nn.functional.huber_loss(pred, y, reduction="none", delta=1.0)
+        return (loss * known).sum() / known.sum().clamp(min=1)
+
+    history = []
+    for epoch in range(args.epochs):
+        net.train()
+        total, n = 0.0, 0
+        for x, y, known in loader:
+            x, y, known = norm(x).cuda(non_blocking=True), y.cuda(), known.cuda()
+            with torch.autocast("cuda", dtype=torch.float16):
+                pred = net(x)
+            loss = masked(pred.float(), y, known)
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            scaler.step(opt)
+            scaler.update()
+            sched.step()
+            total, n = total + float(loss) * len(x), n + len(x)
+        net.eval()
+        vtot, vn = 0.0, 0
+        with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
+            for x, y, known in val_loader:
+                vtot += float(masked(net(norm(x).cuda()).float(), y.cuda(), known.cuda())) * len(x)
+                vn += len(x)
+        history.append({"epoch": epoch + 1, "train_loss": total / n, "val_loss": vtot / vn})
+        print(json.dumps(history[-1]), flush=True)
+
+    class Chain(torch.nn.Module):
+        """Pixels in [0, 1] -> grams and kcal: normalisation, the network, and the inverse of the target scaling."""
+        def __init__(self):
+            super().__init__()
+            self.net = net.float().cpu().eval()
+            self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
+            self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
+            self.register_buffer("mu", torch.tensor(mu, dtype=torch.float32))
+            self.register_buffer("sd", torch.tensor(sd, dtype=torch.float32))
+
+        def forward(self, pixels):
+            z = self.net((pixels - self.mean) / self.std)
+            return torch.clamp(torch.expm1(z * self.sd + self.mu), min=0.0)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    torch.save(net.state_dict(), args.out / "model.pt")
+    chain = Chain().eval()
+    onnx_path = args.out / "food_nutrition_dinov2_finetuned.onnx"
+    with torch.inference_mode():
+        torch.onnx.export(chain, torch.rand(1, 3, 224, 224), onnx_path, input_names=["pixels"], output_names=["nutrition"],
+                          dynamic_axes={"pixels": {0: "n"}, "nutrition": {0: "n"}}, opset_version=17, dynamo=False)
+    (args.out / "preprocess.json").write_text(json.dumps({**PREP, "range": "RGB in [0, 1], NCHW; normalisation is in the graph"}, indent=1) + "\n")
+    import onnxruntime as ort
+    from export_food_onnx import prepare
+    session = ort.InferenceSession(str(onnx_path))
+    scores = {}
+    for name in sorted(set(lab["set"].to_list()) - set(train["set"].to_list())):
+        part = lab.filter(pl.col("set") == name)
+        pred = np.concatenate([session.run(None, {"pixels": prepare(path[(s, i)], PREP)[None]})[0]
+                               for s, i in zip(part["set"], part["id"])])
+        truth = part.select(TARGETS).to_numpy().astype(np.float64)
+        scores[name] = {t: {"mae": float(np.nanmean(np.abs(pred[:, k] - truth[:, k]))), "n": int((~np.isnan(truth[:, k])).sum())}
+                        for k, t in enumerate(TARGETS) if (~np.isnan(truth[:, k])).any()}
+    (args.out / "history.json").write_text(json.dumps(history, indent=1) + "\n")
+    (args.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
+    (args.out / "manifest.json").write_text(json.dumps({**{a: (str(v) if isinstance(v, Path) else v) for a, v in vars(args).items()},
+                                                        "held_back_groups": len(held), "fit_photos": fit.height,
+                                                        "code": f"scripts/finetune_food_encoder.py at {commit}",
+                                                        "torch": torch.__version__}, indent=1) + "\n")
+    print(json.dumps({s: {t: round(v["mae"], 1) for t, v in d.items()} for s, d in scores.items()}))
+
+
+if __name__ == "__main__":
+    main()
