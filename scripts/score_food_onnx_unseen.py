@@ -28,15 +28,19 @@ ORDER = ["mass", "kcal", "carbs", "protein", "fat"]  # the model's output order
 DFOOD = {"carbs": "Carbohydrate (g)", "fat": "Fat (g)", "protein": "Protein (g)", "kcal": "Calorie (kcal)"}
 
 
-def prepare(path: Path) -> np.ndarray:
+DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json
+
+
+def prepare(path: Path, prep: dict = DINO_PREP) -> np.ndarray:
     from PIL import Image
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    s = 256 / min(w, h)
-    im = im.resize((round(w * s), round(h * s)), Image.BICUBIC)
+    s = prep["resize"] / min(w, h)
+    im = im.resize((round(w * s), round(h * s)), {"bicubic": Image.BICUBIC, "bilinear": Image.BILINEAR}[prep["interpolation"]])
     w, h = im.size
-    left, top = (w - 224) // 2, (h - 224) // 2
-    im = im.crop((left, top, left + 224, top + 224))
+    c = prep["crop"]
+    left, top = (w - c) // 2, (h - c) // 2
+    im = im.crop((left, top, left + c, top + c))
     return (np.asarray(im, dtype=np.float32) / 255.0).transpose(2, 0, 1)
 
 
@@ -65,9 +69,13 @@ def main():
     missing = int((~truth["path"].map(Path.is_file)).sum())
     truth = truth[truth["path"].map(Path.is_file)].reset_index(drop=True)
     session = ort.InferenceSession(str(args.model))
+    sidecar = args.model.parent / "preprocess.json"
+    prep = json.loads(sidecar.read_text()) if sidecar.is_file() else DINO_PREP
+    print(f"preparation: {prep['resize']} px short side, {prep['crop']} px crop, {prep['interpolation']}"
+          f"{'' if sidecar.is_file() else ' (no preprocess.json: DINOv2 v1 default)'}", flush=True)
     preds = []
     for k, p in enumerate(truth["path"]):
-        preds.append(session.run(None, {"pixels": prepare(p)[None]})[0][0])
+        preds.append(session.run(None, {"pixels": prepare(p, prep)[None]})[0][0])
         if k % 500 == 0:
             print(f"{k}/{len(truth)}", flush=True)
     pred = np.array(preds)

@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0",
-#                 "scikit-learn>=1.10", "onnx", "onnxruntime", "onnxscript"]
+#                 "scikit-learn>=1.10", "onnx", "onnxruntime", "onnxscript", "timm>=1.0.20"]
 # ///
 """One ONNX file that turns a food photo into grams and macros: DINOv2-base plus ridge heads (RM13, for the Hub).
 
@@ -36,35 +36,40 @@ import polars as pl
 sys.path.insert(0, str(Path(__file__).parent))
 from food_encoder_heads import TARGETS, fit_ridge, labels  # noqa: E402
 
-MODELS = ("facebook/dinov2-small", "facebook/dinov2-base")  # the encoder is the one the embeddings were built with
+MODELS = ("facebook/dinov2-small", "facebook/dinov2-base", "timm/vit_pe_core_large_patch14_336.fb")  # read from the embeddings
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic", "mean": MEAN, "std": STD}  # DINOv2's processor
 EXAMPLE = '''# Food photo -> grams and macros, with onnxruntime (pip install onnxruntime pillow numpy)
-import numpy as np, onnxruntime as ort
+import glob, json, numpy as np, onnxruntime as ort
 from PIL import Image
+
+P = json.load(open("preprocess.json"))  # resize, crop, interpolation: how this model wants a photo
 
 def prepare(path):
     im = Image.open(path).convert("RGB")
-    w, h = im.size; s = 256 / min(w, h)
-    im = im.resize((round(w * s), round(h * s)), Image.BICUBIC)
-    w, h = im.size; l, t = (w - 224) // 2, (h - 224) // 2
-    im = im.crop((l, t, l + 224, t + 224))
+    w, h = im.size; s = P["resize"] / min(w, h)
+    im = im.resize((round(w * s), round(h * s)), {"bicubic": Image.BICUBIC, "bilinear": Image.BILINEAR}[P["interpolation"]])
+    w, h = im.size; c = P["crop"]; l, t = (w - c) // 2, (h - c) // 2
+    im = im.crop((l, t, l + c, t + c))
     return (np.asarray(im, dtype=np.float32) / 255.0).transpose(2, 0, 1)[None]
 
-session = ort.InferenceSession("food_nutrition_dinov2.onnx")
+session = ort.InferenceSession(glob.glob("food_nutrition*.onnx")[0])
 mass, kcal, carbs, protein, fat = session.run(None, {"pixels": prepare("meal.jpg")})[0][0]
 print(f"{mass:.0f} g, {kcal:.0f} kcal, carbs {carbs:.0f} g, protein {protein:.0f} g, fat {fat:.0f} g")
 '''
 
 
-def prepare(path: Path) -> np.ndarray:
+def prepare(path: Path, prep: dict = DINO_PREP) -> np.ndarray:
+    """Short side to prep["resize"], centre crop prep["crop"], RGB in [0, 1], CHW (normalisation is in the graph)."""
     from PIL import Image
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    s = 256 / min(w, h)
-    im = im.resize((round(w * s), round(h * s)), Image.BICUBIC)
+    s = prep["resize"] / min(w, h)
+    im = im.resize((round(w * s), round(h * s)), {"bicubic": Image.BICUBIC, "bilinear": Image.BILINEAR}[prep["interpolation"]])
     w, h = im.size
-    left, top = (w - 224) // 2, (h - 224) // 2
-    im = im.crop((left, top, left + 224, top + 224))
+    c = prep["crop"]
+    left, top = (w - c) // 2, (h - c) // 2
+    im = im.crop((left, top, left + c, top + c))
     return (np.asarray(im, dtype=np.float32) / 255.0).transpose(2, 0, 1)
 
 
@@ -80,11 +85,24 @@ def main():
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     manifest = json.loads((args.emb.parent / "manifest.json").read_text())
-    if manifest["model"] not in MODELS or manifest["pooling"] != "cls+mean":
+    if manifest["model"] not in MODELS or manifest["pooling"] not in ("cls+mean", "timm cls+mean after 1 prefix tokens"):
         raise SystemExit(f"{args.emb} is {manifest['model']} / {manifest['pooling']}, not one of {MODELS} with cls+mean")
     MODEL = manifest["model"]
     import torch
     from transformers import AutoModel
+    use_timm = MODEL.startswith("timm/")
+    if use_timm:
+        import math
+        import timm
+        encoder = timm.create_model("hf-hub:" + MODEL, pretrained=True).eval()
+        cfg = timm.data.resolve_data_config({}, model=encoder)
+        side = cfg["input_size"][1]
+        prep = {"resize": math.floor(side / cfg["crop_pct"]), "crop": side, "interpolation": cfg["interpolation"],
+                "mean": list(cfg["mean"]), "std": list(cfg["std"])}  # what timm's eval transform does
+        prefix = encoder.num_prefix_tokens
+    else:
+        encoder = AutoModel.from_pretrained(MODEL, torch_dtype=torch.float32).eval()
+        prep, prefix = DINO_PREP, 1
     emb = pl.read_parquet(args.emb)
     lab = labels(args.food, emb)
     tr = (lab["set"] == "n5k_train").to_numpy() if args.pool == "n5k" else lab["set"].str.ends_with("_train").to_numpy()
@@ -107,29 +125,31 @@ def main():
     class Chain(torch.nn.Module):
         def __init__(self):
             super().__init__()
-            self.enc = AutoModel.from_pretrained(MODEL, torch_dtype=torch.float32).eval()
+            self.enc = encoder
             self.head = torch.nn.Linear(w_mat.shape[1], len(TARGETS))
             self.head.weight.data = torch.tensor(w_mat, dtype=torch.float32)
             self.head.bias.data = torch.tensor(b_vec, dtype=torch.float32)
-            self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
-            self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
+            self.register_buffer("mean", torch.tensor(prep["mean"]).view(1, 3, 1, 1))
+            self.register_buffer("std", torch.tensor(prep["std"]).view(1, 3, 1, 1))
 
         def forward(self, pixels):
-            h = self.enc(pixel_values=(pixels - self.mean) / self.std).last_hidden_state
-            return torch.clamp(self.head(torch.cat([h[:, 0], h[:, 1:].mean(1)], dim=1)), min=0.0)
+            x = (pixels - self.mean) / self.std
+            h = self.enc.forward_features(x) if use_timm else self.enc(pixel_values=x).last_hidden_state
+            return torch.clamp(self.head(torch.cat([h[:, 0], h[:, prefix:].mean(1)], dim=1)), min=0.0)
 
     chain = Chain().eval()
     args.out.mkdir(parents=True, exist_ok=True)
-    onnx_path = args.out / "food_nutrition_dinov2.onnx"
+    onnx_path = args.out / ("food_nutrition_dinov2.onnx" if not use_timm else "food_nutrition.onnx")
+    (args.out / "preprocess.json").write_text(json.dumps({**prep, "range": "RGB in [0, 1], NCHW; normalisation is in the graph"}, indent=1) + "\n")
     with torch.inference_mode():
-        torch.onnx.export(chain, torch.rand(1, 3, 224, 224), onnx_path, input_names=["pixels"], output_names=["nutrition"],
+        torch.onnx.export(chain, torch.rand(1, 3, prep["crop"], prep["crop"]), onnx_path, input_names=["pixels"], output_names=["nutrition"],
                           dynamic_axes={"pixels": {0: "n"}, "nutrition": {0: "n"}}, opset_version=17, dynamo=False)
     import onnxruntime as ort
     session = ort.InferenceSession(str(onnx_path))
     test = sorted({r["dish"]: r for r in csv.DictReader((args.food / "nutrition5k/estimates.csv").open())}.values(),
                   key=lambda r: r["dish"])
     names = {"mass": "true_mass_g", "kcal": "true_kcal", "carbs": "true_carbs_g", "protein": "true_protein_g", "fat": "true_fat_g"}
-    pred = np.concatenate([session.run(None, {"pixels": prepare(args.food / "nutrition5k/img" / r["dish"] / "rgb.png")[None]})[0]
+    pred = np.concatenate([session.run(None, {"pixels": prepare(args.food / "nutrition5k/img" / r["dish"] / "rgb.png", prep)[None]})[0]
                            for r in test])
     truth = np.array([[float(r[names[t]]) for t in TARGETS] for r in test])
     train_mean = np.array([np.nanmean(lab[t].to_numpy()[tr].astype(float)) for t in TARGETS])
