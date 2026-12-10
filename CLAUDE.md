@@ -197,6 +197,11 @@ machine and this project that reading the code does not reveal.
   you to put trained models or datasets on hf and as urls, you make issues that are like ideas but nobody without
   senior level of experience can implement them. Also, you should use language good for average politechnica
   student".
+- A food model is always scored on nutrition datasets it never trained on, not even in part, beside any held-out
+  part of its own datasets; and models meant for use train on several datasets, not one. The owner, 2026-12-10:
+  "when you check food you should ALWAYS check how it evaluate nutiors datasets it was never (even partially trained
+  on). It is the major rule. Also, I think students will more use models thatn fine-tune, so please use not only one
+  dataset but multiple".
 
 ## Seats
 
