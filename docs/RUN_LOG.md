@@ -218,6 +218,11 @@ Nutrition5k and NutritionVerse, SigLIP2 on FPB, each beating the training mean c
 three. Verdict: with three sources, a frozen-encoder head does not generalise to a new dataset; the five-source run
 (with OmniFood8K and DFood-TJ, the builder's) and an end-to-end fine-tune are the next readings.
 
+PE-Spatial-L/14 (job 6795550) and SigLIP2-SO400M (job 6795552), scored the same way: PE-Spatial's `all` head gives
+the lowest FPB plate error of any head, 108.2 [88.8, 129.4] (against Codex -34.2 [-75.4, +6.7], no difference shown),
+NV carbs 20.3, N5k carbs 7.6 (n5k pool). SigLIP2-SO400M trained on Nutrition5k alone carries further than the others
+to NutritionVerse, 22.6 [13.8, 35.0] where the other n5k-pool heads sit at 26 to 33 g; N5k carbs 6.5; FPB 192.4 (all).
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
