@@ -7,8 +7,10 @@
 
     uv run --script scripts/export_food_onnx.py --food FOOD_DIR --emb EMB_DIR/embeddings.parquet --out OUT_DIR
 
-The heads are `food_encoder_heads.py`'s ridge heads trained on Nutrition5k's training photos only (its licence, CC BY
-4.0, allows sharing; the other food sets are non-commercial), on the cached DINOv2-base embeddings, each penalty chosen
+The heads are `food_encoder_heads.py`'s ridge heads, on the cached DINOv2-base embeddings, trained with `--pool n5k` on
+Nutrition5k's training photos only (its licence, CC BY 4.0, allows sharing: v1), or with `--pool all` on every labelled
+training photo of every dataset the embeddings hold (non-commercial sets included, so CC BY-NC: v2; each head where
+its target is known, FPB giving mass only), each penalty chosen
 by 5-fold cross-validation grouped by dish. Their standardisation is folded into the weights, and the whole chain
 (normalise, DINOv2-base, class token and mean patch, the five heads, clip at 0) is exported as one graph.
 
@@ -71,6 +73,9 @@ def main():
     parser.add_argument("--food", type=Path, required=True)
     parser.add_argument("--emb", type=Path, required=True, help="a food_encoder_embed.py build of facebook/dinov2-base")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--pool", choices=["n5k", "all"], default="n5k",
+                        help="n5k: Nutrition5k training photos only (CC BY 4.0, v1); all: every labelled training photo of "
+                             "every dataset in the embeddings (non-commercial sets included, v2)")
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
@@ -81,15 +86,18 @@ def main():
     from transformers import AutoModel
     emb = pl.read_parquet(args.emb)
     lab = labels(args.food, emb)
-    tr = (lab["set"] == "n5k_train").to_numpy()
+    tr = (lab["set"] == "n5k_train").to_numpy() if args.pool == "n5k" else lab["set"].str.ends_with("_train").to_numpy()
     x = emb.select(pl.selectors.starts_with("emb_")).to_numpy().astype(np.float64)[tr]
     mu, sd = x.mean(0), x.std(0)
     sd[sd == 0] = 1.0
     xs = (x - mu) / sd
     weights, biases, alphas = [], [], {}
+    counts = {}
     for t in TARGETS:
-        y = lab[t].to_numpy()[tr].astype(float)
-        model, alphas[t] = fit_ridge(xs, y, lab["group"].to_numpy()[tr])
+        known = lab[t].is_not_null().to_numpy()[tr]  # FPB has mass only: each head trains where its target is known
+        y = lab[t].to_numpy()[tr][known].astype(float)
+        model, alphas[t] = fit_ridge(xs[known], y, lab["group"].to_numpy()[tr][known])
+        counts[t] = int(known.sum())
         w = model.coef_ / sd  # fold the standardisation into the weights
         weights.append(w)
         biases.append(model.intercept_ - float((model.coef_ * mu / sd).sum()))
@@ -123,12 +131,13 @@ def main():
     pred = np.concatenate([session.run(None, {"pixels": prepare(args.food / "nutrition5k/img" / r["dish"] / "rgb.png")[None]})[0]
                            for r in test])
     truth = np.array([[float(r[names[t]]) for t in TARGETS] for r in test])
-    train_mean = np.array([lab[t].to_numpy()[tr].astype(float).mean() for t in TARGETS])
+    train_mean = np.array([np.nanmean(lab[t].to_numpy()[tr].astype(float)) for t in TARGETS])
     scores = {t: {"mae": float(np.abs(pred[:, k] - truth[:, k]).mean()), "mean_guess_mae": float(np.abs(train_mean[k] - truth[:, k]).mean())}
               for k, t in enumerate(TARGETS)}
     scores["test"] = "Nutrition5k, 60 held-out dishes (overhead photo), prepared as example.py prepares a photo"
     (args.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
-    (args.out / "heads.json").write_text(json.dumps({"targets": TARGETS, "alphas": alphas, "trained_on": "Nutrition5k training dishes (2,755 photos)",
+    (args.out / "heads.json").write_text(json.dumps({"targets": TARGETS, "alphas": alphas, "pool": args.pool, "trained_on": counts,
+                                                     "sets": sorted(set(lab["set"].to_numpy()[tr].tolist())),
                                                      "encoder": MODEL, "pooling": "class token and mean patch token"}, indent=1) + "\n")
     (args.out / "example.py").write_text(EXAMPLE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
