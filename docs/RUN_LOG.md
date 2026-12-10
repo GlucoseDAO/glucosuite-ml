@@ -177,6 +177,29 @@ PE-Core-L/14 (Meta Perception Encoder, 2025, Apache-2.0; job 6795548): N5k carbs
 19.0 [14.7, 23.7] (all), the lowest NV head yet, level with Codex (+1.1 [-11.8, +10.9]) and Opus (18.1); FPB plate 133.7
 [115.2, 154.6] (all), no difference from Codex (-8.7 [-46.2, +26.3]).
 
+Platonic JEPA route (`rm13_platonic.py`, job 6795647, `5eacea9`, `results/food-platonic-dinov2-v1/`), the paper's
+method as its authors apply it: DINOv2-B photo embeddings tied by one orthonormal map (Procrustes, fitted on the
+training photos and their builder-written nutrition captions, `food-captions-v1`) to the Platonic JEPA BERT-L text
+space; a test photo's nutrition is the mean of its 10 nearest training captions' labels. Controls on the same photos:
+the 10 nearest training photos in DINOv2's own space (`image-knn`) and a ridge head (centred, not scaled, so a little
+weaker than the builder's heads on FPB). MAE, 95 % bootstrap over dishes:
+
+| Pool, test | Platonic | image-knn | ridge |
+|---|---|---|---|
+| n5k, N5k carbs | 7.4 [5.7, 9.1] | 5.9 [4.6, 7.4] | 5.6 [4.5, 6.8] |
+| n5k, NV carbs | 29.6 | 26.7 | 26.8 |
+| n5k, FPB plate | 240.5 | 227.4 | 260.5 |
+| all, N5k carbs | 8.3 | 5.9 | 9.6 |
+| all, NV carbs | 37.0 [24.5, 51.9] | 19.4 [13.7, 26.8] | 19.4 |
+| all, FPB plate | 124.7 [99.6, 151.2] | 119.0 [96.9, 141.0] | 171.2 |
+
+Alignment on the Nutrition5k test, mutual 10-NN between mapped photos and their own captions: 0.35, against chance
+0.17. Reading: the photo and caption spaces do align (twice chance), but reading nutrition through the text side is
+never better than the nearest photos in the image space itself, and worse on NutritionVerse (+17.6 g). The text JEPA was
+trained on Wikipedia sentences and reads a caption's numbers poorly; the paper tied it to DINOv2-g, we to DINOv2-B.
+Verdict: on our tests the Platonic route adds nothing over nearest-neighbour search in the photo space. A by-product:
+nearest photos (`image-knn`) is a strong, simple head, the best FPB number among the heads (119.0 g) with no fitting.
+
 Learning curve (`rm13_heads_curve.py`, job 6795471, `results/food-heads-curve-v1.csv`): the `all` heads retrained
 on 10, 25, 50 and 100 % of the training dishes of every source, three draws each below 100 %. MAE, mean of the draws:
 
