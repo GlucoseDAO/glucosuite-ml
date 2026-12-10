@@ -168,3 +168,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   encoder patch tokens; layer from kron-fm's `scripts/vendor_kronlstm.py`.
 - Night HRV built and handed over (648736960): nightly Spearman 0.79 with Oura, watch ~16 ms high; participants 1,
   2, 11, 23 disagree on HR at every lag (likely no watch at night).
+- MM-Food-100K table at `food/mm-food-100k/` (OpenRAIL-M, non-commercial; estimated, not weighed): photos are URLs
+  (~1.4 MB each, ~140 GB for all). Plan: 20k, resized to 512 px, after the encoder queue. Recipe1M+ mirrors on the Hub
+  carry no licence: not used to get around MIT's registration.
