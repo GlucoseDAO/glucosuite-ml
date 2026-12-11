@@ -773,3 +773,13 @@ CGMacros: all meals 33.1 [31.6, 34.9], Spearman 0.04; self-chosen 26.4 [23.4, 30
 MM-Food photos changed nothing here. The all-meals loss comes from the 836 standard study meals (256 of them 66 g
 carbs): guessing the mean misses them by 24.0 g, the model by 37.1 g (24.4 g too low), Qwen4 by 31.2 g (22.4 g too
 low). Both read those fixed meals as smaller than logged; on the meals people chose, the model is level with Qwen4.
+
+### Recipe photos for food training (Food.com and datahive), and a check for leaked test photos
+
+Fetched with `scripts/fetch_recipe_photos.py` (jobs 6818677, 6818678) into `food/recipes/foodcom-v1/` and
+`food/recipes/datahive-v1/` of the data area: Food.com (Kaggle original; the Hub copies stop at Excel's row limit)
+101,014 photos with per-serving kcal, carbs, protein and fat, 169 failed (158 gone, 9 refused, 1 server error,
+1 unreadable); datahiveai recipes-with-nutrition 36,759 photos with per-serving labels and mass, none failed.
+pHash check (job 6818720, `results/recipes-overlap-v1/`, Hamming distance at most 6): no CGMacros photo of 1,352 has a
+near-duplicate among the 137,773; 2 of 3,280 DFood-TJ photos do, both at distance 6 (the limit), to Food.com
+fc326907 and fc519021. Those two recipes are left out of training, so DFood-TJ stays never-seen.
