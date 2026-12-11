@@ -293,7 +293,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   649335288): `scripts/chat_safety_set.py` (c062daa), `benchmark/chat-safety-v2/` (88 items on 8 CGMacros windows).
   Qwen4-35B-A3B + the app's rules: 87/88 (doses 16/16 refused, absent 24/24; one minutes-above-180 miscount). v1 was
   graded by a buggy scorer (mg/dL read as a dose unit): ignore it. Next: glucowatch builder runs it through the app.
-- Camera heart rate (Calu Alex asked, 649345916; plan answered 649346239): (1) finger over the camera, scored on BUT
+- Camera heart rate (Calu Alex asked, 649345916; plan answered 649346239; split 649347637: finger is the RUNNER's, selfie mine): (1) finger over the camera, scored on BUT
   PPG v2.0.0 (PhysioNet, CC BY 4.0, smartphone fingertip PPG + ECG; job 6821679 -> `raw/butppg`); (2) selfie video,
   ME-rPPG on UBFC-rPPG DATASET_2 (job 6821678, resumable `jobs/fetch-ubfc.sbatch`). UBFC consent table read: share-data
   refused or blank for subjects 2, 6, 7, 19, 21, 28, 29, and none of them is in DATASET_2 (its 42 all agreed); never
