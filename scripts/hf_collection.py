@@ -36,6 +36,8 @@ MODELS = (
      "Heart | vascular age from a pulse wave (PPG)."),
     ("watch-activity-wisdm", "movement", "wear-os",
      "Movement | activity (and an eating guess) from a Wear OS watch's motion sensors."),
+    ("watch-exercise-mmfit", "movement", "wear-os",
+     "Movement | which of ten gym exercises, or rest, from a Wear OS watch; 95 % right on people it never saw. No rep count."),
     ("gait-steps-phone-pocket", "movement", "phone-sensors",
      "Movement | steps and how even they are, phone in a trouser pocket. Passed the emulator."),
     ("face-expression-emotiefflib", "face", "phone-camera",
