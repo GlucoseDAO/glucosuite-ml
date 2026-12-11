@@ -1,0 +1,40 @@
+"""Tests for score_rppg_mcd: the wall-clock readers, the grid, and the rise after squats, on MCD-rPPG's line formats."""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from score_rppg_mcd import clock, on_grid, rise  # noqa: E402
+
+
+def test_clock_reads_both_mcd_formats(tmp_path):
+    """`<frame> <date> <time>` (meta) and `<value>   <date> <time>` (ppg/*.PW, CRLF), as in the release."""
+    meta = tmp_path / "meta.txt"
+    meta.write_text("1  2023-11-13 14:18:09.874189\n2  2023-11-13 14:18:09.921058\n\n")
+    pw = tmp_path / "x.PW"
+    pw.write_bytes(b"104   2023-11-13 14:18:09.873186\r\n105   2023-11-13 14:18:10.873186\r\n")
+    idx, t = clock(meta, 0)
+    assert idx.tolist() == [1, 2] and np.isclose(t[1] - t[0], 0.046869)
+    v, s = clock(pw, 0)
+    assert v.tolist() == [104, 105] and np.isclose(s[0], 14 * 3600 + 18 * 60 + 9.873186) and np.isclose(s[1] - s[0], 1.0)
+
+
+def test_on_grid_recovers_a_sine_from_uneven_frames():
+    rng = np.random.default_rng(1)
+    t = np.cumsum(rng.uniform(0.03, 0.05, 2000))
+    x = np.sin(2 * np.pi * 1.2 * t)
+    g = on_grid(t, x, 10.0, 40.0)
+    grid = np.arange(10.0, 40.0, 1 / 30)
+    assert len(g) == len(grid) and np.abs(g - np.sin(2 * np.pi * 1.2 * grid)).max() < 0.05
+
+
+def test_rise_pairs_each_persons_before_and_after():
+    rows = []
+    for k, (b, a, mb, ma) in enumerate([(70, 95, 72, 90), (80, 100, 79, 104), (65, 75, 70, 66), (90, 120, 88, 118)]):
+        rows += [{"person": str(k), "step": "before", "hr_model": mb, "hr_truth": b},
+                 {"person": str(k), "step": "after", "hr_model": ma, "hr_truth": a}]
+    rows.append({"person": "9", "step": "before", "hr_model": 60, "hr_truth": 60})  # no after: left out
+    r = rise(rows)
+    assert r["people"] == 4 and np.isclose(r["truth_mean_rise_bpm"], np.mean([25, 20, 10, 30]))
+    assert r["share_model_rose_when_truth_rose"] == 0.75 and np.isclose(r["spearman"], 0.8)

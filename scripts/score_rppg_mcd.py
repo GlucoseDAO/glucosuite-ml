@@ -1,0 +1,164 @@
+# /// script
+# requires-python = ">=3.11,<3.13"
+# dependencies = ["onnxruntime", "numpy>=1.26,<2", "scipy", "opencv-python-headless", "mediapipe==0.10.18"]
+# ///
+"""Heart rate from a phone's face video with ME-rPPG, scored on MCD-rPPG, a dataset it never trained on.
+
+    uv run --script scripts/score_rppg_mcd.py --model ME_RPPG_DIR --mcd MCD_DIR --out OUT_DIR [--people 100] [--workers 8]
+
+MCD-rPPG (Egorov et al. 2025, CC BY 4.0, https://huggingface.co/datasets/kyegorov/mcd_rppg): 600 people filmed for
+3 minutes at rest and again after 15 squats, by three cameras at once; here only the phone (`IriunWebcam`, a phone used
+as a webcam, from the right side). Truth is the fingertip PPG at 100 Hz (`ppg/<id>_<step>.PW`: value, wall-clock time),
+matched to the video by the wall-clock time of every frame (`meta/<id>_IriunWebcam_<step>.txt`); the release's own
+`ppg_sync/` is not used. `db.csv` lists the recordings.
+
+The face crop and the model are `score_rppg_ubfc.py`'s (ME-rPPG at bec0855, MIT), fed each frame's real time step.
+The model's pulse is put on a 30 Hz grid by the frames' times, then cut into 30 s windows, as is the PPG. Per window,
+heart rate is the Welch peak between 30 and 180 bpm of each. Reported, as in the UBFC scorer: mean absolute error,
+root mean square error, Pearson r and bias over windows, beside guessing the mean of everyone else's windows; and how
+well the model sees the rise after squats: per person, the after-minus-before change of the mean heart rate, model
+against truth (Spearman, and the share where both say it rose). `--people N` takes N people by seed 7, both recordings
+each; frames without a face found are counted per video.
+
+Written to OUT_DIR (new): `windows.csv`, `scores.json`. Phone camera, at a side angle, in a lab: not a selfie in a
+kitchen; said in the scores.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from score_rppg_ubfc import face_crops, heart_rate, summarise  # noqa: E402
+
+WINDOW_S, GRID_HZ = 30.0, 30.0
+
+
+def clock(path: Path, column: int) -> tuple[np.ndarray, np.ndarray]:
+    """(values, seconds since midnight) from a file of `<value> <date> <time>` or `<index> <date> <time>` lines."""
+    vals, secs = [], []
+    for line in path.read_text().splitlines():
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        t = datetime.strptime(f"{parts[1]} {parts[2]}", "%Y-%m-%d %H:%M:%S.%f")
+        vals.append(float(parts[column]))
+        secs.append(t.hour * 3600 + t.minute * 60 + t.second + t.microsecond / 1e6)
+    return np.array(vals), np.array(secs)
+
+
+def on_grid(t: np.ndarray, x: np.ndarray, start: float, end: float, hz: float = GRID_HZ) -> np.ndarray:
+    """x sampled at times t, linearly interpolated onto a uniform grid from start to end."""
+    grid = np.arange(start, end, 1 / hz)
+    return np.interp(grid, t, x)
+
+
+def pulse_timed(model_dir: Path, video: Path, times: np.ndarray):
+    """ME-rPPG's pulse per frame, each frame given its own time step; returns (pulse, frame times kept, missed)."""
+    import onnxruntime as ort
+    session = ort.InferenceSession(str(model_dir / "model.onnx"))
+    state = {k: np.array(v, dtype=np.float32) for k, v in json.loads((model_dir / "state.json").read_text()).items()}
+    names = list(state)
+    out, kept, missed = [], [], 0
+    steps = np.diff(times, prepend=times[0] - np.median(np.diff(times)))
+    for k, (img, found) in enumerate(face_crops(video)):
+        if k >= len(times):
+            break
+        missed += not found
+        result = session.run(None, {"arg_0.1": img[None, None], "onnx::Mul_37": np.array([steps[k]], dtype=np.float32), **state})
+        out.append(float(np.asarray(result[0]).ravel()[0]))
+        kept.append(times[k])
+        state = dict(zip(names, result[1:]))
+    return np.array(out), np.array(kept), missed
+
+
+def windows(model_dir: Path, mcd: Path, pid: str, step: str) -> list[dict]:
+    frames_idx, frame_t = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
+    ppg, ppg_t = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
+    bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t)
+    if len(kept) < 2:
+        return []
+    start, end = max(kept[0], ppg_t[0]), min(kept[-1], ppg_t[-1])
+    rows = []
+    for k in range(int((end - start) // WINDOW_S)):
+        a = start + k * WINDOW_S
+        x = on_grid(kept, bvp, a, a + WINDOW_S)
+        g = on_grid(ppg_t, ppg, a, a + WINDOW_S)
+        rows.append({"person": pid, "step": step, "window": k, "frames": len(kept), "frames_without_face": missed,
+                     "hr_model": heart_rate(x, GRID_HZ), "hr_truth": heart_rate(g, GRID_HZ)})
+    return rows
+
+
+def rise(rows: list[dict]) -> dict:
+    """Per person with both recordings: after-minus-before mean heart rate, model against truth."""
+    from scipy.stats import spearmanr
+    by: dict = {}
+    for r in rows:
+        by.setdefault(r["person"], {}).setdefault(r["step"], []).append((r["hr_model"], r["hr_truth"]))
+    d = [(np.mean([m for m, _ in s["after"]]) - np.mean([m for m, _ in s["before"]]),
+          np.mean([t for _, t in s["after"]]) - np.mean([t for _, t in s["before"]]))
+         for s in by.values() if "after" in s and "before" in s]
+    if len(d) < 3:
+        return {"people": len(d)}
+    m, t = np.array(d).T
+    return {"people": len(d), "spearman": float(spearmanr(m, t)[0]), "truth_mean_rise_bpm": float(t.mean()),
+            "model_mean_rise_bpm": float(m.mean()), "share_model_rose_when_truth_rose": float(np.mean(m[t > 0] > 0)) if (t > 0).any() else None}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--model", type=Path, required=True, help="ME-rPPG folder: model.onnx, state.json")
+    parser.add_argument("--mcd", type=Path, required=True, help="MCD-rPPG folder: db.csv, video/, meta/, ppg/")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--people", type=int, default=0, help="this many people by seed 7 (0: all)")
+    parser.add_argument("--workers", type=int, default=1)
+    args = parser.parse_args()
+    if args.out.exists() and any(args.out.iterdir()):
+        raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
+    with (args.mcd / "db.csv").open() as f:
+        recs = sorted({(r["patient_id"], r["step"]) for r in csv.DictReader(f) if r["camera"] == "IriunWebcam"})
+    have = [(p, s) for p, s in recs if (args.mcd / "video" / f"{p}_IriunWebcam_{s}.avi").is_file()]
+    if len(have) < len(recs):
+        print(f"{len(recs) - len(have)} of {len(recs)} phone videos not downloaded: scored without them", flush=True)
+    people = sorted({p for p, _ in have})
+    if args.people:
+        people = sorted(random.Random(7).sample(people, min(args.people, len(people))))
+    todo = [(p, s) for p, s in have if p in set(people)]
+    if not todo:
+        raise SystemExit(f"no phone videos under {args.mcd}/video")
+    from concurrent.futures import ProcessPoolExecutor
+    rows = []
+    with ProcessPoolExecutor(args.workers) as pool:
+        for k, part in enumerate(pool.map(windows, [args.model] * len(todo), [args.mcd] * len(todo),
+                                          [p for p, _ in todo], [s for _, s in todo])):
+            rows += part
+            if k % 20 == 0:
+                print(f"{k + 1}/{len(todo)} videos", flush=True)
+    who = np.array([r["person"] for r in rows])
+    scores = {"model": "ME-rPPG at bec0855", "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth",
+              "window_s": WINDOW_S, "videos": len(todo), "videos_missing": len(recs) - len(have),
+              "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values())),
+              "heart_rate_bpm": summarise(np.array([r["hr_model"] for r in rows]), np.array([r["hr_truth"] for r in rows]), who),
+              "rise_after_squats": rise(rows)}
+    for step in ("before", "after"):
+        sel = [r for r in rows if r["step"] == step]
+        scores[f"heart_rate_bpm_{step}"] = summarise(np.array([r["hr_model"] for r in sel]), np.array([r["hr_truth"] for r in sel]),
+                                                     np.array([r["person"] for r in sel]))
+    args.out.mkdir(parents=True, exist_ok=True)
+    with (args.out / "windows.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    (args.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
+    print(json.dumps(scores, indent=1))
+
+
+if __name__ == "__main__":
+    main()

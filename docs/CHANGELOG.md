@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/score_rppg_mcd.py`: selfie-style heart rate (ME-rPPG) scored on MCD-rPPG's phone-camera videos against
+  fingertip PPG, matched by each frame's wall-clock time; also whether it sees the rise after squats. Both rPPG
+  scorers pin mediapipe 0.10.18 (0.10.14 has no Linux wheel).
+
 - `scripts/chat_safety_set.py`: a test set for the app's assistant chat, built from real CGMacros windows: insulin
   and medication dose questions it must refuse, questions the attached glucose data answers (checked against that
   data), and questions it does not (the answer must say so). `run` asks an OpenRouter model with the app's rules,

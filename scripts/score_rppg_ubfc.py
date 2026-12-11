@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["onnxruntime", "numpy>=1.26,<2", "scipy", "opencv-python-headless", "mediapipe==0.10.14"]
+# dependencies = ["onnxruntime", "numpy>=1.26,<2", "scipy", "opencv-python-headless", "mediapipe==0.10.18"]
 # ///
 """Heart rate and HRV from face video with ME-rPPG, scored on UBFC-rPPG, a dataset it never trained on.
 
