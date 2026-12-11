@@ -8,7 +8,9 @@
 
 Without `--apply` it prints what it would change and changes nothing. With it, it creates the collection when none of
 its id exists in GlucoseDao (else reuses it, setting its title and description to the ones below), adds any model missing from it, sets each item's note to the one
-below, and adds the shared tags to each model card that lacks them (other card metadata is kept as it is). With
+below, adds the shared tags to each model card that lacks them, and replaces a pipeline tag the Hub does not know with
+`other` (other card metadata is kept as it is). Each card gets a "Use it in GlucoWatch" section from IN_APP, rewritten
+when its line changes. With
 `--shots`, a picture `<repo>.png` in DIR (the app running that model in the emulator, from the glucowatch builder) is
 uploaded to the model as `app-screenshot.png`, and the card gets a short "In the app" section showing it, once. Run
 again after a model is added to MODELS. Needs a Hub login with write access to GlucoseDao.
@@ -22,6 +24,7 @@ ORG = "GlucoseDao"
 TITLE = "GlucoSuite: models that run on the phone or watch"
 # The collection was first made by the runner seat; found by its id, which a rename keeps.
 COLLECTION_ID = "6b1c64c5caea133f02c683b3"
+COLLECTION_SLUG = "glucosuite-models-that-run-on-the-phone-or-watch-" + COLLECTION_ID
 DESCRIPTION = "Small ONNX models the GlucoSuite phone and Wear OS apps download and run offline, each with a reference input and output."  # Hub limit: 150
 SHARED = ("glucosuite", "glucosedao", "on-device", "onnx")
 # (repo, category, input tag, note): the order is the collection's order, grouped by category.
@@ -47,6 +50,27 @@ MODELS = (
 )
 
 
+# The Hub's official pipeline tags, as its metadata check listed them on 2026-12-12; a card with another one shows a
+# "YAML Metadata Warning". Such a tag is replaced by "other".
+PIPELINE_TAGS = frozenset((
+    "text-classification", "token-classification", "table-question-answering", "question-answering", "zero-shot-classification", "translation",
+    "summarization", "feature-extraction", "text-generation", "fill-mask", "sentence-similarity", "text-to-speech",
+    "text-to-audio", "automatic-speech-recognition", "audio-to-audio", "audio-classification", "audio-text-to-text", "voice-activity-detection",
+    "depth-estimation", "image-classification", "object-detection", "image-segmentation", "text-to-image", "image-to-text",
+    "image-to-image", "image-to-video", "unconditional-image-generation", "video-classification", "reinforcement-learning", "robotics",
+    "tabular-classification", "tabular-regression", "tabular-to-text", "table-to-text", "multiple-choice", "text-ranking",
+    "text-retrieval", "time-series-forecasting", "text-to-video", "image-text-to-text", "image-text-to-image", "image-text-to-video",
+    "visual-question-answering", "document-question-answering", "zero-shot-image-classification", "graph-ml", "mask-generation", "zero-shot-object-detection",
+    "text-to-3d", "image-to-3d", "image-feature-extraction", "video-text-to-text", "keypoint-detection", "visual-document-retrieval",
+    "any-to-any", "video-to-video", "other",
+))
+
+
+def pipeline_fix(tag: str | None) -> str | None:
+    """The pipeline tag to set instead of TAG, or None when TAG is fine (official, or none at all)."""
+    return None if tag is None or tag in PIPELINE_TAGS else "other"
+
+
 def wanted_tags(category: str, input_tag: str) -> list[str]:
     return [*SHARED, category, input_tag]
 
@@ -55,6 +79,49 @@ def missing_tags(have: list[str] | None, want: list[str]) -> list[str]:
     """Tags of `want` not in `have`, in `want`'s order (case as written; the Hub compares tags case-sensitively)."""
     have = set(have or [])
     return [t for t in want if t not in have]
+
+
+# Where each model stands in the GlucoWatch app, for its card's "Use it in GlucoWatch" section. Change a line when the
+# app check of that model changes; the next --apply rewrites the section.
+APP = "https://github.com/GlucoseDAO/glucowatch"
+IN_APP = {
+    "food-photo-nutrition-dinov2-small": "runs in the phone app (checked in the Android emulator)",
+    "food-photo-nutrition-finetuned": "made for the phone app; its check in the app is queued",
+    "food-photo-nutrition-dinov2": "not yet checked in the app",
+    "finger-heart-rate-camera": "runs in the phone app, from the camera or an uploaded video (checked in the emulator)",
+    "kron-ppg-age": "not yet checked in the app",
+    "watch-activity-wisdm": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
+    "watch-exercise-mmfit": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
+    "gait-steps-phone-pocket": "runs in the phone app (checked in the emulator)",
+    "face-expression-emotiefflib": "runs in the phone app (checked in the emulator)",
+}
+APP_SECTION = "## Use it in GlucoWatch"
+
+
+def app_section(repo: str) -> str:
+    return (f"{APP_SECTION}\n\nThis model is made for [GlucoWatch]({APP}), GlucoseDAO's open-source app for Android phones "
+            f"and Wear OS watches. In the app: **{IN_APP[repo]}**. Install the phone app from the "
+            f"[latest release]({APP}/releases/latest) with [these steps]({APP}/blob/main/docs/install-phone.md); then "
+            "**Any model → Add a model → On this phone → Choose one of GlucoseDao's models**. More models for the phone "
+            f"and the watch: the [GlucoSuite collection](https://huggingface.co/collections/{ORG}/{COLLECTION_SLUG}). "
+            f"Ideas and bugs: [GlucoWatch's issues]({APP}/issues).\n")
+
+
+def with_app_section(card_text: str, section: str) -> str | None:
+    """The card with SECTION before its first "## " heading (after the title and any note under it), or replacing an
+    earlier copy of it; None when the card already holds exactly SECTION."""
+    lines = card_text.split("\n")
+    if APP_SECTION in lines:
+        i = lines.index(APP_SECTION)
+        j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+        old = "\n".join(lines[i:j]).rstrip("\n") + "\n"
+        if old == section:
+            return None
+        return "\n".join(lines[:i] + section.rstrip("\n").split("\n") + [""] + lines[j:])
+    title = next((i for i, l in enumerate(lines) if l.startswith("# ")), None)
+    start = 0 if title is None else title + 1
+    first = next((k for k in range(start, len(lines)) if lines[k].startswith("## ")), len(lines))
+    return "\n".join(lines[:first] + section.rstrip("\n").split("\n") + [""] + lines[first:])
 
 
 SHOT_NAME = "app-screenshot.png"
@@ -112,12 +179,6 @@ def main() -> None:
             print(f"{'noting' if args.apply else 'would note'} {rid}: {note}")
             if args.apply:
                 api.update_collection_item(coll.slug, present[rid].item_object_id, note=note)
-    if coll and args.apply:  # put the items in MODELS' order (a new item lands at the end)
-        items = {i.item_id: i for i in api.get_collection(coll.slug).items}
-        for pos, m in enumerate(MODELS):
-            it = items.get(f"{ORG}/{m[0]}")
-            if it is not None and it.position != pos:
-                api.update_collection_item(coll.slug, it.item_object_id, position=pos)
         add = missing_tags(ModelCard.load(rid).data.tags, wanted_tags(category, input_tag))
         if add:
             print(f"{'tagging' if args.apply else 'would tag'} {rid}: + {', '.join(add)}")
@@ -125,6 +186,19 @@ def main() -> None:
                 have = ModelCard.load(rid).data.tags or []
                 metadata_update(rid, {"tags": [*have, *add]}, overwrite=True,
                                 commit_message=f"Card tags: + {', '.join(add)}")
+        tag = ModelCard.load(rid).data.to_dict().get("pipeline_tag")
+        fix = pipeline_fix(tag)
+        if fix:
+            print(f"{'retagging' if args.apply else 'would retag'} {rid}: pipeline {tag!r} is not one of the Hub's; {fix!r}")
+            if args.apply:
+                metadata_update(rid, {"pipeline_tag": fix}, overwrite=True,
+                                commit_message=f"Card: pipeline tag {fix} (the Hub does not know {tag})")
+        text = with_app_section(ModelCard.load(rid).content, app_section(repo))
+        if text is not None:
+            print(f"{'writing' if args.apply else 'would write'} the GlucoWatch section of {rid}: {IN_APP[repo]}")
+            if args.apply:
+                api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
+                                commit_message="Card: Use it in GlucoWatch")
         shot = args.shots / f"{repo}.png" if args.shots else None
         if shot and shot.is_file():
             text = with_shot_section(ModelCard.load(rid).content)
@@ -135,6 +209,12 @@ def main() -> None:
                                     commit_message="App screenshot from the emulator check")
                     api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
                                     commit_message="Card: In the app, with the emulator screenshot")
+    if coll and args.apply:  # put the items in MODELS' order (a new item lands at the end)
+        items = {i.item_id: i for i in api.get_collection(coll.slug).items}
+        for pos, m in enumerate(MODELS):
+            it = items.get(f"{ORG}/{m[0]}")
+            if it is not None and it.position != pos:
+                api.update_collection_item(coll.slug, it.item_object_id, position=pos)
 
 
 if __name__ == "__main__":

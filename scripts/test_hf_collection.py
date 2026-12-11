@@ -1,9 +1,12 @@
-"""Tests for hf_collection: which tags a card lacks, and where the app screenshot section goes in a card."""
+"""Tests for hf_collection: which tags a card lacks, the pipeline tag, and where the app sections go in a card."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from hf_collection import DESCRIPTION, MODELS, TITLE, SHOT_SECTION, missing_tags, wanted_tags, with_shot_section  # noqa: E402
+from hf_collection import (  # noqa: E402
+    APP_SECTION, DESCRIPTION, IN_APP, MODELS, PIPELINE_TAGS, SHOT_SECTION, TITLE, app_section, missing_tags,
+    pipeline_fix, wanted_tags, with_app_section, with_shot_section,
+)
 
 
 def test_missing_tags_keeps_order_and_skips_present_ones():
@@ -38,3 +41,31 @@ def test_title_description_and_notes_fit_the_hubs_limits():
     """The Hub refuses a collection description over 150 characters, a title over 60, an item note over 500."""
     assert len(DESCRIPTION) <= 150 and len(TITLE) <= 60
     assert all(len(m[3]) <= 500 for m in MODELS)
+
+
+def test_pipeline_fix_replaces_only_tags_the_hub_does_not_know():
+    assert pipeline_fix("time-series-classification") == "other"
+    assert pipeline_fix("image-classification") is None and pipeline_fix("other") is None
+    assert pipeline_fix(None) is None
+    assert "time-series-forecasting" in PIPELINE_TAGS and len(PIPELINE_TAGS) == 57
+
+
+def test_every_model_has_an_app_line_and_the_section_names_it():
+    assert set(IN_APP) == {m[0] for m in MODELS}
+    sec = app_section("watch-exercise-mmfit")
+    assert sec.startswith(APP_SECTION) and IN_APP["watch-exercise-mmfit"] in sec and "github.com/GlucoseDAO/glucowatch" in sec
+
+
+def test_app_section_goes_after_the_title_note_and_before_the_first_subsection():
+    card = "---\nlicense: mit\n---\n\n# Title\n\n> A note.\n\nIntro.\n\n## How good\n\nNumbers.\n"
+    out = with_app_section(card, app_section("gait-steps-phone-pocket"))
+    assert out.index("> A note.") < out.index("Intro.") < out.index(APP_SECTION) < out.index("## How good")
+    assert with_app_section(out, app_section("gait-steps-phone-pocket")) is None
+
+
+def test_app_section_is_replaced_not_repeated_when_its_line_changes():
+    card = "# Title\n\n## How good\n\nNumbers.\n"
+    first = with_app_section(card, app_section("food-photo-nutrition-finetuned"))
+    second = with_app_section(first, app_section("food-photo-nutrition-dinov2-small"))
+    assert second.count(APP_SECTION) == 1 and IN_APP["food-photo-nutrition-dinov2-small"] in second
+    assert IN_APP["food-photo-nutrition-finetuned"] not in second and second.endswith("## How good\n\nNumbers.\n")

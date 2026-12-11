@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- hf_collection: every card in the collection gets a "Use it in GlucoWatch" section (link to the app, its install steps, where the model stands in the app, the collection), and a pipeline tag the Hub does not know becomes `other`. Fixed: since the reordering was added, the card steps (tags, sections, screenshots) ran only once, after the loop, on --apply.
+
 - `scripts/faceage_prepare.py`: face-age training photos from UTKFace, AgeDB, LAGENDA (the Hub copy's 9,999 of
   67,159 photos) and FG-NET in one shape, a tenth of each held out by person or photo (55,066 faces); APPA-REAL
   stays the never-seen test.
