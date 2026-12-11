@@ -242,3 +242,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   end to end on 4 sets (256b1e7), job 6810085 on gpu10 -> `benchmark/food-finetune-dinov2-small-v1`; DFood-TJ score
   6810086 after it. CGMacros phone photos: ask e0/runner to run their scorer on the new ONNX. Publish only if it beats
   guessing on both never-seen sets.
+- Fine-tuned DINOv2-small (72309fd, `benchmark/food-finetune-dinov2-small-v1`): held-out dishes of its own sets much
+  better (carbs N5k 5.2, NutritionVerse 9.7, OmniFood 2.1 g), but on never-seen DFood-TJ (job 6810584) carbs 24.3 vs
+  guess 27.7 (frozen small 23.8, base 17.4); fat 18.4, protein 14.9, kcal 229 all worse than guessing (10.9, 9.1, 196);
+  it overestimates fat 2.7x, underestimates carbs (bias -19.8 g). Fails the never-seen rule: not published, CGMacros
+  run not requested. End-to-end fine-tune on these four sets learns their portions, not food.
