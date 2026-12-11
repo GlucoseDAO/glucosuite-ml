@@ -303,3 +303,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   (https://huggingface.co/datasets/kyegorov/mcd_rppg, CC BY 4.0, 600 people before/after squats, 3 cameras incl. a
   phone via Iriun on the right; 100 Hz PPG + ECG; HbA1c, glucose, BP per person). Job 6821824 fetches the phone videos
   (~20 GB) to `raw/mcd-rppg`. The scorer reads UBFC's layout: MCD needs its own reader (`ppg_sync/` per video).
+- `scripts/score_rppg_mcd.py` (308e80f): smoke on one phone video (1020 after) ran end to end, 7 min of ~3.5 cores
+  for 3 min of video (mediapipe + ME-rPPG per frame); keep it off the login node. Job 6821966 (after the fetch
+  6821824) scores 100 people (200 videos) with 32 workers -> `benchmark/rppg-mcd-phone-v1`. BUT PPG landed
+  (6821679, sha ok) and was handed to the runner (649353877).
