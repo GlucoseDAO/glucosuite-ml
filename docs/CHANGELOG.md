@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- mmfit_watch_package: packs the MM-Fit watch exercise model for the Hub and the app (input `window` [N, 250, 6] via a transpose checked against the original graph, anymodel.json, a reference window from an unseen person, the card with architecture, data and scores).
+
 - `scripts/finger_hr_video.py`: makes a fingertip test video from a recording of per-frame colour means (the pulse,
   under one 8-bit step, kept by banding rows) and checks a heart-rate model on it, for testing through a video upload;
   `reference.mp4` on https://huggingface.co/GlucoseDao/finger-heart-rate-camera reads 14 beats, 84.5 bpm.
