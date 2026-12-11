@@ -24,3 +24,11 @@ Taken as proposed, the owner not answering otherwise: the seats run on the clust
 organisation is GlucoseDAO's, its desk and chat; the seat files are tracked (the owner was the only author in the
 last 30 days); the repository's id is `glucosuite-ml`. Rejected: an overlay as glucowatch has (other people commit
 there; here no one else yet).
+
+## D4 — open code or weights with no licence named are taken as open source (2026-12-11)
+
+The owner, in the repository's general chat:
+"If something is open with no license mentioned assume open-source". A model or dataset that is publicly downloadable
+and names no licence is used, compared and built on like open-source work; its card says no licence was named and
+links the source. Rejected: the earlier reading that no licence means all rights reserved, which kept such models
+(the original FaceAge weights, several Hub age models) out of the comparisons.

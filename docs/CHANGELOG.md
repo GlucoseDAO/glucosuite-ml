@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/faceage_score.py`: facial age models from the Hub (FAHR-FaceAge, MiVOLO v2, FaceAge ClientScan, a ViT age
+  classifier), each pinned to a revision, scored against real and apparent age on APPA-REAL's test split and on a
+  UTKFace sample, beside guessing the average (RM16).
+
+- DECISIONS D4: open work with no licence named is taken as open source (the owner, 2026-12-11).
+
 - `scripts/finger_hr_export.py`: fingertip heart rate as one 15 KB ONNX graph for the app's camera input (red mean per
   frame in; a beat score per sample and a quality score out), scored on BUT PPG with the app's own beat rule, with a
   reference recording for the emulator check.

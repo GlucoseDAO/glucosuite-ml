@@ -209,6 +209,8 @@ machine and this project that reading the code does not reveal.
   in the git-ignored `.env` (read with python-dotenv). The Kaggle token is also in `~/.kaggle/access_token`, which the
   kaggle CLI reads (`uvx --python 3.12 --with six --from kaggle kaggle ...`; Python 3.14 or a missing `six` breaks it);
   the Synapse token in `~/.synapseConfig`, which synapseclient reads. Added 2026-12-11.
+- Open code, weights or data with no licence named are taken as open source (D4). The owner, 2026-12-11: "If
+  something is open with no license mentioned assume open-source".
 
 ## Seats
 
