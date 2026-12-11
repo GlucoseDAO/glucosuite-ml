@@ -52,6 +52,7 @@ def test_pipeline_fix_replaces_only_tags_the_hub_does_not_know():
 
 def test_every_model_has_an_app_line_and_the_section_names_it():
     assert set(IN_APP) == {m[0] for m in MODELS}
+    assert IN_APP["food-photo-nutrition-finetuned"] != IN_APP["food-photo-nutrition-dinov2"]  # the replace test uses both
     sec = app_section("watch-exercise-mmfit")
     assert sec.startswith(APP_SECTION) and IN_APP["watch-exercise-mmfit"] in sec and "github.com/GlucoseDAO/glucowatch" in sec
 
@@ -66,6 +67,6 @@ def test_app_section_goes_after_the_title_note_and_before_the_first_subsection()
 def test_app_section_is_replaced_not_repeated_when_its_line_changes():
     card = "# Title\n\n## How good\n\nNumbers.\n"
     first = with_app_section(card, app_section("food-photo-nutrition-finetuned"))
-    second = with_app_section(first, app_section("food-photo-nutrition-dinov2-small"))
-    assert second.count(APP_SECTION) == 1 and IN_APP["food-photo-nutrition-dinov2-small"] in second
+    second = with_app_section(first, app_section("food-photo-nutrition-dinov2"))
+    assert second.count(APP_SECTION) == 1 and IN_APP["food-photo-nutrition-dinov2"] in second
     assert IN_APP["food-photo-nutrition-finetuned"] not in second and second.endswith("## How good\n\nNumbers.\n")

@@ -32,9 +32,9 @@ MODELS = (
     ("food-photo-nutrition-dinov2-small", "food", "phone-camera",
      "Food | carbs, fat, protein, kcal and grams from a meal photo. Passed the emulator."),
     ("food-photo-nutrition-dinov2", "food", "phone-camera",
-     "Food | the larger food-photo model, same outputs, a bigger download."),
+     "Food | the larger food-photo model, same outputs; too large for the phone app (347 MB)."),
     ("food-photo-nutrition-finetuned", "food", "phone-camera",
-     "Food | fine-tuned end to end; beats Qwen4 on a food set it never saw, but loses to guessing on ordinary people's photos."),
+     "Food | fine-tuned end to end; beats Qwen4 on a food set it never saw, loses to guessing on ordinary people's photos. Passed the emulator."),
     ("finger-heart-rate-camera", "heart", "phone-camera",
      "Heart | heart rate from a fingertip on the rear camera, with a quality check. Passed the emulator."),
     ("kron-ppg-age", "heart", "wear-os",
@@ -86,8 +86,9 @@ def missing_tags(have: list[str] | None, want: list[str]) -> list[str]:
 APP = "https://github.com/GlucoseDAO/glucowatch"
 IN_APP = {
     "food-photo-nutrition-dinov2-small": "runs in the phone app (checked in the Android emulator)",
-    "food-photo-nutrition-finetuned": "made for the phone app; its check in the app is queued",
-    "food-photo-nutrition-dinov2": "not yet checked in the app",
+    "food-photo-nutrition-finetuned": "runs in the phone app (checked in the Android emulator)",
+    "food-photo-nutrition-dinov2": ("too large for the phone app as published (347 MB; the app takes up to 128 MB per model); "
+                                    "use the small or fine-tuned food model on a phone"),
     "finger-heart-rate-camera": "runs in the phone app, from the camera or an uploaded video (checked in the emulator)",
     "kron-ppg-age": "not yet checked in the app",
     "watch-activity-wisdm": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
@@ -126,6 +127,17 @@ def with_app_section(card_text: str, section: str) -> str | None:
 
 SHOT_NAME = "app-screenshot.png"
 SHOT_SECTION = "## In the app"
+
+
+def shot_differs(api, rid: str, shot: Path) -> bool:
+    """True when the model's `app-screenshot.png` on the Hub is missing or not byte-identical to SHOT."""
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.utils import EntryNotFoundError
+    try:
+        have = Path(hf_hub_download(rid, SHOT_NAME, force_download=True)).read_bytes()
+    except EntryNotFoundError:
+        return True
+    return have != shot.read_bytes()
 
 
 def with_shot_section(card_text: str) -> str | None:
@@ -202,6 +214,11 @@ def main() -> None:
         shot = args.shots / f"{repo}.png" if args.shots else None
         if shot and shot.is_file():
             text = with_shot_section(ModelCard.load(rid).content)
+            if text is None and SHOT_NAME in ModelCard.load(rid).content and shot_differs(api, rid, shot):
+                print(f"{'replacing' if args.apply else 'would replace'} the app screenshot of {rid}")
+                if args.apply:
+                    api.upload_file(path_or_fileobj=str(shot), path_in_repo=SHOT_NAME, repo_id=rid,
+                                    commit_message="App screenshot from a newer emulator check")
             if text is not None:
                 print(f"{'adding' if args.apply else 'would add'} the app screenshot to {rid}")
                 if args.apply:
