@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/gait_reference_pair.py`: a reference walk for the app's check of the pocket step finder (raw WISDM
+  sensor events, the expected output after 100 Hz resampling). The step finder is on the Hub:
+  https://huggingface.co/GlucoseDao/gait-steps-phone-pocket .
 - `scripts/gait_phone_fda.py --export thigh`: the pocket step finder as ONNX (raw Android sensors in, heel-strike
   score per frame out, checked against the trained network).
 - `scripts/gait_phone_fda.py`: gait pilot on the FDA phone-gait set (Galaxy S22 on the thigh or lower back, walkway
