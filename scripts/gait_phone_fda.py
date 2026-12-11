@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy>=2.0", "scipy>=1.13", "polars>=1.20", "torch>=2.5"]
+# dependencies = ["numpy>=2.0", "scipy>=1.13", "polars>=1.20", "torch>=2.5", "onnx", "onnxruntime"]
 # ///
 """Steps and step timing from an Android phone in a trouser pocket or on the lower back, checked against a walkway.
 
@@ -24,7 +24,9 @@ saw. A found strike matches a true one within 50 ms (5 frames), each used once.
 Written to OUT_DIR (new): `scores.json` (per finder and phone place: strike precision, recall, F1, timing error of
 matched strikes in ms; per trial, step time and its variability, the found against the walkway's: mean absolute
 error and Spearman correlation across trials), `trials.csv` (per trial and finder: the walkway's and the phone's
-mean step time, step-time SD and step count), `manifest.json`.
+mean step time, step-time SD and step count), `manifest.json`. With `--export thigh` (or `back`) it instead trains the CNN on every trial at that place and writes
+`gait_steps_<place>.onnx` (raw sensors in, a score per frame out, checked against the trained network) and
+`model.json`.
 """
 from __future__ import annotations
 
@@ -180,13 +182,59 @@ def features(acc: np.ndarray, gyr: np.ndarray) -> np.ndarray:
     return np.concatenate([a.T, g.T, np.linalg.norm(a, axis=1)[None] - 1.0, np.linalg.norm(g, axis=1)[None]]).astype(np.float32)
 
 
-def cnn_peaks(net, tr: dict) -> np.ndarray:
+def cnn_scores(net, tr: dict) -> np.ndarray:
     import torch
-    from scipy.signal import find_peaks
     with torch.inference_mode():
-        p = torch.sigmoid(net(torch.tensor(features(tr["acc"], tr["gyr"])[None]))[0, 0]).numpy()
-    peaks, _ = find_peaks(p, height=0.3, distance=25)
+        return torch.sigmoid(net(torch.tensor(features(tr["acc"], tr["gyr"])[None]))[0, 0]).numpy()
+
+
+def cnn_peaks(net, tr: dict) -> np.ndarray:
+    from scipy.signal import find_peaks
+    peaks, _ = find_peaks(cnn_scores(net, tr), height=0.3, distance=25)
     return peaks
+
+
+class Steps:
+    """Raw phone sensors -> heel-strike probability per frame, the feature step inside so the app sends raw values."""
+
+    def __new__(cls, net):
+        import torch
+
+        class _Steps(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.net = net
+
+            def forward(self, sensors):  # [N, 6, T]: acc x, y, z in m/s^2, gyro x, y, z in rad/s, 100 Hz
+                a, g = sensors[:, :3] / 9.81, sensors[:, 3:]
+                x = torch.cat([a, g, torch.sqrt((a * a).sum(1, keepdim=True)) - 1.0, torch.sqrt((g * g).sum(1, keepdim=True))], 1)
+                return torch.sigmoid(self.net(x))[:, 0]
+        return _Steps().eval()
+
+
+def export(net, args, trials) -> None:
+    import torch
+    args.out.mkdir(parents=True, exist_ok=True)
+    model = Steps(net)
+    onnx_path = args.out / f"gait_steps_{args.export}.onnx"
+    with torch.inference_mode():
+        torch.onnx.export(model, torch.zeros(1, 6, 1000), onnx_path, input_names=["sensors"], output_names=["strike"],
+                          dynamic_axes={"sensors": {0: "n", 2: "t"}, "strike": {0: "n", 1: "t"}}, opset_version=17, dynamo=False)
+    import onnxruntime as ort
+    ref = next(t for t in trials if t["place"] == args.export)
+    x = np.concatenate([ref["acc"], ref["gyr"]], 1).T[None].astype(np.float32)
+    p_onnx = ort.InferenceSession(str(onnx_path)).run(None, {"sensors": x})[0][0]
+    p_torch = cnn_scores(net, ref)
+    if not np.allclose(p_onnx, p_torch, atol=1e-4):
+        raise SystemExit(f"exported file differs from the trained network: max {np.abs(p_onnx - p_torch).max():.2e}")
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
+    (args.out / "model.json").write_text(json.dumps({
+        "input": "sensors [N, 6, T] float32: Android accelerometer x, y, z (m/s^2, gravity included) then gyroscope x, y, z (rad/s), 100 Hz",
+        "output": "strike [N, T]: heel-strike score per frame, 0 to 1; a step is a local peak above 0.3, at least 25 frames apart",
+        "place": args.export, "trained_on": f"every FDA phone-gait trial with the Galaxy S22 at the {args.export}, 20 people",
+        "epochs": args.epochs, "seed": args.seed, "reference_file": ref["file"],
+        "code": f"scripts/gait_phone_fda.py at {commit}"}, indent=1) + "\n")
+    print(f"wrote {onnx_path}, matches the trained network on {ref['file']}")
 
 
 def main():
@@ -195,6 +243,8 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--export", choices=["thigh", "back"],
+                        help="instead of scoring: train the CNN on every trial with the phone at this place and write it as ONNX")
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version")
@@ -205,6 +255,9 @@ def main():
     skipped = [t["file"] for t in trials if not t["windows"]]
     trials = [t for t in trials if t["windows"]]
     people = sorted({t["person"] for t in trials})
+    if args.export:
+        export(train_cnn([t for t in trials if t["place"] == args.export], args.epochs, args.seed), args, trials)
+        return
     order = np.random.default_rng(args.seed).permutation(people)
     folds = [set(order[k::5]) for k in range(5)]
     found: dict[str, dict[str, np.ndarray]] = {"peaks": {}, "cnn": {}}

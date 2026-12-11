@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/gait_phone_fda.py --export thigh`: the pocket step finder as ONNX (raw Android sensors in, heel-strike
+  score per frame out, checked against the trained network).
 - `scripts/gait_phone_fda.py`: gait pilot on the FDA phone-gait set (Galaxy S22 on the thigh or lower back, walkway
   foot contacts as truth): a band-pass peak finder and a small rotation-proof CNN find heel strikes, scored by
   leaving people out; strike F1, timing, and per-trial step time and its variability against the walkway.

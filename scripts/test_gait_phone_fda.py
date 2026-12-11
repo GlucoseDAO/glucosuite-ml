@@ -42,3 +42,20 @@ def test_file_names_give_the_android_place():
     m = NAME.match("S001_iOSback_ANDROIDthigh_135deg_curve.csv")
     assert m.groups() == ("S001", "back", "thigh", "135", "curve")
     assert NAME.match("SYNAPSE_METADATA_MANIFEST.tsv") is None
+
+
+def test_export_graph_computes_the_training_features():
+    """The ONNX wrapper's in-graph features equal features() on the same raw values."""
+    torch = pytest.importorskip("torch")
+    from gait_phone_fda import Steps, features
+    rng = np.random.default_rng(3)
+    acc = rng.normal(0, 3, (200, 3)).astype(np.float32) + np.array([0, 9.81, 0], np.float32)
+    gyr = rng.normal(0, 1, (200, 3)).astype(np.float32)
+    seen = {}
+
+    class Spy(torch.nn.Module):
+        def forward(self, x):
+            seen["x"] = x
+            return x[:, :1]
+    Steps(Spy())(torch.tensor(np.concatenate([acc, gyr], 1).T[None]))
+    assert np.allclose(seen["x"][0].numpy(), features(acc, gyr), atol=1e-5)
