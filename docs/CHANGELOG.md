@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Hub: food-photo-nutrition-dinov2 gains anymodel.json, a reference pair from food_onnx_app_check (job 6824204) and app_check.json, so the app can check it (glucowatch RM21). kron-ppg-age's app files asked of kron-fm (stateful 25 Hz PPG stream, no app kind fits yet).
+
 - hf_collection: every card in the collection gets a "Use it in GlucoWatch" section (link to the app, its install steps, where the model stands in the app, the collection), and a pipeline tag the Hub does not know becomes `other`. Fixed: since the reordering was added, the card steps (tags, sections, screenshots) ran only once, after the loop, on --apply.
 
 - `scripts/faceage_prepare.py`: face-age training photos from UTKFace, AgeDB, LAGENDA (the Hub copy's 9,999 of
