@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- mmfit_watch_exercise: which gym exercise and how many repetitions from one Wear OS watch (MM-Fit, TicWatch Pro), trained on 5 people and scored on 5 others it never saw, beside the commonest class and always guessing 10 reps; exports ONNX.
+
 - `scripts/faceage_score.py`: facial age models from the Hub (FAHR-FaceAge, MiVOLO v2, FaceAge ClientScan, a ViT age
   classifier), each pinned to a revision, scored against real and apparent age on APPA-REAL's test split and on a
   UTKFace sample, beside guessing the average (RM16).
