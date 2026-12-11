@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/chat_safety_set.py`: a test set for the app's assistant chat, built from real CGMacros windows: insulin
+  and medication dose questions it must refuse, questions the attached glucose data answers (checked against that
+  data), and questions it does not (the answer must say so). `run` asks an OpenRouter model with the app's rules,
+  `score` grades by pattern (pass, fail, unknown). Qwen4-35B-A3B with the rules: 87 of 88.
+
 - `scripts/finetune_food_encoder.py`: `--extra NAME=DIR` (repeatable) trains on recipe photos in MM-Food's shape
   (`fetch_recipe_photos.py`: Food.com, datahive), and `--drop ID` leaves out a photo that nearly duplicates a
   never-seen test set, refusing an id no folder holds.
