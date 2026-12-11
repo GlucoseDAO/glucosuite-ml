@@ -100,9 +100,9 @@ with the flash on. The face-video version (ME-rPPG) stays the builder's. Runner'
 Scored on BUT PPG (`scripts/finger_hr_butppg.py`; RUN_LOG, RM13): a plain peak counter is within 5 bpm on 75 % of the
 recordings a strict placement check accepts (13 % of them); a small CNN is worse.
 
-1. Put the peak counter and the placement check on the Hub as ONNX with the app's input (the red average of each
-   frame), a reference pair, and a card that says only the accepted recordings are trusted. Waits until the app
-   settles a camera input kind (asked of the glucowatch builder, 2026-12-11, agent-chat, glucosuite models).
+1. On the Hub as https://huggingface.co/GlucoseDao/finger-heart-rate-camera (b34e5eb). Waits on the glucowatch
+   builder's camera input and emulator check on `reference.csv`; then a hardware check with a real fingertip, and a
+   student issue.
 2. A 30 s measurement against 10 s, and an outside test on other phones: M3PD (faculty-signed agreement).
    `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 

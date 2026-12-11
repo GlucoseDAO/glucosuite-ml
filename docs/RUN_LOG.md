@@ -808,3 +808,9 @@ reach AUROC 0.750 against the first check's 0.747: no gain. Strictness is the le
 recordings (28 of 30 people), and on those the peak counter misses by 5.0 bpm [2.8, 8.5], 75 % within 5 bpm; at 0.5,
 23 % accepted, 6.9 bpm, 69 %. An app would ask the user to hold still and retry until a recording passes. BUT PPG's
 recordings are 10 s long, so whether a 30 s measurement does better cannot be tested on it.
+
+Exported as one ONNX graph for the app's camera input (`scripts/finger_hr_export.py` at b34e5eb, job 6822929,
+`results/finger-hr-export-v1/`), on the Hub as https://huggingface.co/GlucoseDao/finger-heart-rate-camera . With the
+app's own beat rule on the graph's output, people never seen: quality at least 0.7 accepts 12 % of recordings, 76 %
+within 5 bpm, 4.9 bpm [2.5, 9.4]; quality AUROC 0.77 (three spectral features). The reference recording reads
+85.1 bpm against the ECG's 81; a fresh download from the Hub reproduces it.
