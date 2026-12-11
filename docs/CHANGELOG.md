@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Hub cards: the small food model links its four training sets; face expression names its network (EfficientNet-B0, 224 px, 4.0 M weights) and links AffectNet and the FER2013 copy used; the step model gains an Architecture section. Edited on the Hub (the cards have no generator here).
+
 - mmfit_watch_package: packs the MM-Fit watch exercise model for the Hub and the app (input `window` [N, 250, 6] via a transpose checked against the original graph, anymodel.json, a reference window from an unseen person, the card with architecture, data and scores).
 
 - `scripts/finger_hr_video.py`: makes a fingertip test video from a recording of per-frame colour means (the pulse,
