@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/fetch_recipe_photos.py`: recipe photos with nutrition per serving, in MM-Food's shape, from Food.com
+  (Kaggle, 166k recipes with photos) or datahiveai/recipes-with-nutrition (39k); recipes left out counted by reason.
+  Recipe data for the phone food model (the owner's ask); the Recipe1M+ copies on the Hub carry no photos.
 - `scripts/finetune_food_encoder.py --mmfood DIR`: adds the MM-Food-100K sample to the training photos.
 - `scripts/fetch_mm_food_photos.py`: a fixed sample of MM-Food-100K's home and restaurant photos (big-model labels,
   not weighed), shrunk to 512 px, with `labels.csv`; resumable, failures counted by reason. Teacher data for the
