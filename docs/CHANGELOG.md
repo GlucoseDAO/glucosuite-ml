@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finger_hr_export.py`: fingertip heart rate as one 15 KB ONNX graph for the app's camera input (red mean per
+  frame in; a beat score per sample and a quality score out), scored on BUT PPG with the app's own beat rule, with a
+  reference recording for the emulator check.
+
 - `scripts/finger_hr_butppg.py`: a stronger "finger not placed well" check, boosted trees on how steady the pulse is
   (the two halves' rate, beat counting against the spectral peak, the second harmonic, frames at the extremes, drift),
   with the first logistic check kept beside it as the control.
