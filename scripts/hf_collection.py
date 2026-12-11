@@ -31,7 +31,7 @@ MODELS = (
     ("food-photo-nutrition-dinov2", "food", "phone-camera",
      "Food | the larger food-photo model, same outputs, a bigger download."),
     ("finger-heart-rate-camera", "heart", "phone-camera",
-     "Heart | heart rate from a fingertip on the rear camera, with a quality check. Camera input in the app is being built."),
+     "Heart | heart rate from a fingertip on the rear camera, with a quality check. Passed the emulator."),
     ("kron-ppg-age", "heart", "wear-os",
      "Heart | vascular age from a pulse wave (PPG)."),
     ("watch-activity-wisdm", "movement", "wear-os",
