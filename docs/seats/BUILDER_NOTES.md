@@ -285,3 +285,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   WISDM reference walk (51 steps / 30 s) on the Hub (cb37314), script e82d889. Waiting: their emulator check.
 - Gait model passed the emulator (glucowatch 028e4aa: 51 steps, 0.58 s); student task filed by the runner:
   https://github.com/GlucoseDAO/glucowatch/issues/15 . Screenshot asked of glucowatch builder (649256396).
+- Recipe-photo food model (2026-12-11): the runner fetched Food.com (101,014) and datahive (36,759) photos (f496cb2);
+  trainer `--extra`/`--drop` (ba7b226). Job 6819900 trains on the 4 sets + 82k MM-Food + both, fc326907/fc519021
+  left out (pHash near DFood-TJ); 217,942 fit photos. 6819901 scores DFood-TJ never-seen; then the runner's CGMacros.
+  Out: `benchmark/food-finetune-dinov2-small-recipes-v1`.
