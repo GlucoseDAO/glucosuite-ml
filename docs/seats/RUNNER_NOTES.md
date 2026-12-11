@@ -53,4 +53,4 @@ None.
 - ExtraSensory: the eating reminder's daily-life false alarms and the movement-break idea, once fetched.
 - The owner's and Livia's Samsung Health against their CGM: asked where the CGM is (648722165).
 
-- 2026-12-11: the maintainer asked for group workshop trials (chat msg 649316243). Offered 4 (guess the carbs; walk before/after squats; coffee and heart rate; snack and CGM). `unattended`: file 1 and 2 as glucowatch workshop issues tonight unless other picks come.
+- 2026-12-11: the maintainer asked for group workshop trials (chat msg 649316243). Offered 4 (guess the carbs; walk before/after squats; coffee and heart rate; snack and CGM). done: filed as glucowatch issues 18 and 19.
