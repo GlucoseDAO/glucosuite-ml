@@ -765,3 +765,11 @@ photos (all read). Not checked: that the hash would catch a known duplicate. Car
 Reading: MM-Food's big-model labels help on phone photos (38.5 to 32.8 on all meals; on the self-chosen meals 26.6,
 level with Qwen4 and ranking meals nearly as well, 0.36 against 0.41). Still no model beats guessing the mean beyond its
 interval, and on all meals the MM model ranks meals no better than chance (0.06) and guesses 17 g too few.
+
+All 81,998 MM-Food home and restaurant photos (builder's `food-finetune-dinov2-small-mm-all-v1`), same two checks
+(jobs 6816909, 2.5 min with onnxruntime held to 4 threads, `results/cgmacros-photo-carbs-onnx-v3/`; 6816910, 12 min,
+`results/mmfood-overlap-v2/`): no near-duplicate of any DFood-TJ or CGMacros photo among the 81,998. Carbs MAE on
+CGMacros: all meals 33.1 [31.6, 34.9], Spearman 0.04; self-chosen 26.4 [23.4, 30.2], Spearman 0.35. Four times the
+MM-Food photos changed nothing here. The all-meals loss comes from the 836 standard study meals (256 of them 66 g
+carbs): guessing the mean misses them by 24.0 g, the model by 37.1 g (24.4 g too low), Qwen4 by 31.2 g (22.4 g too
+low). Both read those fixed meals as smaller than logged; on the meals people chose, the model is level with Qwen4.
