@@ -211,6 +211,10 @@ machine and this project that reading the code does not reveal.
   the Synapse token in `~/.synapseConfig`, which synapseclient reads. Added 2026-12-11.
 - Open code, weights or data with no licence named are taken as open source (D4). The owner, 2026-12-11: "If
   something is open with no license mentioned assume open-source".
+- When work here is blocked by the app (an input kind, a screen, an emulator check), tell glucowatch's lead at once,
+  with what is needed and the models it blocks; and glucowatch's seats tell ours when the app is blocked by us. Never
+  only note the block. The owner, 2026-12-12: "for the future remember that if you are blocked by the app you must
+  inform its lead and vice versa".
 
 ## Seats
 
