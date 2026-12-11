@@ -814,3 +814,27 @@ Exported as one ONNX graph for the app's camera input (`scripts/finger_hr_export
 app's own beat rule on the graph's output, people never seen: quality at least 0.7 accepts 12 % of recordings, 76 %
 within 5 bpm, 4.9 bpm [2.5, 9.4]; quality AUROC 0.77 (three spectral features). The reference recording reads
 85.1 bpm against the ECG's 81; a fresh download from the Hub reproduces it.
+
+## Sports: gym exercise and repetitions from one Wear OS watch (MM-Fit)
+
+The owner asked for sports models (muscle growth and the like); no open model or data follows muscle growth, and MM-Fit
+is the one open exercise set recorded on a Wear OS watch (TicWatch Pro, both wrists, 100 Hz). `scripts/mmfit_watch_exercise.py`
+at a0f44dd, jobs 6823224 (left wrist) and 6823225 (right), `benchmark/mmfit-watch-exercise-{l,r}-v1/`. Trained on 16
+workouts by 5 people; tested on workouts 00, 05, 12, 13, 20, five people in no other workout (the paper's
+cross-subject set). 5 s windows at 50 Hz, accelerometer and gyroscope, 11 classes (10 exercises and rest), small 1D CNN
+(300 KB ONNX, matches torch within 6e-7).
+
+| Wrist | Accuracy | Macro F1 | Worst person (F1) |
+|---|---|---|---|
+| left | 94.8 % | 0.87 | w20, 0.65 |
+| right | 93.3 % | 0.83 | w20, 0.69 |
+| always "rest" | 78.7 % | 0.08 | |
+
+Left wrist by exercise: push-ups, jumping jacks and shoulder press 100 %; squats 70 % (taken for lateral raises or
+rest), tricep extensions 73 % (taken for sit-ups), sit-ups 81 %, lunges 85 %.
+
+Repetitions, counted inside the true set (autocorrelation period): off by 1.06 per set on the left wrist (75 % exact,
+85 % within one), 1.20 on the right. Always guessing 10 is off by 0.15 (86 % exact), since everyone was asked for 10:
+the counter loses to the guess here. It fails on bicep curls (off by 5.2; the curls alternate arms, so one wrist sees
+half) and push-ups (off by 3.7); squats, sit-ups and rows are within 0.1. MM-Fit cannot test counting where the
+number varies, so the counter is not shipped on this evidence.
