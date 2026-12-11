@@ -256,3 +256,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   Zeno walkway foot contacts, 20 people, 374 trials, 430 MB; R&D/education, no redistribution, Synapse account
   needed). Asked the owner to register (649110072, copy 649110091); default skip. Apple-only GRF set (arXiv
   2603.28784) not used. MM-Food fetch 6812961 waits on the itmz CPU cap.
+- MM-Food fine-tune (job 6812982, `benchmark/food-finetune-dinov2-small-mm-v1`, 19,998 MM-Food photos + 4 sets) on
+  never-seen DFood-TJ (6812983): carbs 19.0 [18.6, 19.5], fat 8.5, protein 6.5, kcal 114 vs guess 27.7/10.9/9.1/196 and
+  Qwen4 17.4/8.4/7.2/142. First phone model to beat guessing on all four. Waiting: runner's CGMacros score (6814321)
+  and perceptual-hash near-duplicate check MM-Food vs DFood-TJ/CGMacros (6814323) before any Hub publish.
