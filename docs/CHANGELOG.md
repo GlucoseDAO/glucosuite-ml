@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finger_hr_video.py`: makes a fingertip test video from a recording of per-frame colour means (the pulse,
+  under one 8-bit step, kept by banding rows) and checks a heart-rate model on it, for testing through a video upload;
+  `reference.mp4` on https://huggingface.co/GlucoseDao/finger-heart-rate-camera reads 14 beats, 84.5 bpm.
+
 - hf_collection: keeps the GlucoseDao collection of the app's models (renamed "GlucoSuite: models that run on the phone or watch"), its order and notes by category, shared card tags, and an "In the app" emulator screenshot on each card that has one (food small, gait so far).
 
 - mmfit_watch_exercise: which gym exercise and how many repetitions from one Wear OS watch (MM-Fit, TicWatch Pro), trained on 5 people and scored on 5 others it never saw, beside the commonest class and always guessing 10 reps; exports ONNX.
