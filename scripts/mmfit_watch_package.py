@@ -138,6 +138,8 @@ tags:
 
 # Which gym exercise you are doing, from a Wear OS watch
 
+> **Not yet checked in the app.** The GlucoSuite app cannot run this model yet: it has no input for a fixed window of watch or phone motion sensors. That input is planned; this card will say when the app check has passed.
+
 A small model (300 KB) that looks at **5 seconds of a watch's motion sensors** and says which of ten gym exercises
 the wearer is doing, or that they are resting: {names}.
 
