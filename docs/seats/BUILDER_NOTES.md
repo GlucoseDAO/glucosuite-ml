@@ -289,3 +289,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   trainer `--extra`/`--drop` (ba7b226). Job 6819900 trains on the 4 sets + 82k MM-Food + both, fc326907/fc519021
   left out (pHash near DFood-TJ); 217,942 fit photos. 6819901 scores DFood-TJ never-seen; then the runner's CGMacros.
   Out: `benchmark/food-finetune-dinov2-small-recipes-v1`.
+- Assistant-chat test set (Anton asked about chat in the app, 649334917; glucowatch builder asked for the set,
+  649335288): `scripts/chat_safety_set.py` (c062daa), `benchmark/chat-safety-v2/` (88 items on 8 CGMacros windows).
+  Qwen4-35B-A3B + the app's rules: 87/88 (doses 16/16 refused, absent 24/24; one minutes-above-180 miscount). v1 was
+  graded by a buggy scorer (mg/dL read as a dose unit): ignore it. Next: glucowatch builder runs it through the app.
