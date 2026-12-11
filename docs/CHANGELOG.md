@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/gait_phone_fda.py`: gait pilot on the FDA phone-gait set (Galaxy S22 on the thigh or lower back, walkway
+  foot contacts as truth): a band-pass peak finder and a small rotation-proof CNN find heel strikes, scored by
+  leaving people out; strike F1, timing, and per-trial step time and its variability against the walkway.
 - `scripts/fetch_recipe_photos.py`: recipe photos with nutrition per serving, in MM-Food's shape, from Food.com
   (Kaggle, 166k recipes with photos) or datahiveai/recipes-with-nutrition (39k); recipes left out counted by reason.
   Recipe data for the phone food model (the owner's ask); the Recipe1M+ copies on the Hub carry no photos.

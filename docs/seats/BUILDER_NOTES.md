@@ -267,3 +267,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   17.3 [16.8, 17.7], fat 8.1, protein 6.2, kcal 104; beats Qwen4 (17.4/8.4/7.2/142) on all four. CGMacros (runner,
   b7f7fc0): 33.1 vs guess 27.6 on all meals (standard study meals ~22 g low for every model incl. Qwen4), 26.4 vs 29.4
   on self-chosen. pHash clean. Publishing asked of the owner (fails the CGMacros half of the rule); default: not published.
+- Unblocked 2026-12-11 (the owner's Synapse and Kaggle logins are on the cluster): FDA gait downloaded (job 6818656,
+  `raw/fda-gait/aligned`, 374 trials). Food.com (Kaggle) has no photos: not fetched; the runner fetches recipe photos
+  in MM-Food's shape (84b946f), I train on them. Recipe1M+ photos still need MIT registration. The owner was angry
+  that "use recipe-1m" went unanswered: that Hub copy has no photos and I never said so (answered 649243858).
+- Gait pilot script (`scripts/gait_phone_fda.py`): smoke run (1 epoch) peak finder strike F1 0.39 thigh, 0.53 back;
+  step time per trial Spearman 0.81/0.87, step-time SD 0.09/0.70.
