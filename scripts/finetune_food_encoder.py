@@ -10,7 +10,9 @@
 The frozen-encoder heads did not carry to food they never saw (DFood-TJ, CGMacros' phone photos), so here the
 encoder itself trains. Photos and labels are `food_encoder_embed.photos(omni=True)` and `food_encoder_heads.labels`:
 every training photo of Nutrition5k, NutritionVerse, the Food Portion Benchmark (weight only) and OmniFood8K, and with
-`--mmfood` a sample of MM-Food-100K (`fetch_mm_food_photos.py`; a big model's estimates, one group per photo). Each
+`--mmfood` a sample of MM-Food-100K (`fetch_mm_food_photos.py`; a big model's estimates, one group per photo), with
+`--extra NAME=DIR` recipe photos in the same shape (`fetch_recipe_photos.py`; per-serving labels), and `--drop ID`
+leaving out a photo that nearly duplicates a never-seen test set. Each
 of the five outputs (mass g, kcal, carbs, protein, fat g) is learned on the log scale, log1p of the value, centred
 and scaled by the training photos', with a Huber loss counted only where that photo has that label. A tenth of the
 training dishes (by group, seed 7) is held back to report progress; the four datasets' own test photos are scored
@@ -42,17 +44,25 @@ MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic", "mean": MEAN, "std": STD}
 
 
-def mm_food(folder: Path) -> tuple[pl.DataFrame, dict[tuple[str, str], Path]]:
-    """The MM-Food-100K sample `fetch_mm_food_photos.py` wrote, as training rows (set `mm_train`, one group per photo)
-    and their paths; refuses a photo listed and missing. Its labels are a big model's estimates, not weighed food."""
+def mm_food(folder: Path, name: str = "mm", drop: frozenset[str] = frozenset()
+            ) -> tuple[pl.DataFrame, dict[tuple[str, str], Path]]:
+    """A photo folder in MM-Food's shape (`img/<id>.jpg`, `labels.csv`), as `fetch_mm_food_photos.py` or
+    `fetch_recipe_photos.py` write it, as training rows (set `<name>_train`, one group per photo) and their paths. Ids
+    in `drop` (near-duplicates of a never-seen test set) are left out; refuses a photo listed and missing, and an id to
+    drop the folder does not hold, so a typo cannot leave a duplicate in. Labels there are estimates, not weighed food."""
     t = pl.read_csv(folder / "labels.csv", schema_overrides={"id": pl.Utf8, **{c: pl.Float64 for c in TARGETS}})
+    absent = sorted(drop - set(t["id"]))
+    if absent:
+        raise SystemExit(f"{folder}: ids to drop not in labels.csv: {absent}")
+    t = t.filter(~pl.col("id").is_in(sorted(drop)))
     if t.is_empty():
         raise SystemExit(f"{folder}/labels.csv has no photos")
-    path = {("mm_train", i): folder / "img" / f"{i}.jpg" for i in t["id"]}
+    key = f"{name}_train"
+    path = {(key, i): folder / "img" / f"{i}.jpg" for i in t["id"]}
     missing = [str(p) for p in path.values() if not p.is_file()]
     if missing:
-        raise SystemExit(f"{len(missing)} MM-Food photos missing, first {missing[:3]}")
-    frame = t.select(pl.lit("mm_train").alias("set"), "id", ("mm/" + pl.col("id")).alias("group"), *TARGETS)
+        raise SystemExit(f"{len(missing)} photos missing in {folder}, first {missing[:3]}")
+    frame = t.select(pl.lit(key).alias("set"), "id", (f"{name}/" + pl.col("id")).alias("group"), *TARGETS)
     return frame, path
 
 
@@ -81,6 +91,10 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--mmfood", type=Path,
                         help="also train on this MM-Food-100K sample (fetch_mm_food_photos.py's folder; big-model labels)")
+    parser.add_argument("--extra", action="append", default=[], metavar="NAME=DIR",
+                        help="also train on this folder in MM-Food's shape (recipe photos, fetch_recipe_photos.py); repeatable")
+    parser.add_argument("--drop", action="append", default=[], metavar="ID",
+                        help="leave this photo id out of the --extra folders (a near-duplicate of a never-seen set); repeatable")
     parser.add_argument("--export-only", action="store_true",
                         help="skip training: export and score the model.pt already in OUT_DIR (a run whose export failed)")
     args = parser.parse_args()
@@ -103,6 +117,19 @@ def main():
         mm, mm_path = mm_food(args.mmfood)
         lab = pl.concat([lab, mm.select(lab.columns).cast(lab.schema)])
         path.update(mm_path)
+    drop, dropped = frozenset(args.drop), set()
+    for spec in args.extra:
+        name, sep, folder = spec.partition("=")
+        if not sep or not name or f"{name}_train" in set(lab["set"]):
+            raise SystemExit(f"--extra {spec!r}: give NAME=DIR with a NAME no other set uses")
+        ids = set(pl.read_csv(Path(folder) / "labels.csv", columns=["id"], schema_overrides={"id": pl.Utf8})["id"])
+        ex, ex_path = mm_food(Path(folder), name, drop & ids)
+        dropped |= drop & ids
+        lab = pl.concat([lab, ex.select(lab.columns).cast(lab.schema)])
+        path.update(ex_path)
+        print(f"--extra {name}: {ex.height} photos, left out {sorted(drop & ids)}", flush=True)
+    if drop - dropped:
+        raise SystemExit(f"--drop ids in no --extra folder: {sorted(drop - dropped)}")
     train = lab.filter(pl.col("set").str.ends_with("_train"))
     held = split_groups(train["group"].to_list(), 0.1, args.seed)
     fit = train.filter(~pl.col("group").is_in(list(held)))

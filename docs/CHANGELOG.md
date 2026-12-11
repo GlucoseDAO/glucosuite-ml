@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finetune_food_encoder.py`: `--extra NAME=DIR` (repeatable) trains on recipe photos in MM-Food's shape
+  (`fetch_recipe_photos.py`: Food.com, datahive), and `--drop ID` leaves out a photo that nearly duplicates a
+  never-seen test set, refusing an id no folder holds.
+
 - `scripts/gait_reference_pair.py`: a reference walk for the app's check of the pocket step finder (raw WISDM
   sensor events, the expected output after 100 Hz resampling). The step finder is on the Hub:
   https://huggingface.co/GlucoseDao/gait-steps-phone-pocket .

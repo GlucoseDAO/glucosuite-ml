@@ -45,7 +45,7 @@ def test_mm_food_reads_fetchers_output_and_refuses_a_missing_photo(tmp_path):
         w.writerow(["id", "mass", "kcal", "carbs", "protein", "fat", "dish", "food_type", "url"])
         w.writerow([17, lab["mass"], lab["kcal"], lab["carbs"], lab["protein"], lab["fat"], "Fried Chicken", "Restaurant food", "u"])
         w.writerow([18, "", 100, 20, 1, 0, "Rice", "Homemade food", "u"])
-    with pytest.raises(SystemExit, match="1 MM-Food photos missing"):
+    with pytest.raises(SystemExit, match="1 photos missing"):
         mm_food(tmp_path)
     (tmp_path / "img" / "18.jpg").write_bytes((tmp_path / "img" / "17.jpg").read_bytes())
     frame, path = mm_food(tmp_path)
@@ -53,3 +53,25 @@ def test_mm_food_reads_fetchers_output_and_refuses_a_missing_photo(tmp_path):
     first = frame.row(0, named=True)
     assert {k: first[k] for k in ("mass", "kcal", "carbs", "protein", "fat")} == lab
     assert frame["mass"][1] is None and set(path) == {("mm_train", "17"), ("mm_train", "18")}
+
+
+def test_mm_food_names_a_recipe_folder_and_drops_near_duplicates(tmp_path):
+    """A recipe folder (fetch_recipe_photos.py's shape) under its own set name, a near-duplicate id left out, and an id
+    to drop the folder does not hold refused rather than ignored."""
+    from PIL import Image
+
+    from finetune_food_encoder import mm_food
+    (tmp_path / "img").mkdir()
+    rows = [("fc1", "", 170.9, 37.1, 3.2, 2.5), ("fc2", "", 500, 60, 20, 18), ("fc3", "", 90, 10, 2, 4)]
+    for r in rows:
+        Image.new("RGB", (64, 64)).save(tmp_path / "img" / f"{r[0]}.jpg")
+    (tmp_path / "labels.csv").write_text("id,mass,kcal,carbs,protein,fat,dish,source,url\n"
+                                         + "".join(",".join(map(str, r)) + ",d,food.com,u\n" for r in rows))
+    frame, path = mm_food(tmp_path, "foodcom", frozenset({"fc2"}))
+    kept = [r[0] for r in rows if r[0] != "fc2"]
+    assert frame["id"].to_list() == kept
+    assert set(frame["set"]) == {"foodcom_train"} and frame["group"].to_list() == [f"foodcom/{i}" for i in kept]
+    assert set(path) == {("foodcom_train", i) for i in kept} and all(p.is_file() for p in path.values())
+    assert frame["mass"].null_count() == len(kept)
+    with pytest.raises(SystemExit, match="ids to drop not in labels.csv"):
+        mm_food(tmp_path, "foodcom", frozenset({"fc9"}))
