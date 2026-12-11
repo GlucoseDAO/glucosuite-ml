@@ -283,3 +283,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   builder whether AnyModel takes sensor streams (#agent-chat > glucosuite models).
 - Gait app path: glucowatch builder adds `input.kind sensors` + `output.kind events` (649252471). anymodel.json and a
   WISDM reference walk (51 steps / 30 s) on the Hub (cb37314), script e82d889. Waiting: their emulator check.
+- Gait model passed the emulator (glucowatch 028e4aa: 51 steps, 0.58 s); student task filed by the runner:
+  https://github.com/GlucoseDAO/glucowatch/issues/15 . Screenshot asked of glucowatch builder (649256396).
