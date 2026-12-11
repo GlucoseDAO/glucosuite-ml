@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/fetch_mm_food_photos.py`: a fixed sample of MM-Food-100K's home and restaurant photos (big-model labels,
+  not weighed), shrunk to 512 px, with `labels.csv`; resumable, failures counted by reason. Teacher data for the
+  phone food model, after the fine-tune on weighed sets alone failed on DFood-TJ.
 - `scripts/export_face_onnx.py`: wraps an EmotiEffLib face-expression ONNX for the app (pixels in [0, 1] in,
   probabilities out), refusing to write when it differs from the authors' pipeline. Published as
   https://huggingface.co/GlucoseDao/face-expression-emotiefflib .
