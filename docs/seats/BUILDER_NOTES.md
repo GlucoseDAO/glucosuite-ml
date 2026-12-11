@@ -298,3 +298,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   ME-rPPG on UBFC-rPPG DATASET_2 (job 6821678, resumable `jobs/fetch-ubfc.sbatch`). UBFC consent table read: share-data
   refused or blank for subjects 2, 6, 7, 19, 21, 28, 29, and none of them is in DATASET_2 (its 42 all agreed); never
   show a face (subject 27 and 21 refused images). Then ONNX, HF, camera input asked of glucowatch builder, emulator.
+- UBFC-rPPG videos blocked again by Drive's quota (job 6821678: 42 ground truths, 0 videos; rerun
+  `jobs/fetch-ubfc.sbatch` later, it resumes). Switched the selfie test to **MCD-rPPG**
+  (https://huggingface.co/datasets/kyegorov/mcd_rppg, CC BY 4.0, 600 people before/after squats, 3 cameras incl. a
+  phone via Iriun on the right; 100 Hz PPG + ECG; HbA1c, glucose, BP per person). Job 6821824 fetches the phone videos
+  (~20 GB) to `raw/mcd-rppg`. The scorer reads UBFC's layout: MCD needs its own reader (`ppg_sync/` per video).
