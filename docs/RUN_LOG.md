@@ -801,3 +801,10 @@ The quality check (logistic on the peak's clarity) reaches AUROC 0.75 for the ex
 plain peak counter is right to 5 bpm three times in four; the CNN pulls toward the average. The weak link is knowing
 when a recording is clean: over all recordings the peak counter is worse than guessing. Next: a stronger quality
 check, and longer measurements than 10 s, which an app can ask for.
+
+A stronger placement check (6e3cff7, job 6822717, `results/finger-hr-butppg-v3/`): boosted trees on how steady the
+pulse is (the two halves' rate, beat counting against the peak, second harmonic, frames at the extremes, drift)
+reach AUROC 0.750 against the first check's 0.747: no gain. Strictness is the lever: at 0.7 it accepts 13 % of
+recordings (28 of 30 people), and on those the peak counter misses by 5.0 bpm [2.8, 8.5], 75 % within 5 bpm; at 0.5,
+23 % accepted, 6.9 bpm, 69 %. An app would ask the user to hold still and retry until a recording passes. BUT PPG's
+recordings are 10 s long, so whether a 30 s measurement does better cannot be tested on it.
