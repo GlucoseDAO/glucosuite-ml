@@ -95,16 +95,15 @@ in DREAMT's schema asked of the builder); 5, the heart-rate flag (motion feature
 ## RM13 — Heart rate from a fingertip on the phone camera
 
 A member asked on 2026-12-11 for heart rate the way iCardiac-style apps measure it: a fingertip on the rear camera
-with the flash on. The face-video version (ME-rPPG on UBFC-rPPG) stays the builder's. State: `unattended`, runner.
+with the flash on. The face-video version (ME-rPPG) stays the builder's. Runner's.
 
-1. Fetch BUT PPG (PhysioNet 2.0.0, CC BY 4.0): 3,888 ten-second fingertip or ear recordings from two phones, with
-   ECG heart rate and a quality label.
-2. Score a plain peak counter against a small model on people neither saw, against the ECG heart rate, with
-   guessing the mean beside them.
-3. Add a "finger not placed well" check scored on the quality label.
-4. Put the better one on the Hub as ONNX, with the app's input: the red average of each frame at the camera's
-   frame rate.
-5. Check M3PD's terms (front and rear cameras at once) as an outside test.
+Scored on BUT PPG (`scripts/finger_hr_butppg.py`; RUN_LOG, RM13): a plain peak counter is within 5 bpm on 75 % of the
+recordings a strict placement check accepts (13 % of them); a small CNN is worse.
+
+1. Put the peak counter and the placement check on the Hub as ONNX with the app's input (the red average of each
+   frame), a reference pair, and a card that says only the accepted recordings are trusted. `unattended`.
+2. A 30 s measurement against 10 s, and an outside test on other phones: M3PD (faculty-signed agreement).
+   `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
