@@ -858,3 +858,21 @@ The crop mattered most: on APPA's wide crops FAHR misses by 13.5 years on the va
 FAHR is steady across ages; the ViT shrinks older faces toward the middle; FaceAge suits only older faces (teenagers
 +29). MiVOLO v2 did not run (its code needs timm 0.8's internals); ClientScan is gated, waiting on the owner's
 click. The first run (`faceage-appa-v1`) used the wide crops for every model and is superseded.
+
+MiVOLO v2 ran after three fixes for timm 0.9 (84d3052; job 6823986, `results/faceage-appa-v4-mivolo/`) and
+ClientScan after the owner accepted its terms (job 6823787, `results/faceage-appa-v3-clientscan/`); same test, same
+crop choice on the valid split. All five on APPA-REAL test:
+
+| Model | MAE years [95 %] | Within 5 y | Signed | Pearson | Ages 60+ (MAE, signed) | Licence |
+|---|---|---|---|---|---|---|
+| MiVOLO v2 (crop 0.65) | 4.61 [4.42, 4.81] | 65 % | +1.2 | 0.945 | 7.1, -5.1 | CC BY-NC 4.0 |
+| FaceAge ClientScan (crop 0.8) | 5.13 [4.93, 5.35] | 59 % | +1.1 | 0.936 | 8.0, -6.5 | Apache-2.0 |
+| ViT age bands (crop 0.5) | 6.22 [5.95, 6.51] | 54 % | -0.9 | 0.898 | 13.0, -12.6 | none stated |
+| FAHR-FaceAge (crop 0.5) | 6.51 [6.20, 6.84] | 54 % | +3.1 | 0.892 | 7.9, +2.5 | CC BY-NC-SA 4.0 |
+| FaceAge, original (crop 0.5) | 15.84 [15.31, 16.41] | 20 % | +14.8 | 0.688 | 8.0, +3.4 | none stated |
+| Guess the train mean | 14.66 [14.14, 15.22] | 25 % | -2.8 | | | |
+| People (APPA's apparent age) | 4.59 [4.39, 4.80] | 65 % | -0.2 | | | |
+
+MiVOLO is level with the crowd of people guessing the same photos, and closer still to their guesses (apparent age,
+2.92) than to the real age. Every model judges people over 60 younger than they are except FAHR and the original
+FaceAge. ClientScan's and MiVOLO's training data are not public, so whether either saw APPA-REAL cannot be checked.
