@@ -744,3 +744,24 @@ named; `anymodel.json`; reference pair on a fictional face drawn by an image mod
 Hub, unauthenticated). The card says it reads expressions, not feelings, and is no mood measure. The cards now say the
 code repository is private. Emulator: passed (glucowatch builder, all ten values within 0.02 of the reference, 2026-12-10,
 649047655); student task https://github.com/GlucoseDAO/glucowatch/issues/14 (14 selfies of one's own face).
+
+### The builder's fine-tuned food models on CGMacros phone photos, and a check for leaked test photos
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-11 06:50 | the two fine-tuned DINOv2-small models (4 weighed sets; + 19,998 MM-Food-100K photos, builder `aecf881`) on the 1,352 CGMacros meal photos, scored as the four ONNX models above (`results/cgmacros-photo-carbs-onnx-v2/`) | 6814321, compute, 50 min | `aecf881` | done |
+| 2026-12-11 06:52 | near-duplicate photos (pHash, Hamming distance at most 6) between the MM-Food sample and DFood-TJ and CGMacros (`results/mmfood-overlap-v1/overlap.py`) | 6814323, compute, 6 min | | done |
+
+No leak: 0 of 3,280 DFood-TJ photos and 0 of 1,352 CGMacros photos have a near-duplicate among the 19,998 MM-Food
+photos (all read). Not checked: that the hash would catch a known duplicate. Carbs MAE in g against the logged carbs:
+
+| Model | All meals (1,352) | Spearman | Self-chosen (516) | Spearman |
+|---|---|---|---|---|
+| guess the mean | 27.6 [26.4, 29.2] | | 29.4 [26.4, 33.0] | |
+| finetune-small-v1 (4 weighed sets) | 38.5 [36.9, 40.5] | -0.09 | 31.0 [27.7, 34.9] | 0.21 |
+| finetune-small-mm-v1 (+ MM-Food) | 32.8 [31.4, 34.6] | 0.06 | 26.6 [23.5, 30.2] | 0.36 |
+| Qwen4-35B-A3B | 29.7 [28.2, 31.6] | 0.33 | 27.3 [24.2, 30.9] | 0.41 |
+
+Reading: MM-Food's big-model labels help on phone photos (38.5 to 32.8 on all meals; on the self-chosen meals 26.6,
+level with Qwen4 and ranking meals nearly as well, 0.36 against 0.41). Still no model beats guessing the mean beyond its
+interval, and on all meals the MM model ranks meals no better than chance (0.06) and guesses 17 g too few.
