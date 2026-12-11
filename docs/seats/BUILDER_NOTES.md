@@ -247,3 +247,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   guess 27.7 (frozen small 23.8, base 17.4); fat 18.4, protein 14.9, kcal 229 all worse than guessing (10.9, 9.1, 196);
   it overestimates fat 2.7x, underestimates carbs (bias -19.8 g). Fails the never-seen rule: not published, CGMacros
   run not requested. End-to-end fine-tune on these four sets learns their portions, not food.
+- Runner's Qwen4 on DFood-TJ (1cfe5cd): carbs 17.4, fat 8.4, protein 7.2, kcal 142, the only model beating guessing on
+  all four. So food step 3 = a big-model teacher: 20k MM-Food-100K home/restaurant photos at 512 px (24ad11c, job
+  6812961 -> `food/mm-food-100k/sample-20k-v1`), fine-tune with `--mmfood` (aecf881, job 6812982 ->
+  `benchmark/food-finetune-dinov2-small-mm-v1`), DFood-TJ score 6812983. Then ping the runner (649109261) with the
+  ONNX path for CGMacros. If teacher labels help, next: Qwen4 relabels of more photos (~1 USD per 3k).
