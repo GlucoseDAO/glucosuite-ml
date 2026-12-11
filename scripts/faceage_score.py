@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0", "huggingface_hub", "opencv-python-headless", "pyarrow", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
+# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0", "huggingface_hub", "opencv-python-headless", "pyarrow", "scipy", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
 # ///
 """How old does a face look: four Hub age models scored against real age on face photos.
 
@@ -168,6 +168,22 @@ def mivolo_on_path(cache: Path) -> None:
                 out[ka] = vb.reshape(va.shape) if (allow_reshape and va.shape != vb.shape) else vb
             return out
         th.remap_checkpoint = remap_checkpoint
+    import inspect
+    from timm.models.volo import VOLO
+    if "pos_drop_rate" in inspect.signature(VOLO.__init__).parameters:
+        # MiVOLO calls VOLO.__init__ with positional arguments in timm 0.8's order; timm 0.9 put pos_drop_rate after
+        # drop_rate, shifting every later argument by one (drop_path_rate got norm_layer). Insert its default.
+        f = next(src.glob("mivolo/model/mivolo_model.py"))
+        text = f.read_text()
+        call = "            drop_rate,\n            attn_drop_rate,\n"
+        if call in text:
+            f.write_text(text.replace(call, "            drop_rate,\n            0.0,\n            attn_drop_rate,\n", 1))
+        elif "            drop_rate,\n            0.0,\n" not in text:
+            raise RuntimeError("MiVOLO's call to VOLO.__init__ is not the one expected; not patched")
+    import timm.models._pretrained as tp
+    import timm.models._registry as tr
+    if not hasattr(tp, "split_model_name_tag"):
+        tp.split_model_name_tag = tr.split_model_name_tag  # moved from _pretrained to _registry after timm 0.8
 
 
 def run_mivolo(faces: list, cache: Path) -> np.ndarray:
