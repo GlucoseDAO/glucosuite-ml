@@ -55,3 +55,4 @@ None.
 
 - 2026-12-11: the maintainer asked for group workshop trials (chat msg 649316243). Offered 4 (guess the carbs; walk before/after squats; coffee and heart rate; snack and CGM). done: filed as glucowatch issues 18 and 19.
 - 2026-12-11: open questions in `#glucosuite-ml>human decisions`, posted with `watchdog.py keep runner NAME` (edit the same NAME to ✅ or ↩️ when settled): `hd-m3pd` (M3PD faculty agreement, default skip); `hd-clientscan` answered (Anton clicked) and deleted with the other settled posts, as he asked.
+- 2026-12-11: going public audited (no keys, paths or raw data in 323 commits); `hd-public` open: keep the cluster author email (default) or rewrite history. The switch waits on the builder's independent audit too.
