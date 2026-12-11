@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- hf_collection: keeps the GlucoseDao collection of the app's models (renamed "GlucoSuite: models that run on the phone or watch"), its order and notes by category, shared card tags, and an "In the app" emulator screenshot on each card that has one (food small, gait so far).
+
 - mmfit_watch_exercise: which gym exercise and how many repetitions from one Wear OS watch (MM-Fit, TicWatch Pro), trained on 5 people and scored on 5 others it never saw, beside the commonest class and always guessing 10 reps; exports ONNX.
 
 - `scripts/faceage_score.py`: facial age models from the Hub (FAHR-FaceAge, MiVOLO v2, FaceAge ClientScan, a ViT age
