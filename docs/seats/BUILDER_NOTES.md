@@ -273,3 +273,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   that "use recipe-1m" went unanswered: that Hub copy has no photos and I never said so (answered 649243858).
 - Gait pilot script (`scripts/gait_phone_fda.py`): smoke run (1 epoch) peak finder strike F1 0.39 thigh, 0.53 back;
   step time per trial Spearman 0.81/0.87, step-time SD 0.09/0.70.
+- Gait pilot results (leave-people-out, 20 people, 5 phone angles): CNN, phone on thigh (pocket), 30 epochs (job
+  6818719, `benchmark/gait-phone-fda-v1`): strike F1 0.89, timing 10 ms, per-walk step time Spearman 0.82, step-time
+  SD Spearman 0.74 but SD error 33 ms vs typical 40 ms (ranks walkers, no trustworthy single number). Lower back: F1
+  0.47-0.53, weak. 100 epochs (6818721) slightly worse (F1 0.85): 30 stays. Hint shown for the pocket; next: thigh-only
+  model, ONNX, emulator, then a workshop issue via the runner.
