@@ -175,7 +175,7 @@ def main():
             scaler.step(opt)
             scaler.update()
             sched.step()
-            total, n = total + float(loss) * len(x), n + len(x)
+            total, n = total + float(loss.detach()) * len(x), n + len(x)
         net.eval()
         vtot, vn = 0.0, 0
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
