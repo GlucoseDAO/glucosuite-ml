@@ -57,7 +57,10 @@ def test_mae_ci_brackets_mean():
 @pytest.mark.skipif(not BUT.exists(), reason="BUT_PPG_DIR unset or missing: not tested")
 def test_but_ppg_reads_in_time_order_and_matches_ecg_on_good_records():
     pytest.importorskip("wfdb")
-    d = m.load(BUT).filter((m.pl.col("site") == 1) & (m.pl.col("quality") == 1)).head(20)
+    good = m.load(BUT).filter((m.pl.col("site") == 1) & (m.pl.col("quality") == 1))
+    # both storage layouts: the first people's one-sample signals and the later people's R, G, B channels
+    d = m.pl.concat([good.filter(m.pl.col("person") < 110).head(10), good.filter(m.pl.col("person") >= 140).head(20)])
+    assert d.filter(m.pl.col("person") >= 140).height == 20
     errs = []
     for r in d.iter_rows(named=True):
         x = m.read_ppg(BUT, r["id"])

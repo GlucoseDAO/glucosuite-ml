@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "scipy", "polars>=1.0", "wfdb", "scikit-learn", "torch"]
+# dependencies = ["numpy>=1.26,<2", "scipy", "polars>=1.0", "wfdb>=6.3", "scikit-learn", "torch"]
 # ///
 """Heart rate from a fingertip on the phone camera, scored on BUT PPG against the ECG heart rate.
 
@@ -46,10 +46,21 @@ def load(data: Path) -> pl.DataFrame:
 
 
 def read_ppg(data: Path, rid: int) -> np.ndarray:
-    """The record's samples in time order. BUT PPG's headers list each sample as its own one-sample signal."""
+    """The inverted red mean of each frame, in time order.
+
+    BUT PPG stores it two ways: 48 records as one signal per sample (300 one-sample signals, already the inverted red
+    mean), the rest as three signals PPG_R, PPG_G, PPG_B of 300 samples each (the raw colour means). Flattening the
+    second kind interleaves the colours and breaks the time axis, so the red channel is taken and inverted.
+    """
     import wfdb
-    rec = wfdb.rdrecord(str(data / str(rid) / f"{rid}_PPG"))
-    return np.asarray(rec.p_signal, dtype=float).reshape(-1)
+    rec = wfdb.read_record(str(data / str(rid) / f"{rid}_PPG"), layout="uniform")
+    p = np.asarray(rec.signals.values, dtype=float)
+    names = [c.logical.name for c in rec.metadata.channels]
+    if "PPG_R" in names:
+        return -p[:, names.index("PPG_R")]
+    if p.shape[0] == 1:
+        return p[0]
+    raise SystemExit(f"record {rid}: unknown PPG layout {p.shape}, signals {names[:4]}")
 
 
 def clean(x: np.ndarray) -> np.ndarray:

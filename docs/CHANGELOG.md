@@ -7,6 +7,9 @@ Newest first.
 - `scripts/finger_hr_butppg.py`: heart rate from a fingertip on the phone camera (RM13), scored on BUT PPG against
   the chest-ECG heart rate on people never seen: a spectral peak counter, a small 1D CNN and guessing the mean, plus
   a "finger not placed well" check trained on BUT PPG's quality label.
+  Its first reader flattened the 3,570 records stored as red, green and blue channels, interleaving the colours;
+  it now takes the inverted red channel (the 48 one-signal records are already that), and reads with
+  `wfdb.read_record` (wfdb 6.3, `rdrecord` deprecated). Results before the fix (`finger-hr-butppg-v1`) are void.
 
 - `scripts/score_rppg_mcd.py`: selfie-style heart rate (ME-rPPG) scored on MCD-rPPG's phone-camera videos against
   fingertip PPG, matched by each frame's wall-clock time; also whether it sees the rise after squats. Both rPPG
