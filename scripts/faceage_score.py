@@ -1,0 +1,222 @@
+# /// script
+# requires-python = ">=3.11,<3.13"
+# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm", "huggingface_hub", "opencv-python-headless", "pyarrow"]
+# ///
+"""How old does a face look: four Hub age models scored against real age on face photos.
+
+    uv run --script scripts/faceage_score.py --set appa --data APPA_DIR --out OUT_DIR [--models ...] [--limit N]
+    uv run --script scripts/faceage_score.py --set utk --data UTK_DIR --out OUT_DIR --limit 3000
+
+Sets:
+- appa: APPA-REAL (Agustsson et al. 2017, https://chalearnlap.cvc.uab.cat/dataset/26/description/), the test split,
+  using the dataset's own face crops (`*.jpg_face.jpg`); truth is the real age, and the apparent age (the mean of
+  many people's guesses) is reported beside it. None of the four models lists APPA-REAL in its training data.
+- utk: UTKFace (the Hub copy nu-delta/utkface, aligned 200 x 200 faces), a seeded random sample of --limit faces.
+  FAHR-FaceAge trained on UTK; its UTK number is flagged as seen.
+
+Models, each pinned to a Hub revision (remote code runs only pinned):
+- fahr: FAHR-FaceAge (fridolin22/FAHR-Face, CC BY-NC-SA 4.0), ViT on 112 x 112 crops; its age head's code comes from
+  AIM-Harvard/FAHR-Face at a pinned commit;
+- mivolo: MiVOLO v2 (iitolstykh/mivolo_v2, CC BY-NC 4.0), face crop only, no body;
+- clientscan: FaceAge ClientScan (TrungTran/faceage_ClientScan, Apache-2.0), DINOv3-L with CORAL;
+- vitage: nateraw/vit-age-classifier, nine age bands; the age is the probability-weighted band middle.
+And guess: the mean real age of the set's training split (appa) or of the faces not sampled (utk).
+
+Reported per model: mean absolute error against real age with a 95 % bootstrap interval, the share within 5 years,
+the mean signed error (positive: the face is judged older), Pearson r, the same by age group, and for appa the error
+against apparent age. Written to OUT_DIR (new): `faces.csv` (one row per face: id, real age, every prediction; no
+pixels), `scores.json`.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import io
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+from PIL import Image
+
+REV = {
+    "fridolin22/FAHR-Face": "a247b26e2dc5d7e08f935dad453b8abf1b34ab74",
+    "iitolstykh/mivolo_v2": "e8bdd8aec21ae468cbfe73b41f52550105ad8fbf",
+    "TrungTran/faceage_ClientScan": "c4ddbc4a71c25ba75d6d31766723f2c843bec197",
+    "nateraw/vit-age-classifier": "4b5acc345d9692c3ff4f45d250531afd3a3da0ef",
+}
+FAHR_CODE = ("https://raw.githubusercontent.com/AIM-Harvard/FAHR-Face/"
+             "a49cb07f3e15858eab5024b00e1796a8b3cfef9e/ViTForAgeEstimation.py")
+VIT_BANDS = np.array([1.0, 6.0, 14.5, 24.5, 34.5, 44.5, 54.5, 64.5, 77.0])
+GROUPS = [(0, 20), (20, 40), (40, 60), (60, 120)]
+
+
+def load_appa(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, float]:
+    base = next(p for p in [root / "appa-real-release", root] if (p / "gt_avg_test.csv").exists())
+    test = pl.read_csv(base / "gt_avg_test.csv")
+    train = pl.read_csv(base / "gt_avg_train.csv")
+    if limit:
+        test = test.sample(n=min(limit, test.height), seed=seed)
+    faces, keep = [], []
+    for name in test["file_name"].to_list():
+        p = base / "test" / f"{name}_face.jpg"
+        if p.exists():
+            faces.append(Image.open(p).convert("RGB"))
+            keep.append(name)
+    if len(keep) < test.height:
+        print(f"appa: {test.height - len(keep)} face crops missing, left out", file=sys.stderr)
+    test = test.filter(pl.col("file_name").is_in(keep))
+    d = test.select(pl.col("file_name").alias("id"), pl.col("real_age").cast(pl.Float64).alias("age"),
+                    pl.col("apparent_age_avg").cast(pl.Float64).alias("apparent"))
+    return faces, d, float(train["real_age"].mean())
+
+
+def load_utk(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, float]:
+    parts = sorted((root / "data").glob("*.parquet")) or sorted(root.glob("*.parquet"))
+    t = pl.concat([pl.read_parquet(p, columns=["image", "file_name", "age"]) for p in parts])
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(t.height, size=min(limit or t.height, t.height), replace=False)
+    pick = np.zeros(t.height, bool)
+    pick[idx] = True
+    rest_mean = float(t.filter(~pl.Series(pick))["age"].mean()) if (~pick).any() else float(t["age"].mean())
+    s = t.filter(pl.Series(pick))
+    faces = [Image.open(io.BytesIO(r["bytes"])).convert("RGB") for r in s["image"].to_list()]
+    d = s.select(pl.col("file_name").alias("id"), pl.col("age").cast(pl.Float64))
+    return faces, d, rest_mean
+
+
+def batches(xs: list, n: int):
+    for i in range(0, len(xs), n):
+        yield xs[i:i + n]
+
+
+def run_fahr(faces: list, cache: Path) -> np.ndarray:
+    import torch
+    import urllib.request
+    from huggingface_hub import hf_hub_download
+    from transformers import ViTConfig
+    code = cache / "fahr_ViTForAgeEstimation.py"
+    if not code.exists():
+        urllib.request.urlretrieve(FAHR_CODE, code)
+    spec = importlib.util.spec_from_file_location("ViTForAgeEstimation", code)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    model = mod.ViTForAgeRegression(ViTConfig(image_size=112))
+    ck = torch.load(hf_hub_download("fridolin22/FAHR-Face", "fahr_faceage.pth", revision=REV["fridolin22/FAHR-Face"]),
+                    map_location="cpu", weights_only=True)
+    model.load_state_dict(ck["model_state_dict"], strict=True)
+    model.eval()
+    mean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
+    std = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+    out = []
+    with torch.inference_mode():
+        for b in batches(faces, 64):
+            x = torch.stack([torch.from_numpy(np.array(f.resize((112, 112), Image.Resampling.BILINEAR)))
+                             .permute(2, 0, 1).float() / 255.0 for f in b])
+            out += model((x - mean) / std).age_output.reshape(-1).tolist()
+    return np.array(out)
+
+
+def run_mivolo(faces: list) -> np.ndarray:
+    import torch
+    from transformers import AutoImageProcessor, AutoModelForImageClassification
+    r = REV["iitolstykh/mivolo_v2"]
+    model = AutoModelForImageClassification.from_pretrained("iitolstykh/mivolo_v2", trust_remote_code=True,
+                                                            revision=r, torch_dtype=torch.float32).eval()
+    proc = AutoImageProcessor.from_pretrained("iitolstykh/mivolo_v2", trust_remote_code=True, revision=r)
+    out = []
+    with torch.inference_mode():
+        for b in batches(faces, 32):
+            bgr = [np.array(f)[:, :, ::-1].copy() for f in b]
+            fx = proc(images=bgr)["pixel_values"].to(torch.float32)
+            bx = proc(images=[None] * len(b))["pixel_values"].to(torch.float32)
+            out += model(faces_input=fx, body_input=bx).age_output.reshape(-1).tolist()
+    return np.array(out)
+
+
+def run_clientscan(faces: list) -> np.ndarray:
+    import torch
+    from transformers import AutoImageProcessor, AutoModel
+    r = REV["TrungTran/faceage_ClientScan"]
+    proc = AutoImageProcessor.from_pretrained("TrungTran/faceage_ClientScan", revision=r)
+    model = AutoModel.from_pretrained("TrungTran/faceage_ClientScan", trust_remote_code=True, revision=r).eval()
+    out = []
+    with torch.inference_mode():
+        for b in batches(faces, 16):
+            out += model(pixel_values=proc(images=b, return_tensors="pt")["pixel_values"]).age_output.reshape(-1).tolist()
+    return np.array(out)
+
+
+def run_vitage(faces: list) -> np.ndarray:
+    import torch
+    from transformers import AutoImageProcessor, ViTForImageClassification
+    r = REV["nateraw/vit-age-classifier"]
+    model = ViTForImageClassification.from_pretrained("nateraw/vit-age-classifier", revision=r).eval()
+    proc = AutoImageProcessor.from_pretrained("nateraw/vit-age-classifier", revision=r)
+    out = []
+    with torch.inference_mode():
+        for b in batches(faces, 64):
+            p = model(**proc(images=b, return_tensors="pt")).logits.softmax(-1).numpy()
+            out += (p @ VIT_BANDS).tolist()
+    return np.array(out)
+
+
+def score(pred: np.ndarray, truth: np.ndarray, seed: int = 0, n: int = 2000) -> dict:
+    err = pred - truth
+    a = np.abs(err)
+    rng = np.random.default_rng(seed)
+    boot = [a[rng.integers(0, len(a), len(a))].mean() for _ in range(n)]
+    return {"n": int(len(a)), "mae": [round(float(a.mean()), 2), round(float(np.percentile(boot, 2.5)), 2),
+                                      round(float(np.percentile(boot, 97.5)), 2)],
+            "within_5_years": round(float((a <= 5).mean()), 3), "mean_signed": round(float(err.mean()), 2),
+            "pearson": round(float(np.corrcoef(pred, truth)[0, 1]), 3) if np.std(pred) > 0 else None}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--set", choices=["appa", "utk"], required=True)
+    ap.add_argument("--data", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=7)
+    a = ap.parse_args()
+    a.out.mkdir(parents=True, exist_ok=False)
+    import torch
+    torch.set_num_threads(len(os.sched_getaffinity(0)))
+
+    faces, d, guess = (load_appa if a.set == "appa" else load_utk)(a.data, a.limit, a.seed)
+    print(f"{a.set}: {len(faces)} faces", file=sys.stderr)
+    runners = {"fahr": lambda f: run_fahr(f, a.out), "mivolo": run_mivolo, "clientscan": run_clientscan,
+               "vitage": run_vitage}
+    failed = {}
+    for m in a.models.split(","):
+        try:
+            d = d.with_columns(pl.Series(f"pred_{m}", runners[m](faces)))
+        except Exception as e:  # one model's failure is reported, not hidden, and the others still run
+            failed[m] = f"{type(e).__name__}: {e}"[:300]
+            print(f"{m} failed: {failed[m]}", file=sys.stderr)
+    d = d.with_columns(pl.lit(guess).alias("pred_guess"))
+    d.write_csv(a.out / "faces.csv")
+
+    truth = d["age"].to_numpy()
+    models = [c[5:] for c in d.columns if c.startswith("pred_")]
+    scores = {"set": a.set, "faces": d.height, "seed": a.seed, "revisions": REV, "fahr_code": FAHR_CODE,
+              "failed": failed, "seen_in_training": {"fahr": a.set == "utk"}, "real_age": {}, "by_age": {}}
+    for m in models:
+        p = d[f"pred_{m}"].to_numpy()
+        scores["real_age"][m] = score(p, truth)
+        scores["by_age"][m] = {f"{lo}-{hi - 1}": score(p[(truth >= lo) & (truth < hi)], truth[(truth >= lo) & (truth < hi)])
+                               for lo, hi in GROUPS if ((truth >= lo) & (truth < hi)).sum() >= 20}
+    if "apparent" in d.columns:
+        ap_ = d["apparent"].to_numpy()
+        scores["apparent_age"] = {m: score(d[f"pred_{m}"].to_numpy(), ap_) for m in models}
+        scores["apparent_vs_real"] = score(ap_, truth)
+    (a.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
+    print(json.dumps({m: scores["real_age"][m]["mae"] for m in models}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

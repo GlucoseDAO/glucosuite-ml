@@ -117,8 +117,8 @@ is RM16). Runner's, `urgent` (asked for now).
    (TrungTran/faceage_ClientScan, Apache-2.0, ONNX; private training data), ViT age bands (nateraw/vit-age-classifier,
    FairFace). UTKFace as a second set, flagged where a model trained on it.
 2. The best usable one to ONNX for GlucoPhone's photo input, with the gap between face age and real age as the
-   output a user reads, a reference pair, and a card. Faces never leave the phone and are never posted. The original
-   FaceAge weights (AIM-Harvard/FaceAge) carry no licence: not republished.
+   output a user reads, a reference pair, and a card. Faces never leave the phone and are never posted.
+3. The original FaceAge (AIM-Harvard/FaceAge, Keras, no licence stated, so open by the owner's rule) as a fifth model.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
