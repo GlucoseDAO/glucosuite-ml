@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm", "huggingface_hub", "opencv-python-headless", "pyarrow"]
+# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm", "huggingface_hub", "opencv-python-headless", "pyarrow", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
 # ///
 """How old does a face look: four Hub age models scored against real age on face photos.
 
@@ -19,7 +19,10 @@ Models, each pinned to a Hub revision (remote code runs only pinned):
   AIM-Harvard/FAHR-Face at a pinned commit;
 - mivolo: MiVOLO v2 (iitolstykh/mivolo_v2, CC BY-NC 4.0), face crop only, no body;
 - clientscan: FaceAge ClientScan (TrungTran/faceage_ClientScan, Apache-2.0), DINOv3-L with CORAL;
-- vitage: nateraw/vit-age-classifier, nine age bands; the age is the probability-weighted band middle.
+- vitage: nateraw/vit-age-classifier, nine age bands; the age is the probability-weighted band middle;
+- faceage: the original FaceAge (Bizzo et al., Lancet Digital Health 2025; AIM-Harvard/FaceAge, release v1
+  `faceage_model.h5`, no licence stated, open by the owner's rule), Keras on 160 x 160 crops standardised per image
+  as its `predict_folder_demo.py` does. Its own examples are UTKFace faces, so its UTK number is flagged as seen.
 And guess: the mean real age of the set's training split (appa) or of the faces not sampled (utk).
 
 Reported per model: mean absolute error against real age with a 95 % bootstrap interval, the share within 5 years,
@@ -47,6 +50,7 @@ REV = {
     "TrungTran/faceage_ClientScan": "c4ddbc4a71c25ba75d6d31766723f2c843bec197",
     "nateraw/vit-age-classifier": "4b5acc345d9692c3ff4f45d250531afd3a3da0ef",
 }
+FACEAGE_H5 = "https://github.com/AIM-Harvard/FaceAge/releases/download/v1/faceage_model.h5"
 FAHR_CODE = ("https://raw.githubusercontent.com/AIM-Harvard/FAHR-Face/"
              "a49cb07f3e15858eab5024b00e1796a8b3cfef9e/ViTForAgeEstimation.py")
 VIT_BANDS = np.array([1.0, 6.0, 14.5, 24.5, 34.5, 44.5, 54.5, 64.5, 77.0])
@@ -163,6 +167,22 @@ def run_vitage(faces: list) -> np.ndarray:
     return np.array(out)
 
 
+def run_faceage(faces: list, cache: Path) -> np.ndarray:
+    import urllib.request
+    os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
+    import tf_keras
+    h5 = cache / "faceage_model.h5"
+    if not h5.exists():
+        urllib.request.urlretrieve(FACEAGE_H5, h5)
+    model = tf_keras.models.load_model(str(h5), compile=False)
+    out = []
+    for b in batches(faces, 64):
+        x = np.stack([np.asarray(f.resize((160, 160)), dtype=np.float64) for f in b])
+        m, s = x.mean(axis=(1, 2, 3), keepdims=True), x.std(axis=(1, 2, 3), keepdims=True)
+        out += np.asarray(model.predict(((x - m) / s).astype(np.float32), verbose=0)).reshape(-1).tolist()
+    return np.array(out)
+
+
 def score(pred: np.ndarray, truth: np.ndarray, seed: int = 0, n: int = 2000) -> dict:
     err = pred - truth
     a = np.abs(err)
@@ -179,7 +199,7 @@ def main() -> None:
     ap.add_argument("--set", choices=["appa", "utk"], required=True)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage")
+    ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage,faceage")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
@@ -190,7 +210,7 @@ def main() -> None:
     faces, d, guess = (load_appa if a.set == "appa" else load_utk)(a.data, a.limit, a.seed)
     print(f"{a.set}: {len(faces)} faces", file=sys.stderr)
     runners = {"fahr": lambda f: run_fahr(f, a.out), "mivolo": run_mivolo, "clientscan": run_clientscan,
-               "vitage": run_vitage}
+               "vitage": run_vitage, "faceage": lambda f: run_faceage(f, a.out)}
     failed = {}
     for m in a.models.split(","):
         try:
@@ -204,7 +224,7 @@ def main() -> None:
     truth = d["age"].to_numpy()
     models = [c[5:] for c in d.columns if c.startswith("pred_")]
     scores = {"set": a.set, "faces": d.height, "seed": a.seed, "revisions": REV, "fahr_code": FAHR_CODE,
-              "failed": failed, "seen_in_training": {"fahr": a.set == "utk"}, "real_age": {}, "by_age": {}}
+              "failed": failed, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
     for m in models:
         p = d[f"pred_{m}"].to_numpy()
         scores["real_age"][m] = score(p, truth)
