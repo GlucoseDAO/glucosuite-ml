@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- README: a "Models to try" section linking the GlucoSuite collection and how to run a model in the app; the table names the heart-rate, steps and exercise, face and collection scripts.
+
 - Hub: food-photo-nutrition-dinov2 gains anymodel.json, a reference pair from food_onnx_app_check (job 6824204) and app_check.json, so the app can check it (glucowatch RM21). kron-ppg-age's app files asked of kron-fm (stateful 25 Hz PPG stream, no app kind fits yet).
 
 - hf_collection: every card in the collection gets a "Use it in GlucoWatch" section (link to the app, its install steps, where the model stands in the app, the collection), and a pipeline tag the Hub does not know becomes `other`. Fixed: since the reordering was added, the card steps (tags, sections, screenshots) ran only once, after the loop, on --apply.
