@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finetune_food_encoder.py --mmfood DIR`: adds the MM-Food-100K sample to the training photos.
 - `scripts/fetch_mm_food_photos.py`: a fixed sample of MM-Food-100K's home and restaurant photos (big-model labels,
   not weighed), shrunk to 512 px, with `labels.csv`; resumable, failures counted by reason. Teacher data for the
   phone food model, after the fine-tune on weighed sets alone failed on DFood-TJ.

@@ -22,3 +22,34 @@ def test_target_scale_ignores_unknown_values():
     assert (sd > 0).all()
     const = target_scale(np.array([[5.0], [5.0]]))[1]
     assert const[0] == 1.0  # a constant column is not divided by zero
+
+
+def test_mm_food_reads_fetchers_output_and_refuses_a_missing_photo(tmp_path):
+    """A folder written by fetch_mm_food_photos.py's own label and shrink code, read back as training rows."""
+    import csv
+    import io
+
+    from PIL import Image
+
+    from fetch_mm_food_photos import parse_labels, shrink
+    from finetune_food_encoder import mm_food
+    row = {"portion_size": '["chicken:300g"]',
+           "nutritional_profile": '{"fat_g":25.0,"protein_g":30.0,"calories_kcal":400,"carbohydrate_g":15.0}'}
+    lab = parse_labels(row)
+    (tmp_path / "img").mkdir()
+    buf = io.BytesIO()
+    Image.new("RGB", (800, 600)).save(buf, "PNG")
+    (tmp_path / "img" / "17.jpg").write_bytes(shrink(buf.getvalue()))
+    with (tmp_path / "labels.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "mass", "kcal", "carbs", "protein", "fat", "dish", "food_type", "url"])
+        w.writerow([17, lab["mass"], lab["kcal"], lab["carbs"], lab["protein"], lab["fat"], "Fried Chicken", "Restaurant food", "u"])
+        w.writerow([18, "", 100, 20, 1, 0, "Rice", "Homemade food", "u"])
+    with pytest.raises(SystemExit, match="1 MM-Food photos missing"):
+        mm_food(tmp_path)
+    (tmp_path / "img" / "18.jpg").write_bytes((tmp_path / "img" / "17.jpg").read_bytes())
+    frame, path = mm_food(tmp_path)
+    assert frame["set"].to_list() == ["mm_train"] * 2 and frame["group"].to_list() == ["mm/17", "mm/18"]
+    first = frame.row(0, named=True)
+    assert {k: first[k] for k in ("mass", "kcal", "carbs", "protein", "fat")} == lab
+    assert frame["mass"][1] is None and set(path) == {("mm_train", "17"), ("mm_train", "18")}
