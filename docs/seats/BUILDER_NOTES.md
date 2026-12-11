@@ -307,3 +307,5 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   for 3 min of video (mediapipe + ME-rPPG per frame); keep it off the login node. Job 6821966 (after the fetch
   6821824) scores 100 people (200 videos) with 32 workers -> `benchmark/rppg-mcd-phone-v1`. BUT PPG landed
   (6821679, sha ok) and was handed to the runner (649353877).
+
+- 2026-12-11: Anton asked for sports models (muscle growth). No open muscle-growth model or data exists; reply in general chat (649407542) proposes, in order: a Wear OS watch exercise and rep model on MM-Fit (TicWatch Pro), PoseRAC scored on PushUpBench, a body-girth model on BodyM. MM-Fit fetch job 6823148 into raw/mmfit (state: urgent, mine). Face age, DINOv3 fine-tune included, is the runner's.
