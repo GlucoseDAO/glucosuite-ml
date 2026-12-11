@@ -205,6 +205,9 @@ machine and this project that reading the code does not reveal.
 - Every reference meant for the owner carries its clickable URL: issues and pull requests (never a bare #N), commits,
   plan items, papers, datasets, models. The owner, 2026-12-11: "how the fuck do I rememberr what #x is about if I
   cannot click on it?" Kit issue https://github.com/winternewt/agent-seat-blueprints/issues/1104.
+- Keys on this machine, never printed or committed: `OPENROUTER_API_KEY` and `KAGGLE_API_TOKEN` in the git-ignored
+  `.env` (read with python-dotenv); the Kaggle token also in `~/.kaggle/access_token`, which the kaggle CLI reads
+  (`uvx --python 3.12 --with six --from kaggle kaggle ...`; Python 3.14 or a missing `six` breaks it). Added 2026-12-11.
 
 ## Seats
 
