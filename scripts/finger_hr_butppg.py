@@ -16,9 +16,11 @@ Three heart-rate estimates per recording, each scored on people it never saw (5 
 - guess: the mean heart rate of the training people;
 - peak: the spectral peak between 40 and 180 bpm of the detrended, band-passed signal (no training);
 - cnn: a small 1D CNN on the normalised signal, trained on the other folds' people.
-And a "finger not placed well" check: a logistic model on the peak method's spectral features (peak share of power,
-spectral entropy, autocorrelation at the peak's lag, signal spread), trained to predict the quality label; reported as
-AUROC and as the heart-rate error on the recordings it accepts, with the share it accepts.
+And a "finger not placed well" check trained to predict the quality label: boosted trees on features of how clear
+and steady the pulse is (peak share of power, spectral entropy, autocorrelation at the peak's lag, signal spread,
+second-harmonic power, the two halves' rate difference, beat counting against the peak, frames at the extremes,
+drift against pulse), beside the first check (a logistic model on the first four) as its control; reported as AUROC
+and as the heart-rate error on the recordings it accepts, with the share it accepts.
 
 Written to OUT_DIR (new): `recordings.csv` (one row per recording, every estimate), `scores.json`.
 """
@@ -69,26 +71,55 @@ def clean(x: np.ndarray) -> np.ndarray:
     return signal.filtfilt(b, a, x)
 
 
-def peak_features(x: np.ndarray) -> dict:
-    """Heart rate from the spectral peak, and features that say how clear the peak is."""
-    y = clean(x)
-    n = 4096
+def spectrum(y: np.ndarray, n: int = 4096) -> tuple[np.ndarray, np.ndarray]:
+    """Frequencies in bpm and power of the Hann-windowed signal, zero-padded to n."""
     f = np.fft.rfftfreq(n, 1 / FS) * 60
-    p = np.abs(np.fft.rfft(y * np.hanning(len(y)), n)) ** 2
+    return f, np.abs(np.fft.rfft(y * np.hanning(len(y)), n)) ** 2
+
+
+def spectral_hr(y: np.ndarray) -> float:
+    f, p = spectrum(y)
+    band = (f >= LO_BPM) & (f <= HI_BPM)
+    return float(f[band][int(np.argmax(p[band]))])
+
+
+def interval_hr(y: np.ndarray) -> float:
+    """Heart rate from the median time between pulse peaks, at least 0.33 s apart (180 bpm)."""
+    peaks, _ = signal.find_peaks(y, distance=max(1, int(FS * 60 / HI_BPM)), prominence=0.3 * np.std(y))
+    if len(peaks) < 3:
+        return float("nan")
+    return float(60 * FS / np.median(np.diff(peaks)))
+
+
+def peak_features(x: np.ndarray) -> dict:
+    """Heart rate from the spectral peak, and features that say how clear and how steady the pulse is."""
+    y = clean(x)
+    f, p = spectrum(y)
     band = (f >= LO_BPM) & (f <= HI_BPM)
     fb, pb = f[band], p[band]
-    i = int(np.argmax(pb))
-    hr = float(fb[i])
+    hr = float(fb[int(np.argmax(pb))])
     total = float(pb.sum()) or 1.0
-    near = np.abs(fb - hr) <= 6
-    share = float(pb[near].sum() / total)
+    share = float(pb[np.abs(fb - hr) <= 6].sum() / total)
     pn = pb / total
     entropy = float(-(pn[pn > 0] * np.log(pn[pn > 0])).sum() / np.log(len(pn)))
     lag = int(round(FS * 60 / hr))
     z = (y - y.mean()) / (y.std() or 1.0)
     ac = float(np.dot(z[:-lag], z[lag:]) / (len(z) - lag)) if 0 < lag < len(z) else 0.0
+    # the second harmonic: a real pulse wave carries power at twice its rate
+    h2 = float(p[np.abs(f - 2 * hr) <= 6].sum() / (p[np.abs(f - hr) <= 6].sum() or 1.0))
+    # the two halves should agree on the rate, and so should counting beats
+    half = len(y) // 2
+    halves = abs(spectral_hr(clean(x[:half])) - spectral_hr(clean(x[half:])))
+    ihr = interval_hr(y)
+    beats_vs_peak = abs(ihr - hr) if np.isfinite(ihr) else 60.0
+    # frames at the signal's own extremes: a camera pinned at its limit, or a finger lifted
+    lo, hi = np.min(x), np.max(x)
+    flat = float(np.mean((x <= lo + 0.01 * (hi - lo)) | (x >= hi - 0.01 * (hi - lo)))) if hi > lo else 1.0
+    # how far the slow drift moves relative to the pulse: a moving finger swamps the pulse
+    drift = float(np.log((np.std(signal.detrend(x)) + 1e-9) / (np.std(y) + 1e-9)))
     return {"hr_peak": hr, "peak_share": share, "entropy": entropy, "autocorr": ac,
-            "log_spread": float(np.log(np.std(x) + 1e-9))}
+            "log_spread": float(np.log(np.std(x) + 1e-9)), "harmonic2": h2, "halves_bpm": halves,
+            "beats_vs_peak_bpm": beats_vs_peak, "flat_share": flat, "drift": drift}
 
 
 def norm(x: np.ndarray) -> np.ndarray:
@@ -184,21 +215,26 @@ def main() -> None:
 
     fold = folds(d["person"].to_numpy(), a.folds, a.seed)
     hr = d["hr"].to_numpy().astype(float)
-    guess, cnn, qprob = np.zeros(len(d)), np.zeros(len(d)), np.zeros(len(d))
+    guess, cnn, qprob, qlin = (np.zeros(len(d)) for _ in range(4))
+    from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    fcols = ["peak_share", "entropy", "autocorr", "log_spread"]
-    F = d.select(fcols).to_numpy()
+    fcols = ["peak_share", "entropy", "autocorr", "log_spread"]  # the first check's features, kept as its control
+    gcols = fcols + ["harmonic2", "halves_bpm", "beats_vs_peak_bpm", "flat_share", "drift"]
+    F, G = d.select(fcols).to_numpy(), d.select(gcols).to_numpy()
     qual = d["quality"].to_numpy()
     for k in range(a.folds):
         tr, te = fold != k, fold == k
         guess[te] = hr[tr].mean()
         cnn[te] = predict_cnn(fit_cnn(xs[tr], hr[tr], a.seed + k, a.epochs), xs[te])
-        clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(F[tr], qual[tr])
-        qprob[te] = clf.predict_proba(F[te])[:, 1]
+        lin = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(F[tr], qual[tr])
+        qlin[te] = lin.predict_proba(F[te])[:, 1]
+        gb = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=300, l2_regularization=1.0,
+                                            random_state=a.seed).fit(G[tr], qual[tr])
+        qprob[te] = gb.predict_proba(G[te])[:, 1]
     d = d.with_columns(pl.Series("hr_guess", guess), pl.Series("hr_cnn", cnn), pl.Series("fold", fold),
-                       pl.Series("quality_prob", qprob))
+                       pl.Series("quality_prob", qprob), pl.Series("quality_prob_first", qlin))
     d.write_csv(a.out / "recordings.csv")
 
     from sklearn.metrics import roc_auc_score
@@ -208,7 +244,8 @@ def main() -> None:
                       ("at_rest", d.filter(pl.col("motion") == "0"))]:
         scores[name] = {m: summary(sub, f"hr_{m}") for m in ("guess", "peak", "cnn")}
     scores["quality_check_auroc"] = round(float(roc_auc_score(qual, qprob)), 3)
-    for t in (0.5, 0.3):
+    scores["quality_check_auroc_first"] = round(float(roc_auc_score(qual, qlin)), 3)
+    for t in (0.7, 0.5, 0.3):
         acc = d.filter(pl.col("quality_prob") >= t)
         scores[f"accepted_at_{t}"] = {"share": round(acc.height / d.height, 3),
                                       **{m: summary(acc, f"hr_{m}") for m in ("peak", "cnn")}} if acc.height else None

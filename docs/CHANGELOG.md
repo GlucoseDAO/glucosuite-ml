@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finger_hr_butppg.py`: a stronger "finger not placed well" check, boosted trees on how steady the pulse is
+  (the two halves' rate, beat counting against the spectral peak, the second harmonic, frames at the extremes, drift),
+  with the first logistic check kept beside it as the control.
+
 - score_rppg_mcd: reads a timestamp on a whole second, which MCD-rPPG prints without its fraction (subject 1414 crashed the first 100-person run).
 
 - `scripts/finger_hr_butppg.py`: heart rate from a fingertip on the phone camera (RM13), scored on BUT PPG against

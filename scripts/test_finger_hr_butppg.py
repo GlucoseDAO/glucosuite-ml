@@ -67,3 +67,24 @@ def test_but_ppg_reads_in_time_order_and_matches_ecg_on_good_records():
         assert len(x) == 300
         errs.append(abs(m.peak_features(x)["hr_peak"] - r["hr"]))
     assert np.median(errs) <= 3
+
+
+@pytest.mark.parametrize("bpm", [50, 75, 110, 150])
+def test_beat_counting_finds_known_rate(bpm):
+    assert abs(m.interval_hr(m.clean(pulse(bpm, noise=0.1))) - bpm) <= 3
+
+
+def test_steady_pulse_agrees_with_itself_and_noise_does_not():
+    clear = m.peak_features(pulse(72, noise=0.1))
+    rng = np.random.default_rng(5)
+    noisy = [m.peak_features(rng.standard_normal(300) + 120) for _ in range(20)]
+    assert clear["halves_bpm"] <= 3 and clear["beats_vs_peak_bpm"] <= 3
+    assert np.median([f["halves_bpm"] for f in noisy]) > clear["halves_bpm"] + 5
+    assert np.median([f["beats_vs_peak_bpm"] for f in noisy]) > clear["beats_vs_peak_bpm"] + 5
+    assert clear["harmonic2"] > np.median([f["harmonic2"] for f in noisy])
+
+
+def test_flat_share_sees_a_clipped_camera():
+    x = pulse(70, noise=0.05)
+    clipped = np.clip(x, None, np.percentile(x, 60))
+    assert m.peak_features(clipped)["flat_share"] > m.peak_features(x)["flat_share"] + 0.2
