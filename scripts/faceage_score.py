@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm", "huggingface_hub", "opencv-python-headless", "pyarrow", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
+# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0", "huggingface_hub", "opencv-python-headless", "pyarrow", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
 # ///
 """How old does a face look: four Hub age models scored against real age on face photos.
 
@@ -57,15 +57,15 @@ VIT_BANDS = np.array([1.0, 6.0, 14.5, 24.5, 34.5, 44.5, 54.5, 64.5, 77.0])
 GROUPS = [(0, 20), (20, 40), (40, 60), (60, 120)]
 
 
-def load_appa(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, float]:
+def load_appa(root: Path, limit: int, seed: int, split: str = "test") -> tuple[list, pl.DataFrame, float]:
     base = next(p for p in [root / "appa-real-release", root] if (p / "gt_avg_test.csv").exists())
-    test = pl.read_csv(base / "gt_avg_test.csv")
+    test = pl.read_csv(base / f"gt_avg_{split}.csv")
     train = pl.read_csv(base / "gt_avg_train.csv")
     if limit:
         test = test.sample(n=min(limit, test.height), seed=seed)
     faces, keep = [], []
     for name in test["file_name"].to_list():
-        p = base / "test" / f"{name}_face.jpg"
+        p = base / split / f"{name}_face.jpg"
         if p.exists():
             faces.append(Image.open(p).convert("RGB"))
             keep.append(name)
@@ -89,6 +89,22 @@ def load_utk(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, flo
     faces = [Image.open(io.BytesIO(r["bytes"])).convert("RGB") for r in s["image"].to_list()]
     d = s.select(pl.col("file_name").alias("id"), pl.col("age").cast(pl.Float64))
     return faces, d, rest_mean
+
+
+CROPS = (1.0, 0.8, 0.65, 0.5)
+
+
+def centre_crops(faces: list, frac: float) -> list:
+    """The central share frac of each side. APPA-REAL's face crops carry a wide margin; models trained on detector
+    boxes (FAHR, FaceAge) want tighter faces, so each model's share is chosen on the valid split, never the test."""
+    if frac >= 1.0:
+        return faces
+    out = []
+    for f in faces:
+        w, h = f.size
+        cw, ch = w * frac, h * frac
+        out.append(f.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2))))
+    return out
 
 
 def batches(xs: list, n: int):
@@ -123,8 +139,40 @@ def run_fahr(faces: list, cache: Path) -> np.ndarray:
     return np.array(out)
 
 
-def run_mivolo(faces: list) -> np.ndarray:
+MIVOLO_SRC = "https://codeload.github.com/WildChlamydia/MiVOLO/tar.gz/37475e3f8818b5f22448003feec3e64b01bfb188"
+
+
+def mivolo_on_path(cache: Path) -> None:
+    """The Hub model's remote code imports the `mivolo` package; its own install pins an old timm and ultralytics,
+    so the source at a pinned commit goes on the import path instead (its modules need only torch and timm)."""
+    import tarfile
+    import urllib.request
+    root = cache / "mivolo-src"
+    if not root.exists():
+        tgz = cache / "mivolo.tar.gz"
+        urllib.request.urlretrieve(MIVOLO_SRC, tgz)
+        with tarfile.open(tgz) as t:
+            t.extractall(root, filter="data")
+    src = next(root.iterdir())
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    import timm.models._helpers as th
+    if not hasattr(th, "remap_checkpoint"):
+        def remap_checkpoint(model, state_dict, allow_reshape=True):
+            """timm 0.8's helper, gone from later timm; MiVOLO imports it but only calls it when loading a local
+            checkpoint file, which the Hub model does not do. Kept as timm 0.8 had it: weights by position."""
+            out = {}
+            for (ka, va), (_, vb) in zip(model.state_dict().items(), state_dict.items()):
+                if va.numel() != vb.numel():
+                    raise ValueError(f"remap_checkpoint: {ka} has {va.numel()} values, checkpoint {vb.numel()}")
+                out[ka] = vb.reshape(va.shape) if (allow_reshape and va.shape != vb.shape) else vb
+            return out
+        th.remap_checkpoint = remap_checkpoint
+
+
+def run_mivolo(faces: list, cache: Path) -> np.ndarray:
     import torch
+    mivolo_on_path(cache)
     from transformers import AutoImageProcessor, AutoModelForImageClassification
     r = REV["iitolstykh/mivolo_v2"]
     model = AutoModelForImageClassification.from_pretrained("iitolstykh/mivolo_v2", trust_remote_code=True,
@@ -174,7 +222,23 @@ def run_faceage(faces: list, cache: Path) -> np.ndarray:
     h5 = cache / "faceage_model.h5"
     if not h5.exists():
         urllib.request.urlretrieve(FACEAGE_H5, h5)
-    model = tf_keras.models.load_model(str(h5), compile=False)
+    class ScaleSum(tf_keras.layers.Layer):
+        """FaceAge's 21 Lambda layers, saved as Python 3.6 bytecode that 3.11 cannot read, each compute
+        inputs[0] + inputs[1] * scale (the Inception-ResNet residual); the same sum, written out."""
+
+        def __init__(self, scale=1.0, **kw):
+            super().__init__(**kw)
+            self.scale = float(scale)
+
+        def call(self, inputs):
+            return inputs[0] + inputs[1] * self.scale
+
+        @classmethod
+        def from_config(cls, config):
+            return cls(scale=(config.get("arguments") or {}).get("scale", 1.0), name=config["name"],
+                       trainable=config.get("trainable", True))
+
+    model = tf_keras.models.load_model(str(h5), compile=False, custom_objects={"Lambda": ScaleSum})
     out = []
     for b in batches(faces, 64):
         x = np.stack([np.asarray(f.resize((160, 160)), dtype=np.float64) for f in b])
@@ -201,6 +265,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage,faceage")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--choose-crop", type=int, default=0,
+                    help="appa: pick each model's centre crop on this many faces of the valid split (0: no crop)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=False)
@@ -208,13 +274,22 @@ def main() -> None:
     torch.set_num_threads(len(os.sched_getaffinity(0)))
 
     faces, d, guess = (load_appa if a.set == "appa" else load_utk)(a.data, a.limit, a.seed)
+    if a.set == "appa" and a.choose_crop:
+        vfaces, vd, _ = load_appa(a.data, a.choose_crop, a.seed, split="valid")
     print(f"{a.set}: {len(faces)} faces", file=sys.stderr)
-    runners = {"fahr": lambda f: run_fahr(f, a.out), "mivolo": run_mivolo, "clientscan": run_clientscan,
+    runners = {"fahr": lambda f: run_fahr(f, a.out), "mivolo": lambda f: run_mivolo(f, a.out), "clientscan": run_clientscan,
                "vitage": run_vitage, "faceage": lambda f: run_faceage(f, a.out)}
     failed = {}
+    crops = {}
     for m in a.models.split(","):
         try:
-            d = d.with_columns(pl.Series(f"pred_{m}", runners[m](faces)))
+            frac = 1.0
+            if a.set == "appa" and a.choose_crop:
+                v_err = {f: float(np.abs(runners[m](centre_crops(vfaces, f)) - vd["age"].to_numpy()).mean())
+                         for f in CROPS}
+                frac = min(v_err, key=v_err.get)
+                crops[m] = {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}}
+            d = d.with_columns(pl.Series(f"pred_{m}", runners[m](centre_crops(faces, frac))))
         except Exception as e:  # one model's failure is reported, not hidden, and the others still run
             failed[m] = f"{type(e).__name__}: {e}"[:300]
             print(f"{m} failed: {failed[m]}", file=sys.stderr)
@@ -224,7 +299,7 @@ def main() -> None:
     truth = d["age"].to_numpy()
     models = [c[5:] for c in d.columns if c.startswith("pred_")]
     scores = {"set": a.set, "faces": d.height, "seed": a.seed, "revisions": REV, "fahr_code": FAHR_CODE,
-              "failed": failed, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
+              "failed": failed, "crops": crops, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
     for m in models:
         p = d[f"pred_{m}"].to_numpy()
         scores["real_age"][m] = score(p, truth)

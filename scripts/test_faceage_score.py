@@ -52,3 +52,13 @@ def test_utk_sample_is_seeded_and_guess_excludes_it():
     f2, d2, g2 = fs.load_utk(UTK, limit=50, seed=3)
     assert d1["id"].to_list() == d2["id"].to_list() and g1 == g2
     assert len(f1) == d1.height == 50
+
+
+def test_centre_crop_keeps_the_centre_and_the_share():
+    from PIL import Image
+    img = Image.new("RGB", (200, 100), (0, 0, 0))
+    img.paste((255, 0, 0), (75, 25, 125, 75))  # a red square in the middle
+    (c,) = fs.centre_crops([img], 0.5)
+    assert c.size == (100, 50)
+    assert c.getpixel((50, 25)) == (255, 0, 0)
+    assert fs.centre_crops([img], 1.0)[0] is img
