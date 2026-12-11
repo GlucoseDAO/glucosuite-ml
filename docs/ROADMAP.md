@@ -106,6 +106,20 @@ recordings a strict placement check accepts (13 % of them); a small CNN is worse
 2. A 30 s measurement against 10 s, and an outside test on other phones: M3PD (faculty-signed agreement).
    `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 
+## RM16 — How old does my face look: facial age from a selfie
+
+The maintainer asked on 2026-12-11 for facial aging clocks (RM14 and RM15 here name glucowatch's food items, so this
+is RM16). Runner's, `urgent` (asked for now).
+
+1. Score four Hub models against guessing the average on APPA-REAL's test split (real and apparent age, the
+   dataset's own face crops): FAHR-FaceAge (fridolin22/FAHR-Face, CC BY-NC-SA; trained on UTK and nine others, not
+   APPA-REAL), MiVOLO v2 (iitolstykh/mivolo_v2, CC BY-NC; trained on LAGENDA among others), FaceAge ClientScan
+   (TrungTran/faceage_ClientScan, Apache-2.0, ONNX; private training data), ViT age bands (nateraw/vit-age-classifier,
+   FairFace). UTKFace as a second set, flagged where a model trained on it.
+2. The best usable one to ONNX for GlucoPhone's photo input, with the gap between face age and real age as the
+   output a user reads, a reference pair, and a card. Faces never leave the phone and are never posted. The original
+   FaceAge weights (AIM-Harvard/FaceAge) carry no licence: not republished.
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
