@@ -252,3 +252,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   6812961 -> `food/mm-food-100k/sample-20k-v1`), fine-tune with `--mmfood` (aecf881, job 6812982 ->
   `benchmark/food-finetune-dinov2-small-mm-v1`), DFood-TJ score 6812983. Then ping the runner (649109261) with the
   ONNX path for CGMacros. If teacher labels help, next: Qwen4 relabels of more photos (~1 USD per 3k).
+- Gait pilot data: FDA phone-gait set (Synapse syn51664250; Galaxy S22 on thigh or lower back, Xsens reference,
+  Zeno walkway foot contacts, 20 people, 374 trials, 430 MB; R&D/education, no redistribution, Synapse account
+  needed). Asked the owner to register (649110072, copy 649110091); default skip. Apple-only GRF set (arXiv
+  2603.28784) not used. MM-Food fetch 6812961 waits on the itmz CPU cap.
