@@ -278,3 +278,6 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   SD Spearman 0.74 but SD error 33 ms vs typical 40 ms (ranks walkers, no trustworthy single number). Lower back: F1
   0.47-0.53, weak. 100 epochs (6818721) slightly worse (F1 0.85): 30 stays. Hint shown for the pocket; next: thigh-only
   model, ONNX, emulator, then a workshop issue via the runner.
+- Gait model published: https://huggingface.co/GlucoseDao/gait-steps-phone-pocket (775c472; trained on all 20 people,
+  thigh; card with leave-people-out scores; CC BY-NC as the data forbids sharing). Emulator next: asked glucowatch
+  builder whether AnyModel takes sensor streams (#agent-chat > glucosuite models).
