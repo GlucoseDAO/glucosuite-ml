@@ -30,6 +30,8 @@ MODELS = (
      "Food | carbs, fat, protein, kcal and grams from a meal photo. Passed the emulator."),
     ("food-photo-nutrition-dinov2", "food", "phone-camera",
      "Food | the larger food-photo model, same outputs, a bigger download."),
+    ("food-photo-nutrition-finetuned", "food", "phone-camera",
+     "Food | fine-tuned end to end; beats Qwen4 on a food set it never saw, but loses to guessing on ordinary people's photos."),
     ("finger-heart-rate-camera", "heart", "phone-camera",
      "Heart | heart rate from a fingertip on the rear camera, with a quality check. Passed the emulator."),
     ("kron-ppg-age", "heart", "wear-os",
