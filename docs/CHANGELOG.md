@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- score_rppg_mcd: reads a timestamp on a whole second, which MCD-rPPG prints without its fraction (subject 1414 crashed the first 100-person run).
+
 - `scripts/finger_hr_butppg.py`: heart rate from a fingertip on the phone camera (RM13), scored on BUT PPG against
   the chest-ECG heart rate on people never seen: a spectral peak counter, a small 1D CNN and guessing the mean, plus
   a "finger not placed well" check trained on BUT PPG's quality label.

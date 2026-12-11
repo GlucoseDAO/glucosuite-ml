@@ -9,13 +9,14 @@ from score_rppg_mcd import clock, on_grid, rise  # noqa: E402
 
 
 def test_clock_reads_both_mcd_formats(tmp_path):
-    """`<frame> <date> <time>` (meta) and `<value>   <date> <time>` (ppg/*.PW, CRLF), as in the release."""
+    """`<frame> <date> <time>` (meta) and `<value>   <date> <time>` (ppg/*.PW, CRLF), as in the release.
+    A time on a whole second is printed without its fraction (subject 1414, `after`)."""
     meta = tmp_path / "meta.txt"
-    meta.write_text("1  2023-11-13 14:18:09.874189\n2  2023-11-13 14:18:09.921058\n\n")
+    meta.write_text("1  2023-11-13 14:18:09.874189\n2  2023-11-13 14:18:09.921058\n3  2023-11-13 14:18:10\n\n")
     pw = tmp_path / "x.PW"
     pw.write_bytes(b"104   2023-11-13 14:18:09.873186\r\n105   2023-11-13 14:18:10.873186\r\n")
     idx, t = clock(meta, 0)
-    assert idx.tolist() == [1, 2] and np.isclose(t[1] - t[0], 0.046869)
+    assert idx.tolist() == [1, 2, 3] and np.isclose(t[1] - t[0], 0.046869) and np.isclose(t[2] - t[0], 0.125811)
     v, s = clock(pw, 0)
     assert v.tolist() == [104, 105] and np.isclose(s[0], 14 * 3600 + 18 * 60 + 9.873186) and np.isclose(s[1] - s[0], 1.0)
 

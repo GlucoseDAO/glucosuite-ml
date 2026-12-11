@@ -48,7 +48,7 @@ def clock(path: Path, column: int) -> tuple[np.ndarray, np.ndarray]:
         parts = line.split()
         if len(parts) < 3:
             continue
-        t = datetime.strptime(f"{parts[1]} {parts[2]}", "%Y-%m-%d %H:%M:%S.%f")
+        t = datetime.fromisoformat(f"{parts[1]} {parts[2]}")  # a time on a whole second is printed without its fraction
         vals.append(float(parts[column]))
         secs.append(t.hour * 3600 + t.minute * 60 + t.second + t.microsecond / 1e6)
     return np.array(vals), np.array(secs)
