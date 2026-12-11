@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- food_finetuned_package: packs a fine-tuned food model for the Hub and the app (food-estimate contract with the app's bilinear preparation, reference pair from food_onnx_app_check, a card whose every number is read from the DFood-TJ, CGMacros and own-test score files, the CGMacros loss at the top).
+
 - Hub cards: the small food model links its four training sets; face expression names its network (EfficientNet-B0, 224 px, 4.0 M weights) and links AffectNet and the FER2013 copy used; the step model gains an Architecture section. Edited on the Hub (the cards have no generator here).
 
 - mmfit_watch_package: packs the MM-Fit watch exercise model for the Hub and the app (input `window` [N, 250, 6] via a transpose checked against the original graph, anymodel.json, a reference window from an unseen person, the card with architecture, data and scores).
