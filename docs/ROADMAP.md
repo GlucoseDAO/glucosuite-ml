@@ -92,6 +92,20 @@ Order taken (runner, 2026-12-09): Astra's 6, sleep onset and wake on an Apple Wa
 in DREAMT's schema asked of the builder); 5, the heart-rate flag (motion features, job 6790692); the meal ranking by
 2 h glucose rise (CGMacros, fetch asked); 7, the meal reminder (WISDM fetched); then PAT on NHANES and 3.
 
+## RM13 — Heart rate from a fingertip on the phone camera
+
+A member asked on 2026-12-11 for heart rate the way iCardiac-style apps measure it: a fingertip on the rear camera
+with the flash on. The face-video version (ME-rPPG on UBFC-rPPG) stays the builder's. State: `unattended`, runner.
+
+1. Fetch BUT PPG (PhysioNet 2.0.0, CC BY 4.0): 3,888 ten-second fingertip or ear recordings from two phones, with
+   ECG heart rate and a quality label.
+2. Score a plain peak counter against a small model on people neither saw, against the ECG heart rate, with
+   guessing the mean beside them.
+3. Add a "finger not placed well" check scored on the quality label.
+4. Put the better one on the Hub as ONNX, with the app's input: the red average of each frame at the camera's
+   frame rate.
+5. Check M3PD's terms (front and rear cameras at once) as an outside test.
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
