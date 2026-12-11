@@ -783,3 +783,21 @@ Fetched with `scripts/fetch_recipe_photos.py` (jobs 6818677, 6818678) into `food
 pHash check (job 6818720, `results/recipes-overlap-v1/`, Hamming distance at most 6): no CGMacros photo of 1,352 has a
 near-duplicate among the 137,773; 2 of 3,280 DFood-TJ photos do, both at distance 6 (the limit), to Food.com
 fc326907 and fc519021. Those two recipes are left out of training, so DFood-TJ stays never-seen.
+
+## RM13: heart rate from a fingertip on the phone camera (BUT PPG)
+
+`scripts/finger_hr_butppg.py` at 6e27592, job 6822286, `results/finger-hr-butppg-v2/` (v1 is void: its reader
+interleaved the colour channels). BUT PPG 2.0.0 fingertip records: 1,926 ten-second recordings, 30 people, two phones;
+truth is the chest-ECG heart rate; 5 folds by person. Only 32 % of the recordings are good by the experts' label (the
+heart rate readable within 5 bpm). Mean absolute error in bpm [95 % interval over people], share within 5 bpm:
+
+| Recordings | Guess the mean | Peak counter | Small CNN |
+|---|---|---|---|
+| All (1,926) | 11.8 [9.7, 14.3], 27 % | 18.8 [15.2, 22.3], 31 % | 10.9 [9.1, 12.9], 33 % |
+| Good by experts (623) | 11.1 [7.4, 15.3], 27 % | 6.4 [4.6, 8.5], 74 % | 6.5 [5.1, 8.3], 49 % |
+| Accepted by our check at 0.5 (21 %) | | 8.4 [4.0, 14.5], 67 % | 9.6 [6.8, 13.4], 37 % |
+
+The quality check (logistic on the peak's clarity) reaches AUROC 0.75 for the experts' label. On a clean recording the
+plain peak counter is right to 5 bpm three times in four; the CNN pulls toward the average. The weak link is knowing
+when a recording is clean: over all recordings the peak counter is worse than guessing. Next: a stronger quality
+check, and longer measurements than 10 s, which an app can ask for.
