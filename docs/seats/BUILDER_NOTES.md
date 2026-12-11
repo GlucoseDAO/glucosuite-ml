@@ -263,3 +263,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - CGMacros (runner, 97acb76): MM-Food model 32.8 g vs guess 27.6 (Spearman 0.06); self-chosen meals 26.6 vs 29.4, level
   with Qwen4. pHash: 0 near-duplicates of DFood-TJ or CGMacros in the 20k. Fails CGMacros: not published. Next: all
   MM-Food plates (`sample-all-v1`, the 20k hard-linked in), jobs 6814832 fetch -> 6814833 train -> 6814834 DFood-TJ.
+- All-MM-Food model (81,998 photos; jobs 6814832-4, `benchmark/food-finetune-dinov2-small-mm-all-v1`): DFood-TJ carbs
+  17.3 [16.8, 17.7], fat 8.1, protein 6.2, kcal 104; beats Qwen4 (17.4/8.4/7.2/142) on all four. CGMacros (runner,
+  b7f7fc0): 33.1 vs guess 27.6 on all meals (standard study meals ~22 g low for every model incl. Qwen4), 26.4 vs 29.4
+  on self-chosen. pHash clean. Publishing asked of the owner (fails the CGMacros half of the rule); default: not published.
