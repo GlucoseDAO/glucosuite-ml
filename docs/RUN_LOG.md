@@ -838,3 +838,23 @@ Repetitions, counted inside the true set (autocorrelation period): off by 1.06 p
 the counter loses to the guess here. It fails on bicep curls (off by 5.2; the curls alternate arms, so one wrist sees
 half) and push-ups (off by 3.7); squats, sit-ups and rows are within 0.1. MM-Fit cannot test counting where the
 number varies, so the counter is not shipped on this evidence.
+
+## RM16: how old does a face look (APPA-REAL)
+
+`scripts/faceage_score.py` at b10a2ce, job 6823477, `results/faceage-appa-v2/`: APPA-REAL's test split (1,978
+faces, the dataset's own crops), real age as truth; each model's centre crop chosen on 300 faces of the valid split
+(1.0, 0.8, 0.65, 0.5 of each side; all chose 0.5). Mean absolute error in years [95 % interval], share within 5
+years, mean signed error (positive: judged older):
+
+| Model | All | Within 5 y | Signed | Ages 60+ |
+|---|---|---|---|---|
+| FAHR-FaceAge (fridolin22/FAHR-Face) | 6.51 [6.20, 6.84] | 54 % | +3.1 | 7.9, +2.5 |
+| ViT age bands (nateraw/vit-age-classifier) | 6.22 [5.95, 6.51] | 54 % | -0.9 | 13.0, -12.6 |
+| FaceAge (AIM-Harvard, release v1) | 15.84 [15.31, 16.41] | 20 % | +14.8 | 8.0, +3.4 |
+| Guess the train mean | 14.66 [14.14, 15.22] | 25 % | -2.8 | |
+| People (APPA's apparent age) | 4.59 [4.39, 4.80] | 65 % | -0.2 | |
+
+The crop mattered most: on APPA's wide crops FAHR misses by 13.5 years on the valid split, at half the side by 5.8.
+FAHR is steady across ages; the ViT shrinks older faces toward the middle; FaceAge suits only older faces (teenagers
++29). MiVOLO v2 did not run (its code needs timm 0.8's internals); ClientScan is gated, waiting on the owner's
+click. The first run (`faceage-appa-v1`) used the wide crops for every model and is superseded.
