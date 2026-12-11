@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/faceage_prepare.py`: face-age training photos from UTKFace, AgeDB, LAGENDA (the Hub copy's 9,999 of
+  67,159 photos) and FG-NET in one shape, a tenth of each held out by person or photo (55,066 faces); APPA-REAL
+  stays the never-seen test.
+
 - food_finetuned_package: packs a fine-tuned food model for the Hub and the app (food-estimate contract with the app's bilinear preparation, reference pair from food_onnx_app_check, a card whose every number is read from the DFood-TJ, CGMacros and own-test score files, the CGMacros loss at the top).
 
 - Hub cards: the small food model links its four training sets; face expression names its network (EfficientNet-B0, 224 px, 4.0 M weights) and links AffectNet and the FER2013 copy used; the step model gains an Architecture section. Edited on the Hub (the cards have no generator here).
