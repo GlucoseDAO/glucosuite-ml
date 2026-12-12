@@ -784,6 +784,20 @@ pHash check (job 6818720, `results/recipes-overlap-v1/`, Hamming distance at mos
 near-duplicate among the 137,773; 2 of 3,280 DFood-TJ photos do, both at distance 6 (the limit), to Food.com
 fc326907 and fc519021. Those two recipes are left out of training, so DFood-TJ stays never-seen.
 
+Trained on them (builder's `food-finetune-dinov2-small-recipes-v1`, job 6819900, 13 h 22 min on one 2080 Ti): the 82k
+model's data plus 101,012 Food.com and 36,759 datahive photos, 217,942 to fit. Scored on DFood-TJ, never seen (job
+6819901, `benchmark/food-unseen-dfood-finetune-small-recipes-v1/`), mean absolute error per photo:
+
+| Model | Carbs g | Protein g | Fat g | kcal |
+|---|---|---|---|---|
+| recipes-v1 | 18.2 | 6.1 | 7.9 | 104.6 |
+| mm-all-v1 (published, job 6814834) | 17.3 | 6.2 | 8.1 | 103.9 |
+| Qwen4-35B-A3B (job 6803714) | 17.4 | 7.2 | 8.4 | 142.4 |
+| guess the training mean | 27.7 | 9.1 | 10.9 | 196.0 |
+
+Reading: 0.9 g worse on carbs and within 0.2 g on the rest; recipe photos with per-serving labels do not help on
+plated photos from elsewhere. Not published; the CGMacros check is the runner's (job 6827461).
+
 ## RM13: heart rate from a fingertip on the phone camera (BUT PPG)
 
 `scripts/finger_hr_butppg.py` at 6e27592, job 6822286, `results/finger-hr-butppg-v2/` (v1 is void: its reader
