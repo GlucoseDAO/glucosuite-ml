@@ -15,6 +15,7 @@ import faceage_score as fs  # noqa: E402
 
 APPA = Path(os.environ.get("APPA_REAL_DIR", "/nonexistent"))
 UTK = Path(os.environ.get("UTKFACE_DIR", "/nonexistent"))
+FACEAGE_TRAIN = Path(os.environ.get("FACEAGE_TRAIN_DIR", "/nonexistent"))
 
 
 def test_score_signs_and_bounds():
@@ -77,3 +78,39 @@ def test_beautify_smooths_brightens_and_repeats():
     assert np.array_equal(np.asarray(fs.beautify(noisy, 1.0, seed=3)), b)  # same seed, same picture
     none = np.asarray(fs.beautify(noisy, 0.0, seed=3), dtype=float)
     assert np.abs(none - a).mean() < np.abs(b - a).mean()  # strength 0 changes less than strength 1
+
+
+@pytest.mark.skipif(not (FACEAGE_TRAIN / "labels.csv").exists(), reason="FACEAGE_TRAIN_DIR unset or missing: not tested")
+def test_agedb_is_only_agedb_and_guess_comes_from_the_rest():
+    import polars as pl
+    faces, d, guess = fs.load_agedb(FACEAGE_TRAIN, limit=30, seed=2)
+    lab = pl.read_csv(FACEAGE_TRAIN / "labels.csv")
+    assert len(faces) == d.height == 30 and all(i.startswith("agedb_") for i in d["id"])
+    truth = dict(zip(lab["id"], lab["age"]))
+    assert all(truth[i] == a for i, a in zip(d["id"], d["age"]))
+    assert guess == pytest.approx(lab.filter(pl.col("source") != "agedb")["age"].mean())
+
+
+def test_onnx_runner_prepares_faces_as_the_fine_tune_does(tmp_path):
+    """A graph that returns the mean of its pixels: run_onnx must give the mean of the centre 224 x 224 of the face
+    resized to 224 on its short side, in [0, 1]."""
+    onnx = pytest.importorskip("onnx")
+    pytest.importorskip("onnxruntime")
+    from onnx import TensorProto, helper
+    from PIL import Image
+    g = helper.make_graph([helper.make_node("ReduceMean", ["pixels"], ["age_years"], axes=[1, 2, 3], keepdims=1)],
+                          "m", [helper.make_tensor_value_info("pixels", TensorProto.FLOAT, ["N", 3, 224, 224])],
+                          [helper.make_tensor_value_info("age_years", TensorProto.FLOAT, ["N", 1, 1, 1])])
+    path = tmp_path / "m.onnx"
+    onnx.save(helper.make_model(g, opset_imports=[helper.make_opsetid("", 13)]), path)
+    rng = np.random.default_rng(0)
+    faces = [Image.fromarray(rng.integers(0, 256, (h, w, 3), dtype=np.uint8)) for h, w in ((300, 260), (224, 224), (250, 400))]
+    got = fs.run_onnx(faces, path, batch=2)
+    want = []
+    for f in faces:
+        k = 224 / min(f.size)
+        r = f.resize((max(224, round(f.width * k)), max(224, round(f.height * k))), Image.BILINEAR)
+        l, t = (r.width - 224) // 2, (r.height - 224) // 2
+        want.append(np.asarray(r.crop((l, t, l + 224, t + 224)), np.float32).mean() / 255.0)
+    assert got.shape == (3,) and np.allclose(got, want, atol=1e-5)
+    assert np.allclose(fs.run_onnx(faces[1:2], path), np.asarray(faces[1], np.float32).mean() / 255.0, atol=1e-5)

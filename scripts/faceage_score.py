@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0", "huggingface_hub", "opencv-python-headless", "pyarrow", "scipy", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
+# dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0", "huggingface_hub", "opencv-python-headless", "pyarrow", "scipy", "onnxruntime", "tensorflow-cpu>=2.16,<2.18", "tf-keras>=2.16,<2.18"]
 # ///
 """How old does a face look: four Hub age models scored against real age on face photos.
 
@@ -13,6 +13,9 @@ Sets:
   many people's guesses) is reported beside it. None of the four models lists APPA-REAL in its training data.
 - utk: UTKFace (the Hub copy nu-delta/utkface, aligned 200 x 200 faces), a seeded random sample of --limit faces.
   FAHR-FaceAge trained on UTK; its UTK number is flagged as seen.
+- agedb: AgeDB's faces as `faceage_prepare.py` wrote them (DATA is its output: `labels.csv` rows of source agedb,
+  `img/<id>.jpg`), the fresh confirmation set our fine-tunes leave out from round 2 on. MiVOLO's training data
+  (IMDB-clean, LAGENDA) does not list AgeDB; the guess is the mean age of the other sources in `labels.csv`.
 
 Models, each pinned to a Hub revision (remote code runs only pinned):
 - fahr: FAHR-FaceAge (fridolin22/FAHR-Face, CC BY-NC-SA 4.0), ViT on 112 x 112 crops; its age head's code comes from
@@ -23,6 +26,9 @@ Models, each pinned to a Hub revision (remote code runs only pinned):
 - faceage: the original FaceAge (Bizzo et al., Lancet Digital Health 2025; AIM-Harvard/FaceAge, release v1
   `faceage_model.h5`, no licence stated, open by the owner's rule), Keras on 160 x 160 crops standardised per image
   as its `predict_folder_demo.py` does. Its own examples are UTKFace faces, so its UTK number is flagged as seen.
+- ours: our exported fine-tunes, `--ours NAME=PATH.onnx` (repeatable): `pixels` [N, 3, 224, 224] RGB in [0, 1], the
+  face resized to 224 on its short side and centre-cropped, as `faceage_finetune.py` scores it.
+`--crop MODEL=SHARE` (repeatable) fixes a model's centre crop, e.g. the share chosen earlier on APPA-REAL's valid split.
 And guess: the mean real age of the set's training split (appa) or of the faces not sampled (utk).
 
 Reported per model: mean absolute error against real age with a 95 % bootstrap interval, the share within 5 years,
@@ -89,6 +95,18 @@ def load_utk(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, flo
     faces = [Image.open(io.BytesIO(r["bytes"])).convert("RGB") for r in s["image"].to_list()]
     d = s.select(pl.col("file_name").alias("id"), pl.col("age").cast(pl.Float64))
     return faces, d, rest_mean
+
+
+def load_agedb(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, float]:
+    lab = pl.read_csv(root / "labels.csv")
+    t = lab.filter(pl.col("source") == "agedb")
+    if t.is_empty():
+        raise SystemExit(f"no agedb rows in {root / 'labels.csv'}")
+    if limit:
+        t = t.sample(n=min(limit, t.height), seed=seed)
+    faces = [Image.open(root / "img" / f"{i}.jpg").convert("RGB") for i in t["id"]]
+    d = t.select("id", pl.col("age").cast(pl.Float64))
+    return faces, d, float(lab.filter(pl.col("source") != "agedb")["age"].mean())
 
 
 CROPS = (1.0, 0.8, 0.65, 0.5)
@@ -287,6 +305,27 @@ def run_faceage(faces: list, cache: Path) -> np.ndarray:
     return np.array(out)
 
 
+def run_onnx(faces: list, path: Path, batch: int = 64) -> np.ndarray:
+    """Our exported fine-tune: resize the short side to 224 (bilinear), centre 224 x 224, [0, 1]; the graph normalises."""
+    import onnxruntime as ort
+    n = len(os.sched_getaffinity(0))
+    so = ort.SessionOptions()
+    so.intra_op_num_threads, so.inter_op_num_threads = n, 1
+    sess = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    name = sess.get_inputs()[0].name
+    out = []
+    for chunk in batches(faces, batch):
+        xs = []
+        for f in chunk:
+            w, h = f.size
+            k = 224 / min(w, h)
+            g = f.resize((max(224, round(w * k)), max(224, round(h * k))), Image.BILINEAR)
+            l, t = (g.width - 224) // 2, (g.height - 224) // 2
+            xs.append(np.asarray(g.crop((l, t, l + 224, t + 224)), np.float32).transpose(2, 0, 1) / 255.0)
+        out += sess.run(None, {name: np.stack(xs)})[0].reshape(-1).tolist()
+    return np.array(out)
+
+
 def score(pred: np.ndarray, truth: np.ndarray, seed: int = 0, n: int = 2000) -> dict:
     err = pred - truth
     a = np.abs(err)
@@ -300,7 +339,7 @@ def score(pred: np.ndarray, truth: np.ndarray, seed: int = 0, n: int = 2000) -> 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", choices=["appa", "utk"], required=True)
+    ap.add_argument("--set", choices=["appa", "utk", "agedb"], required=True)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage,faceage")
@@ -309,24 +348,40 @@ def main() -> None:
                     help="pass every test face through the beauty filter at this strength (0 to 1) after the crop")
     ap.add_argument("--choose-crop", type=int, default=0,
                     help="appa: pick each model's centre crop on this many faces of the valid split (0: no crop)")
+    ap.add_argument("--ours", action="append", default=[], metavar="NAME=PATH",
+                    help="an exported fine-tune (ONNX) to score beside the Hub models; repeatable")
+    ap.add_argument("--crop", action="append", default=[], metavar="MODEL=SHARE",
+                    help="fix a model's centre crop share (e.g. chosen earlier on APPA-REAL valid); repeatable")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
+    ours = dict(x.split("=", 1) for x in a.ours)
+    fixed = {k: float(v) for k, v in (x.split("=", 1) for x in a.crop)}
+    for k, p in ours.items():
+        if not Path(p).is_file():
+            raise SystemExit(f"--ours {k}: no file {p}")
     a.out.mkdir(parents=True, exist_ok=False)
     import torch
     torch.set_num_threads(len(os.sched_getaffinity(0)))
 
-    faces, d, guess = (load_appa if a.set == "appa" else load_utk)(a.data, a.limit, a.seed)
+    faces, d, guess = {"appa": load_appa, "utk": load_utk, "agedb": load_agedb}[a.set](a.data, a.limit, a.seed)
     if a.set == "appa" and a.choose_crop:
         vfaces, vd, _ = load_appa(a.data, a.choose_crop, a.seed, split="valid")
     print(f"{a.set}: {len(faces)} faces", file=sys.stderr)
     runners = {"fahr": lambda f: run_fahr(f, a.out), "mivolo": lambda f: run_mivolo(f, a.out), "clientscan": run_clientscan,
                "vitage": run_vitage, "faceage": lambda f: run_faceage(f, a.out)}
+    runners.update({k: (lambda f, p=Path(p): run_onnx(f, p)) for k, p in ours.items()})
+    names = [m for m in a.models.split(",") if m] + list(ours)
+    unknown = [m for m in names if m not in runners] + [m for m in fixed if m not in names]
+    if unknown:
+        raise SystemExit(f"unknown model(s) {unknown}; known: {sorted(runners)}")
     failed = {}
     crops = {}
-    for m in a.models.split(","):
+    for m in names:
         try:
-            frac = 1.0
-            if a.set == "appa" and a.choose_crop:
+            frac = fixed.get(m, 1.0)
+            if m in fixed:
+                crops[m] = {"chosen": frac, "fixed": True}
+            elif a.set == "appa" and a.choose_crop:
                 v_err = {f: float(np.abs(runners[m](centre_crops(vfaces, f)) - vd["age"].to_numpy()).mean())
                          for f in CROPS}
                 frac = min(v_err, key=v_err.get)
@@ -344,7 +399,7 @@ def main() -> None:
     truth = d["age"].to_numpy()
     models = [c[5:] for c in d.columns if c.startswith("pred_")]
     scores = {"set": a.set, "faces": d.height, "seed": a.seed, "revisions": REV, "fahr_code": FAHR_CODE,
-              "failed": failed, "crops": crops, "beautify": a.beautify, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
+              "failed": failed, "crops": crops, "beautify": a.beautify, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "ours": ours, "real_age": {}, "by_age": {}}
     for m in models:
         p = d[f"pred_{m}"].to_numpy()
         scores["real_age"][m] = score(p, truth)
