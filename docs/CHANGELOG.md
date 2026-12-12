@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- faceage_prepare: `--sets ...,b3fd,afad` for face-age round 3: B3FD (re-cleaned IMDB-WIKI and CACD; refused beside `imdbwiki`) and AFAD (faces of 80 px or more), each capped per year of age and held out by person; FairFace is not read (age in ten-year bins). Tests on the real sets (`FACEAGE_RAW_DIR`).
+
 - rppg_gate_onnx: the selfie heart-rate quality gate as one 1.6 MB ONNX file (30 s of pulse in, heart rate and quality out); it matches the numpy gate on all 1,995 windows of the 200-person run to 1e-5 bpm and 1e-6 in quality. The second half of the package for glucowatch RM27.
 - rppg_quality: a quality gate for selfie heart rate from the model's pulse alone; on 200 MCD-rPPG people, keeping the best 60 % of windows brings the mean miss from 9.4 to 3.8 bpm (91 % within 5), cross-validated by person.
 - GlucoSuite collection: face-age-dinov3 (the runner's round-2 DINOv3 ConvNeXt fine-tune) added beside face-age-mivolo; its card now also gives the APPA-REAL score without the 295 borderline faces and MiVOLO's whole-face AgeDB score.

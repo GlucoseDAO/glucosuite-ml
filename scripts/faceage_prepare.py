@@ -17,6 +17,12 @@ RAW_DIR holds the sets as downloaded:
 A tenth of each set (by those groups, seed 7) is `held` for checking progress, the rest `train`. With `--sets ...,imdbwiki,appa_train` also IMDB-WIKI's face
 crops (filtered, capped per year of age) and APPA-REAL's train split; APPA-REAL's valid and test splits are never read
 here.
+With `b3fd` B3FD (Bias-balanced cleaned IMDB, WIKI and CACD, `b3fd/B3FD/<person>/<file>` 256 x 256 aligned faces and
+`b3fd/B3FD_metadata/B3FD_age.csv`, 375,592 faces; ages from birth date and photo year): held out by person, capped
+per year of age; it replaces `imdbwiki`, whose photos it re-cleans, so the two are never combined. With `afad` the
+Asian Face Age Dataset (`afad/AFAD-Full/<age>/<111|112>/<id>-<n>.jpg`, 165,501 faces aged 15 to 72): faces under 80
+px left out, held out by the id before the dash, capped per year of age. FairFace is not read: it gives age in bins
+of ten years, not an age.
 
 `labels.csv`: id, source, age (years), group, split.
 """
@@ -142,6 +148,66 @@ def imdbwiki(raw: Path, out: Path, rows: list, skipped: Counter, per_year: int =
             rows.append({"id": rid, "source": "imdbwiki", "age": float(r["age"]), "group": f"imdb_{r['name']}"})
 
 
+def capped(cands: list, per_year: int, seed: int = 7) -> list:
+    """At most per_year candidates (dicts with an `age`) per whole year of age, a seeded random choice."""
+    import random
+    rng = random.Random(seed)
+    by_age: dict = {}
+    for c in cands:
+        by_age.setdefault(int(c["age"]), []).append(c)
+    out = []
+    for age in sorted(by_age):
+        g = by_age[age]
+        rng.shuffle(g)
+        out += g[:per_year]
+    return out
+
+
+def b3fd(raw: Path, out: Path, rows: list, skipped: Counter, per_year: int = 4000) -> None:
+    base = raw / "b3fd"
+    meta = pl.read_csv(base / "B3FD_metadata" / "B3FD_age.csv", separator=" ", has_header=False,
+                       new_columns=["path", "age"])
+    cands = [{"path": p, "age": float(a)} for p, a in meta.iter_rows() if 1 <= a <= 100]
+    skipped["b3fd age out of range"] += meta.height - len(cands)
+    keep = capped(cands, per_year)
+    skipped["b3fd over the per-year cap"] += len(cands) - len(keep)
+    for c in keep:
+        p = base / "B3FD" / c["path"]
+        if not p.exists():
+            skipped["b3fd missing"] += 1
+            continue
+        rid = "b3fd_" + hashlib.sha1(c["path"].encode()).hexdigest()[:16]
+        save(Image.open(p), out / "img" / f"{rid}.jpg")
+        rows.append({"id": rid, "source": "b3fd", "age": c["age"], "group": "b3fd_" + c["path"].split("/")[0]})
+
+
+def afad(raw: Path, out: Path, rows: list, skipped: Counter, per_year: int = 3000, min_side: int = 80,
+         ages: tuple | None = None) -> None:
+    """ages: read only these age folders (a test's shortcut; every face's header is opened for its size)."""
+    base = raw / "afad" / "AFAD-Full"
+    cands = []
+    paths = base.glob("*/*/*.jpg") if ages is None else [p for a in ages for p in base.glob(f"{a}/*/*.jpg")]
+    for p in paths:
+        age = p.parent.parent.name
+        if not age.isdigit() or p.parent.name not in ("111", "112"):
+            skipped["afad path not age/gender/file"] += 1
+            continue
+        with Image.open(p) as im:  # reads the header only
+            if min(im.size) < min_side:
+                skipped["afad face under 80 px"] += 1
+                continue
+        cands.append({"path": p, "age": float(age)})
+    cands.sort(key=lambda c: str(c["path"]))
+    keep = capped(cands, per_year)  # after the size filter, so every year keeps its full quota
+    skipped["afad over the per-year cap"] += len(cands) - len(keep)
+    for c in keep:
+        img = Image.open(c["path"])
+        rel = str(c["path"].relative_to(base))
+        rid = "afad_" + hashlib.sha1(rel.encode()).hexdigest()[:16]
+        save(img, out / "img" / f"{rid}.jpg")
+        rows.append({"id": rid, "source": "afad", "age": c["age"], "group": "afad_" + c["path"].stem.split("-")[0]})
+
+
 def appa_train(raw: Path, out: Path, rows: list, skipped: Counter) -> None:
     """APPA-REAL's train split only (its face crops, real age). Its valid split stays out, to choose the crop and to
     check; its test split is the never-seen test. Held out by photo."""
@@ -164,9 +230,13 @@ def main() -> None:
     a = ap.parse_args()
     (a.out / "img").mkdir(parents=True, exist_ok=False)
     rows, skipped = [], Counter()
-    for s in a.sets.split(","):
+    sets = a.sets.split(",")
+    if {"imdbwiki", "b3fd"} <= set(sets):
+        raise SystemExit("imdbwiki and b3fd hold the same photos (B3FD re-cleans IMDB-WIKI): choose one")
+    for s in sets:
         n0 = len(rows)
-        {"utk": utk, "agedb": agedb, "lagenda": lagenda, "fgnet": fgnet, "imdbwiki": imdbwiki, "appa_train": appa_train}[s](a.raw, a.out, rows, skipped)
+        {"utk": utk, "agedb": agedb, "lagenda": lagenda, "fgnet": fgnet, "imdbwiki": imdbwiki, "appa_train": appa_train,
+         "b3fd": b3fd, "afad": afad}[s](a.raw, a.out, rows, skipped)
         print(f"{s}: {len(rows) - n0} faces", file=sys.stderr)
     d = pl.DataFrame(rows).with_columns(
         pl.col("group").map_elements(lambda g: "held" if held(g) else "train", return_dtype=pl.String).alias("split"))
