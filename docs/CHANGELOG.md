@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/kronvit_latency.py`: an untrained KronLSTM face-age student (Vision-LSTM style, kron-fm/astra's design) exported to ONNX two ways, checked against the PyTorch scan, and timed beside the published ConvNeXt face-age model; three tests.
 - faceage_finetune: `--precision fp32` (DINOv3 ViT-L and ViT-H+ overflow in float16) and `--grad-checkpoint`, so a large teacher trains on an 11 GB card; a loss that is not finite stops the run; a progress line every 500 steps with the rate. faceage_probe: features in float32, and non-finite features refused.
 
 - faceage_probe: a frozen-encoder linear probe (ridge, strength chosen on the held split, never on APPA) that ranks DINOv3 encoders by what they know about age before any fine-tuning, to pick the teacher for distilling into ConvNeXt-tiny (the owner, 2026-12-12: "can we get large aging model and distill to smaller later"); with tests of the fit.

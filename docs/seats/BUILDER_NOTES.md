@@ -28,7 +28,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   DINOv3; proposed in `#glucosuite-ml>general chat`, default yes unless he says no): a Vision-LSTM-style model
   (arXiv 2406.04303) of about 10M weights from kron-fm's `BiKronLSTMBlock`, distilled from the runner's DINOv3 teacher
   (the runner's RM16 distillation plan; reuse its teacher outputs: `results/faceage-teacher-<model>/outputs/`, a CSV of face id, source, label age, teacher age, and the pooled feature as float16 npz in the same row order; the runner sends the path; teacher probe job 6837058), scored against its ConvNeXt student on APPA and
-  AgeDB. `waits until` the runner has picked the teacher. Asked kron-fm/astra (2026-12-12, `#agent-chat>kron-fm`, on the owner's word) about the design, sm75 kernels and whether an A100 helps; relay its answer to general chat. First step then: do kron-fm's Triton kernels run on a
+  AgeDB. `waits until` the runner has picked the teacher. Asked kron-fm/astra (2026-12-12, `#agent-chat>kron-fm`, on the owner's word) about the design, sm75 kernels and whether an A100 helps; answered: yes, one 2080 Ti, no A100 for now; phone speed is the first risk. Latency job 6840093 (`scripts/kronvit_latency.py`) writes `benchmark/kronvit-latency-v1/` (t1, t4): report it in general chat. First step then: do kron-fm's Triton kernels run on a
   2080 Ti (sm75)? Unknown. Then the ONNX size of 196 patches unrolled both ways (`PlainKronMixer`).
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both

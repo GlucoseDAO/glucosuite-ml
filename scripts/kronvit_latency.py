@@ -1,0 +1,172 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#   "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69",
+#   "onnx==1.23.2",
+#   "onnxruntime==1.31.1",
+#   "huggingface_hub>=0.34",
+#   "numpy>=2.0",
+# ]
+# ///
+"""How fast would a KronLSTM face-age model run, before any training? (the owner's question, 2026-12-12)
+
+Builds the Vision-LSTM-style student kron-fm/astra proposed, with random weights: a stride-16 patch projection of a
+224 x 224 face (14 x 14 = 196 patches), learned 2-D positions, ``--layers`` kron-fm ``KronLSTMBlock`` layers that
+read the patches in raster order and its reverse in turn (the flip undone after each reversed layer), a final
+RMSNorm, a mean pool and an age head. Each layer's KronLSTM goes through kron-fm's CPU paths, ``PlainKronMixer``
+(step by step) or ``ChunkedKronMixer`` (``--chunk`` steps at a time), and is exported to ONNX.
+
+For each export it reports the graph's size and nodes, its largest difference from the same PyTorch model (the
+export is refused above ``TOL``), cold load and warm latency (median of ``--runs``) in ONNX Runtime on
+``--threads`` threads, beside the published ConvNeXt-tiny face-age model timed the same way on the same machine.
+Random weights give the speed only, never an age. CPU numbers on a cluster node rank the graphs; they do not
+predict a phone's milliseconds.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+TOL = 1e-4
+SIDE, PATCH = 224, 16
+CONVNEXT_REPO, CONVNEXT_FILE = "GlucoseDao/face-age-dinov3", "faceage_dinov3.onnx"
+
+
+class KronViT(nn.Module):
+    """Patches -> positions -> KronLSTM layers in alternating scan order -> norm -> mean pool -> age."""
+
+    def __init__(self, layers: int, width: int, heads: int, ff: int) -> None:
+        super().__init__()
+        from kron_core.blocks import KronLSTMBlock
+        n = (SIDE // PATCH) ** 2
+        self.embed = nn.Conv2d(3, width, PATCH, stride=PATCH)
+        self.pos = nn.Parameter(torch.randn(1, n, width) * 0.02)
+        self.blocks = nn.ModuleList(KronLSTMBlock(width, heads, ff, 0.0, i) for i in range(layers))
+        self.norm = nn.RMSNorm(width, eps=1e-5)
+        self.head = nn.Linear(width, 1)
+
+
+def mixers(model: KronViT, chunk: int) -> nn.ModuleList:
+    from kron_core.onnx import ChunkedKronMixer, PlainKronMixer
+    if chunk:
+        return nn.ModuleList(ChunkedKronMixer(b.mixer, chunk) for b in model.blocks)
+    return nn.ModuleList(PlainKronMixer(b.mixer) for b in model.blocks)
+
+
+class Graph(nn.Module):
+    """``pixels`` [N, 3, 224, 224] in 0..1 -> ``age_years`` [N, 1], every layer from zero memory."""
+
+    def __init__(self, model: KronViT, chunk: int) -> None:
+        super().__init__()
+        self.model, self.chunk = model, chunk
+        self.mix = mixers(model, chunk)
+
+    def forward(self, pixels: torch.Tensor) -> torch.Tensor:
+        from kron_core.onnx import rms
+        m = self.model
+        h = m.embed(pixels).flatten(2).transpose(1, 2) + m.pos          # (N, 196, D), raster order
+        batch = h.size(0)
+        for i, (blk, mixer) in enumerate(zip(m.blocks, self.mix, strict=True)):
+            layer = blk.mixer
+            rec = h.new_zeros(batch, layer.num_heads, layer.k_head_dim, layer.v_head_dim)
+            conv = h.new_zeros(batch, 2 * layer.key_dim + layer.value_dim, int(layer.qkv_conv1d.kernel_size[0]))
+            x = rms(blk.mixer_norm, h)
+            if i % 2:
+                x = x.flip(1)
+            mixed = mixer(x, rec, conv)[0] if self.chunk else mixer(x, None, rec, conv)[0]
+            if i % 2:
+                mixed = mixed.flip(1)
+            h = h + mixed
+            h = h + blk.mlp(rms(blk.mlp_norm, h))
+        return m.head(rms(m.norm, h).mean(1))
+
+
+def ort_session(path: Path, threads: int):
+    import onnxruntime as ort
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = threads
+    opts.inter_op_num_threads = 1
+    t = time.perf_counter()
+    sess = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+    return sess, time.perf_counter() - t
+
+
+def timing(path: Path, x: np.ndarray, threads: int, runs: int) -> dict:
+    import onnx
+    sess, load = ort_session(path, threads)
+    feed = {sess.get_inputs()[0].name: x}
+    t = time.perf_counter()
+    first = sess.run(None, feed)[0]
+    cold = time.perf_counter() - t
+    warm = []
+    for _ in range(runs):
+        t = time.perf_counter()
+        sess.run(None, feed)
+        warm.append(time.perf_counter() - t)
+    graph = onnx.load(str(path), load_external_data=False)
+    return {"file": path.name, "mb": round(path.stat().st_size / 2**20, 2), "nodes": len(graph.graph.node),
+            "load_s": round(load, 3), "first_run_ms": round(cold * 1e3, 1),
+            "warm_median_ms": round(statistics.median(warm) * 1e3, 1),
+            "warm_min_ms": round(min(warm) * 1e3, 1), "warm_max_ms": round(max(warm) * 1e3, 1),
+            "output": first}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--layers", type=int, default=10)
+    ap.add_argument("--width", type=int, default=256)
+    ap.add_argument("--heads", type=int, default=4)
+    ap.add_argument("--ff", type=int, default=704)
+    ap.add_argument("--chunks", default="0,4", help="0 = PlainKronMixer, N = ChunkedKronMixer(N)")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--runs", type=int, default=11)
+    ap.add_argument("--opset", type=int, default=17)
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(args.seed)
+    torch.set_num_threads(args.threads)
+    model = KronViT(args.layers, args.width, args.heads, args.ff).eval()
+    stack = sum(p.numel() for p in model.blocks.parameters())
+    total = sum(p.numel() for p in model.parameters())
+    x = torch.rand(1, 3, SIDE, SIDE, generator=torch.Generator().manual_seed(args.seed + 1))
+    with torch.no_grad():
+        reference = Graph(model, 0)(x).numpy()     # the step-by-step recurrence, the layer's own naive reading
+    rows = []
+    for chunk in (int(c) for c in args.chunks.split(",")):
+        path = args.out / f"kronvit_{'plain' if not chunk else f'chunk{chunk}'}.onnx"
+        graph = Graph(model, chunk).eval()
+        t = time.perf_counter()
+        torch.onnx.export(graph, (x,), str(path), input_names=["pixels"], output_names=["age_years"],
+                          opset_version=args.opset, dynamo=False)
+        export_s = time.perf_counter() - t
+        row = timing(path, x.numpy(), args.threads, args.runs)
+        diff = float(np.abs(row.pop("output") - reference).max())
+        if diff > TOL:
+            raise SystemExit(f"{path.name}: ONNX differs from the PyTorch scan by {diff:.2e} > {TOL}")
+        rows.append({"model": f"KronViT {'plain' if not chunk else f'chunked({chunk})'}", "export_s": round(export_s, 1),
+                     "max_abs_diff_vs_torch": diff, **row})
+    from huggingface_hub import hf_hub_download, list_repo_files
+    if CONVNEXT_FILE not in list_repo_files(CONVNEXT_REPO):
+        raise SystemExit(f"{CONVNEXT_REPO} has no {CONVNEXT_FILE}: {list_repo_files(CONVNEXT_REPO)}")
+    ref = timing(Path(hf_hub_download(CONVNEXT_REPO, CONVNEXT_FILE)), x.numpy(), args.threads, args.runs)
+    ref.pop("output")
+    rows.append({"model": "ConvNeXt-tiny (published face-age-dinov3)", **ref})
+    report = {"what": "warm and cold ONNX Runtime CPU latency, random weights, one 224x224 face",
+              "student": {"layers": args.layers, "width": args.width, "heads": args.heads, "ff": args.ff,
+                          "patches": (SIDE // PATCH) ** 2, "stack_params": stack, "total_params": total},
+              "threads": args.threads, "runs": args.runs, "opset": args.opset, "rows": rows}
+    (args.out / "latency.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()
