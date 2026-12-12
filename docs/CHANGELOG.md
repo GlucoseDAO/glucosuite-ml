@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- hf_origin: every GlucoseDao model card (22, public and private) now says under its title whether GlucoseDAO trained, fine-tuned or only converted it, with the base model's link, and carries one tag origin-trained / origin-finetuned / origin-converted (Anton's question). Converted: face-age-mivolo, face-expression-emotiefflib; fine-tuned: face-age-dinov3, food-photo-nutrition-finetuned, Timestral R.81, the five CITRAS-FM models; the rest trained here (the two DINOv2 food models: heads on a frozen encoder). GluMind was trained in GlucoseDAO/glucose-forecasting. A model the table does not name stops the run.
+
 - finger-heart-rate-camera's manifest: `quality.show_from: 0.4` (glucowatch's lead, for #27): from 0.4 to 0.7 the app shows the rate greyed out as uncertain and never stores it. On BUT PPG by person that band is 18 % of recordings, 45 % within 5 bpm (12.5 bpm mean miss); above 0.7, 76 % (4.9).
 
 - score_rppg_mcd: `--detector` finds the face with an UltraFace ONNX file instead of MediaPipe (the app's F-Droid build allows no MediaPipe; glucowatch RM27), and refuses a detector that gives undecoded box offsets (UltraFace's `_simplified` export, which silently lost 90 % of faces). On 3 MCD-rPPG people it never lost the face and matched MediaPipe window by window.
