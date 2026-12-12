@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/faceage_export_mivolo.py`: MiVOLO v2's face-only age as one ONNX file (117 MB, opset 18) for GlucoPhone's
+  photo input, VOLO's fold rewritten as a constant-weight transposed convolution (the exporter's Col2Im fails on it),
+  scored on APPA-REAL as the app prepares photos (4.63 years against 4.61 through MiVOLO's own processor), with a
+  synthetic reference picture, never a face.
+
 - `scripts/faceage_finetune.py`: fine-tunes DINOv3 ViT-S to say how old a face looks on the prepared face sets,
   resumes from a checkpoint after preemption, scores once on APPA-REAL's test split at a crop chosen on its valid
   split, and exports one ONNX file (87 MB); Hub kernels are turned off so the graph holds standard operators.

@@ -907,3 +907,11 @@ the valid split: **6.10 [5.86, 6.35]**, 53 % within 5 years, signed +2.0, Pearso
 Level with the ViT bands (6.22) and FAHR (6.51), behind ClientScan (5.13) and MiVOLO (4.61). The ONNX file is 87 MB
 (the app takes up to 128 MB) and matches torch to 3e-5 years. The first export failed: transformers swapped DINOv3's
 GELU for a CUDA-only Hub kernel; `USE_HUB_KERNELS=NO` now keeps the graph standard.
+
+MiVOLO v2 for the phone (`scripts/faceage_export_mivolo.py`, job 6825312, `results/faceage-mivolo-onnx-v1/`): one
+ONNX file, 117 MB (the app takes up to 128 MB), opset 18. Fed the app's way (centre share 0.65 of APPA's crop, short
+side 384, centre 384, bilinear): **4.63 [4.43, 4.84]** years on APPA-REAL test, 65 % within 5, signed +1.2; through
+MiVOLO's own letterboxing processor 4.61, so the app's preparation costs nothing measurable. Over 60: 7.2, -5.2. Four
+tries to export: opset 17 lacks Col2Im; at 18 the exporter's Col2Im translation fails; the fold rewritten as a
+grouped transposed convolution with one-hot weights (largest difference from torch's fold 1e-6) needed its channel
+count as a plain number to export.
