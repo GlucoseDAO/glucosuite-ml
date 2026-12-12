@@ -215,6 +215,10 @@ machine and this project that reading the code does not reveal.
   with what is needed and the models it blocks; and glucowatch's seats tell ours when the app is blocked by us. Never
   only note the block. The owner, 2026-12-12: "for the future remember that if you are blocked by the app you must
   inform its lead and vice versa".
+- When a scripted download is refused (a 403, a login wall, a page that blocks scripts), try a headless browser
+  next, and give the owner the full URL to try by hand in case that fails too. The owner, 2026-12-12: "remember
+  whenever scripted download is refused use headless browser and also give me full url so I can try manually if
+  headless browser fails".
 
 ## Seats
 
