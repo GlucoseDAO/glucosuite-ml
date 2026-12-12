@@ -65,3 +65,55 @@ def test_onnx_matches_torch_for_any_length(tmp_path):
         assert b_o.shape == (1, x.shape[-1])
         assert np.abs(b_o - b_t.numpy()).max() < 1e-3
         assert abs(float(q_o[0]) - float(q_t[0])) < 1e-4
+
+
+def fitted():
+    """The plain graph with a hand-set quality model: a clear peak (share up, entropy down) scores high."""
+    net = fx.FingerHR().eval()
+    with torch.no_grad():
+        net.w.copy_(torch.tensor([4.0, -4.0, 0.0])); net.b.copy_(torch.tensor(0.0))
+        net.mu.copy_(torch.tensor([0.4, 0.85, 0.0])); net.sd.copy_(torch.tensor([0.1, 0.05, 1.0]))
+    return net
+
+
+def test_steadiest_on_ten_seconds_is_the_plain_graph():
+    net = fitted()
+    x = torch.tensor(red(80), dtype=torch.float32)[None, None, :]
+    with torch.no_grad():
+        b1, q1 = net(x)
+        b2, q2 = fx.Steadiest(net)(x)
+    assert torch.allclose(b1, b2, atol=1e-5) and torch.allclose(q1, q2, atol=1e-6)
+
+
+def test_steadiest_window_survives_a_bad_start():
+    """20 s of slow waves and noise, then 20 s of a clean 75 bpm pulse: the whole recording scores low, the steadiest
+    window high, and the app's beats fall only in the clean part, at 75 bpm."""
+    net = fitted()
+    rng = np.random.default_rng(3)
+    t = np.arange(600) / fx.FS
+    bad = 240 + 25 * np.sin(2 * np.pi * 0.3 * t) + 8 * rng.standard_normal(600)
+    x = np.concatenate([bad, red(75, seconds=20, seed=4)]).astype(np.float32)[None, None, :]
+    with torch.no_grad():
+        _, q_whole = net(torch.tensor(x))
+        beat, q_best = fx.Steadiest(net)(torch.tensor(x))
+    assert float(q_best[0]) > 0.7 > float(q_whole[0])
+    ev = fx.app_events(beat[0].numpy())
+    # the chosen window may reach up to 2 s into the bad part (its edge beats are still a pulse), never further
+    assert beat.shape[-1] == x.shape[-1] and len(ev) >= 8 and ev.min() >= 540 and ev.max() - ev.min() <= 300
+    assert abs(60 * fx.FS / np.mean(np.diff(ev)) - 75) < 3
+
+
+def test_steadiest_onnx_matches_torch_for_any_length(tmp_path):
+    ort = pytest.importorskip("onnxruntime")
+    pytest.importorskip("onnx")
+    m = fx.Steadiest(fitted()).eval()
+    path = tmp_path / "s.onnx"
+    torch.onnx.export(m, (torch.zeros(1, 1, 600),), str(path), input_names=["ppg"], output_names=["beat", "quality"],
+                      dynamic_axes={"ppg": {2: "T"}, "beat": {1: "T"}}, opset_version=17, dynamo=False)
+    sess = ort.InferenceSession(str(path))
+    for n in (300, 451, 1200):
+        x = np.concatenate([red(70, seconds=n / fx.FS, seed=n)]).astype(np.float32)[None, None, :]
+        bo, qo = sess.run(None, {"ppg": x})
+        with torch.no_grad():
+            bt, qt = m(torch.tensor(x))
+        assert bo.shape == (1, n) and np.abs(bo - bt.numpy()).max() < 1e-3 and abs(float(qo[0]) - float(qt[0])) < 1e-4

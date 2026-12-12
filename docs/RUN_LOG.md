@@ -845,6 +845,17 @@ app's own beat rule on the graph's output, people never seen: quality at least 0
 within 5 bpm, 4.9 bpm [2.5, 9.4]; quality AUROC 0.77 (three spectral features). The reference recording reads
 85.1 bpm against the ECG's 81; a fresh download from the Hub reproduces it.
 
+The first real phone (2026-12-12): a member's Samsung S22 gave "low quality" on every app run. Three of the member's
+own fingertip clips (3.7, 21 and 47 s, posted by them): light is fine (red mean 150 to 165, nothing saturated), the
+pulse is there (70 to 74 bpm in every calm stretch), but slow brightness waves of 3 to 4 s swing the red mean by about
+60 against a pulse of about 5 (finger pressure or movement, or the camera's auto exposure). The `spread` feature sits
+far outside BUT PPG's range (2.6 against a median of -0.3 for good recordings) and stays there with the slow part
+removed; scale-free replacements (share and entropy alone, in-band variance share, spread relative to the mean) score
+no better on BUT PPG (AUROC 0.75 to 0.77 by person) and still reject the clips (job 6831489). What helps is choosing
+where to look: v2 (`--steadiest`, job 6831553, `results/finger-hr-export-v2/`) scores each 10 s window and keeps the
+steadiest. BUT PPG unchanged (one window each); the 47 s clip 0.14 -> 0.65 at 70.7 bpm, the 21 s clip 0.18 at 71.2. Not
+known: whether the best of many windows lets more wrong rates through; BUT PPG's 10 s clips cannot test it.
+
 ## Sports: gym exercise and repetitions from one Wear OS watch (MM-Fit)
 
 The owner asked for sports models (muscle growth and the like); no open model or data follows muscle growth, and MM-Fit

@@ -17,6 +17,9 @@ graph does all the rest, so the app adds no signal code:
 - `quality` [1]: a logistic model on three features of the same spectrum (power share near the peak, spectral
   entropy, log signal spread), trained on BUT PPG's quality label. The app shows no rate below 0.7.
 
+With `--steadiest` (v2) the exported graph runs all of this on every 10 s window of the recording, 1 s apart, and
+reports only the window with the highest quality (`Steadiest`); a 10 s recording gives exactly the plain graph.
+
 BUT PPG (https://physionet.org/content/butppg/2.0.0/ , CC BY 4.0), fingertip records, 5 folds by person: the
 quality model is scored on people it never saw, with the app's own event rule on the graph's output; then it is
 fitted on all people and exported. Written to OUT_DIR (new): `finger_hr.onnx`, `anymodel.json`, `scores.json`,
@@ -92,6 +95,32 @@ class FingerHR(torch.nn.Module):
         return beat, quality
 
 
+class Steadiest(torch.nn.Module):
+    """v2: the same graph on every 10 s window of a longer recording (1 s apart), and only the window with the highest
+    quality speaks. A finger that shifts for a few seconds of a 30 s measurement no longer sinks the whole reading,
+    as on the first real phone (a Samsung S22: slow brightness waves, best 10 s window 0.65 against 0.14 for the
+    whole). `beat` is that window's beats in place and zero elsewhere, so the app's rule counts only them; `quality`
+    is that window's. A 10 s input is one window, exactly the plain graph. Windows are cut and put back with fixed
+    identity convolutions, standard ONNX operators for any T of at least WINDOW samples."""
+
+    def __init__(self, net: FingerHR, window: int = 300, stride: int = 30):
+        super().__init__()
+        self.net, self.window, self.stride = net, window, stride
+        self.register_buffer("eye", torch.eye(window, dtype=torch.float32).reshape(window, 1, window))
+
+    def forward(self, ppg: torch.Tensor):
+        x = ppg[:, 0:1, :]
+        wins = torch.nn.functional.conv1d(x, self.eye, stride=self.stride)  # [1, window, W]
+        wins = wins[0].transpose(0, 1)[:, None, :]  # [W, 1, window]
+        beat_w, q_w = self.net(wins)  # [W, window], [W]
+        best = torch.argmax(q_w)
+        pick = (torch.arange(q_w.shape[0], device=q_w.device) == best).float()
+        cols = (beat_w * pick[:, None]).transpose(0, 1)[None]  # [1, window, W]
+        placed = torch.nn.functional.conv_transpose1d(cols, self.eye, stride=self.stride)[:, 0, :]
+        beat = torch.nn.functional.pad(placed, (0, ppg.shape[-1] - placed.shape[-1]))
+        return beat, torch.max(q_w)[None]
+
+
 def app_events(beat: np.ndarray) -> np.ndarray:
     """The app's rule: local maxima above THRESHOLD, of two closer than MIN_GAP the higher kept (scipy's)."""
     peaks, _ = signal.find_peaks(beat, height=THRESHOLD, distance=MIN_GAP)
@@ -109,6 +138,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--steadiest", action="store_true",
+                    help="v2: export the graph that reports the steadiest 10 s window of a longer recording")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=False)
 
@@ -162,7 +193,8 @@ def main() -> None:
     net.sd.copy_(torch.tensor(sd, dtype=torch.float32))
 
     onnx_path = a.out / "finger_hr.onnx"
-    torch.onnx.export(net, (torch.zeros(1, 1, 300),), str(onnx_path), input_names=["ppg"],
+    exported = Steadiest(net).eval() if a.steadiest else net
+    torch.onnx.export(exported, (torch.zeros(1, 1, 600),), str(onnx_path), input_names=["ppg"],
                       output_names=["beat", "quality"], dynamic_axes={"ppg": {2: "T"}, "beat": {1: "T"}},
                       opset_version=17, dynamo=False)
 
@@ -181,7 +213,7 @@ def main() -> None:
     ppg = cols["red_mean"].astype(np.float32)[None, None, :]
     beat_o, q_o = sess.run(None, {"ppg": ppg})
     with torch.no_grad():
-        beat_t, q_t = net(torch.tensor(ppg))
+        beat_t, q_t = exported(torch.tensor(ppg))
     gap = float(np.abs(beat_o - beat_t.numpy()).max())
     if gap > 1e-3 or abs(float(q_o[0]) - float(q_t[0])) > 1e-4:
         raise SystemExit(f"ONNX and torch disagree on the reference: beat {gap}, quality {q_o} vs {q_t}")
@@ -195,6 +227,7 @@ def main() -> None:
     long = np.tile(ppg, (1, 1, 3))
     b3, _ = sess.run(None, {"ppg": long})
     scores["reference_30s_bpm"] = round(app_bpm(b3[0]), 1)
+    scores["graph"] = "steadiest 10 s window (v2)" if a.steadiest else "whole recording (v1)"
     scores["onnx_torch_max_gap"] = gap
 
     (a.out / "anymodel.json").write_text(json.dumps({

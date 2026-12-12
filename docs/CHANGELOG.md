@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- finger_hr_export `--steadiest` (v2): the fingertip graph scores every 10 s window of a recording, 1 s apart, and reports only the steadiest (its beats in place, its quality). On BUT PPG's 10 s recordings it is the plain graph exactly; on the first real phone (a member's Samsung S22, 47 s) quality rises from 0.14 to 0.65 at 70.7 bpm. Same manifest; on the Hub as finger-heart-rate-camera.
+
 - simulate_meal_forecast: food photos through the published food model, then KronLSTM R.80 with no meal, the meal as history and the meal announced (Anton's question on GlucoPhone not updating after a photo meal). A 36 g cupcake moves the 2-hour forecast +6 mg/dL as history, +14 announced; the app's no-update comes from its predictor keeping only meals up to the last reading, not from the model.
 - faceage_prepare: `--sets ...,b3fd,afad` for face-age round 3: B3FD (re-cleaned IMDB-WIKI and CACD; refused beside `imdbwiki`) and AFAD (faces of 80 px or more), each capped per year of age and held out by person; FairFace is not read (age in ten-year bins). Tests on the real sets (`FACEAGE_RAW_DIR`).
 
