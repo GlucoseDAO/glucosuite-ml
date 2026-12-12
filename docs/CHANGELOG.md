@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/kronvit_latency.py --patch 32 --stem conv`: the KronLSTM face-age student timed with 49 patches and with a small CNN front end; one more test.
 - `scripts/kronvit_latency.py`: an untrained KronLSTM face-age student (Vision-LSTM style, kron-fm/astra's design) exported to ONNX two ways, checked against the PyTorch scan, and timed beside the published ConvNeXt face-age model; three tests.
 - faceage_finetune: `--precision fp32` (DINOv3 ViT-L and ViT-H+ overflow in float16) and `--grad-checkpoint`, so a large teacher trains on an 11 GB card; a loss that is not finite stops the run; a progress line every 500 steps with the rate. faceage_probe: features in float32, and non-finite features refused.
 

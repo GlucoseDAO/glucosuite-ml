@@ -64,3 +64,15 @@ def test_main_refuses_an_export_off_the_torch_scan(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="differs from the PyTorch scan"):
         kl.main()
     assert not (tmp_path / "latency.json").exists()
+
+
+@pytest.mark.parametrize("stem", ["linear", "conv"])
+@pytest.mark.parametrize("patch", [16, 32])
+def test_every_stem_cuts_the_face_into_the_patches_it_says(stem, patch):
+    torch.manual_seed(0)
+    model = kl.KronViT(1, 64, 2, 96, patch, stem).eval()
+    with torch.no_grad():
+        tokens = model.embed(pixels()).flatten(2).transpose(1, 2)
+        age = kl.Graph(model, 0)(pixels())
+    assert tokens.shape == (1, (kl.SIDE // patch) ** 2, 64) == model.pos.shape
+    assert age.shape == (1, 1)

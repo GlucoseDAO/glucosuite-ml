@@ -42,11 +42,22 @@ CONVNEXT_REPO, CONVNEXT_FILE = "GlucoseDao/face-age-dinov3", "faceage_dinov3.onn
 class KronViT(nn.Module):
     """Patches -> positions -> KronLSTM layers in alternating scan order -> norm -> mean pool -> age."""
 
-    def __init__(self, layers: int, width: int, heads: int, ff: int) -> None:
+    def __init__(self, layers: int, width: int, heads: int, ff: int, patch: int = PATCH, stem: str = "linear") -> None:
         super().__init__()
         from kron_core.blocks import KronLSTMBlock
-        n = (SIDE // PATCH) ** 2
-        self.embed = nn.Conv2d(3, width, PATCH, stride=PATCH)
+        if patch not in (8, 16, 32):
+            raise ValueError(f"patch must be 8, 16 or 32, got {patch}")
+        n = (SIDE // patch) ** 2
+        if stem == "linear":            # ViT's patch projection
+            self.embed = nn.Conv2d(3, width, patch, stride=patch)
+        elif stem == "conv":            # a small CNN front end: 3 x 3 convolutions, each halving the side
+            chans, layers_ = [3, 32, 64, 128, 256, 256][:patch.bit_length()], []
+            chans[-1] = width
+            for a, b in zip(chans, chans[1:]):
+                layers_ += [nn.Conv2d(a, b, 3, stride=2, padding=1), nn.GELU()]
+            self.embed = nn.Sequential(*layers_[:-1])
+        else:
+            raise ValueError(f"stem must be linear or conv, got {stem!r}")
         self.pos = nn.Parameter(torch.randn(1, n, width) * 0.02)
         self.blocks = nn.ModuleList(KronLSTMBlock(width, heads, ff, 0.0, i) for i in range(layers))
         self.norm = nn.RMSNorm(width, eps=1e-5)
@@ -125,6 +136,8 @@ def main() -> None:
     ap.add_argument("--width", type=int, default=256)
     ap.add_argument("--heads", type=int, default=4)
     ap.add_argument("--ff", type=int, default=704)
+    ap.add_argument("--patch", type=int, default=PATCH, help="stride of the patches: 16 gives 196, 32 gives 49")
+    ap.add_argument("--stem", default="linear", choices=("linear", "conv"))
     ap.add_argument("--chunks", default="0,4", help="0 = PlainKronMixer, N = ChunkedKronMixer(N)")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--runs", type=int, default=11)
@@ -134,7 +147,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
     torch.set_num_threads(args.threads)
-    model = KronViT(args.layers, args.width, args.heads, args.ff).eval()
+    model = KronViT(args.layers, args.width, args.heads, args.ff, args.patch, args.stem).eval()
     stack = sum(p.numel() for p in model.blocks.parameters())
     total = sum(p.numel() for p in model.parameters())
     x = torch.rand(1, 3, SIDE, SIDE, generator=torch.Generator().manual_seed(args.seed + 1))
@@ -162,7 +175,8 @@ def main() -> None:
     rows.append({"model": "ConvNeXt-tiny (published face-age-dinov3)", **ref})
     report = {"what": "warm and cold ONNX Runtime CPU latency, random weights, one 224x224 face",
               "student": {"layers": args.layers, "width": args.width, "heads": args.heads, "ff": args.ff,
-                          "patches": (SIDE // PATCH) ** 2, "stack_params": stack, "total_params": total},
+                          "patches": (SIDE // args.patch) ** 2, "patch": args.patch, "stem": args.stem,
+                          "stack_params": stack, "total_params": total},
               "threads": args.threads, "runs": args.runs, "opset": args.opset, "rows": rows}
     (args.out / "latency.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
