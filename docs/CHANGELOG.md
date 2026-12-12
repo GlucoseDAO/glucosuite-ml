@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- faceage_overlap: each photo is read once, in the worker pool, for both its hash and its face crop; the embedding no longer waits on one-at-a-time file reads from the shared disk (job 6825876 ran at 17 faces a second; a probe embedded warm files 37 times faster), and progress is printed.
 - score_rppg_mcd: a timestamp line that does not parse is skipped and counted (`bad_time_lines` per window and in scores.json) instead of ending the run; the release has one, in `8706_after.PW`, of 2,400 files.
 - Run log: recipe photos (Food.com, datahive) do not improve the food model on DFood-TJ (carbs 18.2 g against 17.3 g); not published.
 - Face age round 2: `faceage_prepare.py` adds IMDB-WIKI's face crops (one face, face score 3 or more, at most 2,500 per year of age, held out by person) and APPA-REAL's train split; `faceage_finetune.py --drop FILE` leaves out listed faces (AgeDB, kept as the fresh confirmation set, and the faces the overlap check matches to APPA-REAL's valid and test), refusing ids it does not know.

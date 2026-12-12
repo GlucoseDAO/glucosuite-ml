@@ -87,27 +87,42 @@ def calibrate(emb: np.ndarray, person: np.ndarray, false_match: float, pairs: in
             "same_pairs": len(same), "same_person_above": float(np.mean(np.array(same) >= thr))}
 
 
-def _hashes(paths: list[Path]) -> np.ndarray:
-    return np.array([phash_bits(p) for p in paths])
-
-
-def embed(paths: list[Path], batch: int = 64) -> np.ndarray:
-    """Unit-length face embeddings of pre-cropped faces: centre 80 %, 160 px, facenet's (x - 127.5) / 128."""
-    import torch
-    from facenet_pytorch import InceptionResnetV1
+def face_crop(im) -> np.ndarray:
+    """A pre-cropped face as facenet takes it: the centre 80 %, 160 px, uint8 [160, 160, 3]."""
     from PIL import Image
-    net = InceptionResnetV1(pretrained="vggface2").eval()
+    im = im.convert("RGB")
+    w, h = im.size
+    m = 0.1
+    return np.asarray(im.crop((int(w * m), int(h * m), int(w * (1 - m)), int(h * (1 - m)))).resize((160, 160), Image.BILINEAR))
+
+
+def read_faces(paths: list[Path]) -> tuple[np.ndarray, np.ndarray]:
+    """(pHash bits [N, 64], face crops [N, 160, 160, 3]), each file read once. Run in the worker pool: reading many
+    small files from the shared disk one at a time was what made the embedding slow (job 6825876, 17 faces a second)."""
+    import imagehash
+    from PIL import Image
+    bits, crops = [], []
+    for p in paths:
+        with Image.open(p) as im:
+            im.load()
+            bits.append(imagehash.phash(im.convert("L")).hash.flatten().astype(bool))
+            crops.append(face_crop(im))
+    return np.array(bits).reshape(-1, 64), np.array(crops, np.uint8).reshape(-1, 160, 160, 3)
+
+
+def facenet():
+    from facenet_pytorch import InceptionResnetV1
+    return InceptionResnetV1(pretrained="vggface2").eval()
+
+
+def embed_crops(net, crops: np.ndarray, batch: int = 64) -> np.ndarray:
+    """Unit-length embeddings of face crops [N, 160, 160, 3], facenet's (x - 127.5) / 128."""
+    import torch
     out = []
     with torch.inference_mode():
-        for a in range(0, len(paths), batch):
-            xs = []
-            for p in paths[a:a + batch]:
-                im = Image.open(p).convert("RGB")
-                w, h = im.size
-                m = 0.1
-                im = im.crop((int(w * m), int(h * m), int(w * (1 - m)), int(h * (1 - m)))).resize((160, 160), Image.BILINEAR)
-                xs.append((np.asarray(im, np.float32) - 127.5) / 128.0)
-            e = net(torch.tensor(np.stack(xs)).permute(0, 3, 1, 2)).numpy()
+        for a in range(0, len(crops), batch):
+            x = (crops[a:a + batch].astype(np.float32) - 127.5) / 128.0
+            e = net(torch.from_numpy(x).permute(0, 3, 1, 2)).numpy()
             out.append(e / np.linalg.norm(e, axis=1, keepdims=True))
     return np.concatenate(out) if out else np.zeros((0, 512), np.float32)
 
@@ -138,11 +153,18 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=False)
     import torch
     torch.set_num_threads(a.workers)
+    net = facenet()
+    th, te = [], []
     with ProcessPoolExecutor(a.workers) as pool:
-        th = np.concatenate(list(pool.map(_hashes, chunks(paths, a.workers * 4))))
-    rh = _hashes([p for _, p in ref])
+        for k, (bits, crops) in enumerate(pool.map(read_faces, [paths[i:i + 256] for i in range(0, len(paths), 256)])):
+            th.append(bits)
+            te.append(embed_crops(net, crops))
+            if k % 40 == 0:
+                print(f"{min((k + 1) * 256, len(paths))}/{len(paths)} faces read and embedded", flush=True)
+    th, te = np.concatenate(th), np.concatenate(te)
+    rh, rc = read_faces([p for _, p in ref])
+    re_ = embed_crops(net, rc)
     hi, hd = nearest_phash(th, rh)
-    te, re_ = embed(paths), embed([p for _, p in ref])
     ci, cc = nearest_cosine(te, re_)
     agedb = (labels["source"] == "agedb").to_numpy()
     cal = calibrate(te[agedb], labels["group"].to_numpy()[agedb], a.false_match)
