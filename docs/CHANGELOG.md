@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- hf_collection: refuses (exit with the names) when an upper-bound or inpaint-only model carries a library section tag; the runner took `glucose-forecasting` off CITRAS-full-...-upperbound, so 9 forecasters carry it.
 - Hugging Face: the upper-bound CITRAS-full model (it sees future insulin and carbs) no longer carries `glucose-forecasting` or `input-glucose-history`: it is a test bound, not a forecaster to use. 9 forecasters keep the tag, 4 of them public.
 
 - hf_collection: the 10 glucose forecasters get the model library's short title and one-line summary too (only those two fields; their tags are the runner's).

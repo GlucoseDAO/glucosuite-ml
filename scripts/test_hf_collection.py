@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from hf_collection import (  # noqa: E402
     APP_SECTION, DESCRIPTION, FORECASTERS, IN_APP, MODELS, OUTPUT, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY, SUMMARY_MAX, TITLE_MAX, TITLES, SHOT_SECTION, TITLE, app_section, missing_tags,
-    pipeline_fix, wanted_tags, with_app_section, with_shot_section, with_title, wrong_output_tags,
+    pipeline_fix, wanted_tags, with_app_section, with_shot_section, with_title, wrong_output_tags, not_a_forecaster,
 )
 
 
@@ -100,3 +100,10 @@ def test_forecasters_have_titles_and_summaries_within_the_limits_and_no_overlap(
     titles = [ti for ti, _ in FORECASTERS.values()] + list(TITLES.values())
     assert all(0 < len(ti) <= TITLE_MAX for ti in titles) and len(set(titles)) == len(titles)
     assert all(0 < len(s) <= SUMMARY_MAX and "\n" not in s for _, s in FORECASTERS.values())
+
+
+def test_upper_bounds_and_inpainters_are_never_given_a_section():
+    assert not_a_forecaster("GlucoseDao/CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42")
+    assert not_a_forecaster("GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42")
+    assert not not_a_forecaster("GlucoseDao/DUAL_MODE-CITRAS-FM-W34.2-120h_past-116h_post-jointmask-carbgrams-s42")
+    assert not any(not_a_forecaster(r) for r in OUTPUT)

@@ -100,7 +100,8 @@ TITLES = {
     "face-expression-emotiefflib": "Face expression",
 }
 
-# The glucose forecasters (the runner's arms, tagged `glucose-forecasting`; not in the collection, which holds models
+# The glucose forecasters (the runner's arms, tagged `glucose-forecasting`, and the upper bound, which carries no
+# section tag since 2026-12-12; not in the collection, which holds models
 # the app downloads by manifest): only their library title and summary are set here. Private ones are skipped by the
 # app's listing but carry the same fields, ready for when they go public.
 FORECASTERS = {
@@ -125,6 +126,14 @@ FORECASTERS = {
     "CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42": (
         "CITRAS upper bound, test only", "A test model that sees future insulin and carbs: an upper bound, not for real forecasts."),
 }
+
+
+
+def not_a_forecaster(repo: str) -> bool:
+    """A repository that must carry no library section tag: a labelled upper bound (it sees the future it forecasts) or
+    an inpaint-only model (it fills gaps, it does not forecast). Read from the name, as the runner's arms are named."""
+    name = repo.split("/")[-1].lower()
+    return "upperbound" in name or name.startswith("inpaint-")
 
 
 def with_title(card_text: str, title: str) -> str | None:
@@ -346,6 +355,11 @@ def main() -> None:
                                     commit_message="Card: In the app, with the emulator screenshot")
     for repo, (title, summary) in FORECASTERS.items():
         library_text(api, f"{ORG}/{repo}", title, summary, args.apply)
+    wrong = [m.id for m in api.list_models(author=ORG, full=True)
+             if not_a_forecaster(m.id) and set(m.tags or []) & set(OUTPUT_TAGS)]
+    if wrong:  # the runner's tags; reported, never fixed here
+        raise SystemExit(f"refused: a library section tag on {', '.join(sorted(wrong))}, which is an upper bound or "
+                         "inpaint-only; take the tag off (the runner's tags)")
     if coll and args.apply:  # put the items in MODELS' order (a new item lands at the end)
         items = {i.item_id: i for i in api.get_collection(coll.slug).items}
         for pos, m in enumerate(MODELS):
