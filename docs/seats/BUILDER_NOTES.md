@@ -23,7 +23,7 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   pick UltraFace RFB-320, MIT, about 1 MB; licence and file to check), rescore the 200 MCD-rPPG people with its box
   (the 9.4 / 3.8 bpm numbers used MediaPipe's face-mesh box), refit the gate if the crop moves it, then package
   ME-rPPG + `state.json` + `rppg_gate.onnx` + the detector + a reference recording, and tell glucowatch/lead.
-  `scripts/rppg_gate_onnx.py` (uncommitted until its check job 6830986 passes and it has tests) is the gate half.
+  `scripts/rppg_gate_onnx.py` is the gate half: done, `benchmark/rppg-gate-onnx-v1/` (1.6 MB, matches the numpy gate).
 
 ## Jobs not of this repository's prefix
 
