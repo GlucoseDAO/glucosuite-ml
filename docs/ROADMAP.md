@@ -116,11 +116,16 @@ Five Hub models and our own DINOv3 fine-tune scored on APPA-REAL's test split (R
 years, level with people). On the Hub as https://huggingface.co/GlucoseDao/face-age-mivolo (b0f8556; 117 MB ONNX,
 4.63 years fed the app's way, CC BY-NC).
 
-1. Waits on the glucowatch builder's emulator check (asked 2026-12-12), then a student task.
-2. Round 2 (owner, 2026-12-12: "we can finetune dino3 and other models, probably can beat mivolo"): DINOv3
-   ConvNeXt-tiny and ViT-S on six sets (IMDB-WIKI faces capped per age year, APPA-REAL train), a phone beauty filter
-   on 30 % of faces (owner's idea), scored with and without the filter. MiVOLO's own shift under the filter measured.
-3. Round 3: V-JEPA 2 ViT-L (owner's idea; 300M, too big for the phone) frozen with a linear age head, to see whether it
+Round 2 done (RUN_LOG, round 2): our DINOv3 ConvNeXt-tiny fine-tune ties MiVOLO (APPA 4.68 the app's way, AgeDB
+5.60 against 5.65) and moves less under a beauty filter; on the Hub as https://huggingface.co/GlucoseDao/face-age-dinov3
+(38cbd2b; 111 MB, DINOv3 License).
+
+1. Both models wait on the glucowatch builder's emulator check (MiVOLO asked 2026-12-12 early, DINOv3 at 10:00), then
+   a student task.
+2. Round 3 (unattended, after round 2): gluco-astra's plan aimed at the over-60s: B3FD (replacing raw IMDB-WIKI),
+   AFAD and FairFace after the builder's overlap check; a second short pass on clean exact ages; a flip average.
+   AgeDB stays the fresh confirmation set, APPA valid picks settings.
+3. Also in round 3: V-JEPA 2 ViT-L (owner's idea; 300M, too big for the phone) frozen with a linear age head, to see whether it
    reads age better than MiVOLO and could teach the phone model. Methods and data from gluco-astra (asked) and the
    builder's data search.
 4. Open: people over 60 are judged about 5 years young by every strong model. A fine-tune that fixes it would need
