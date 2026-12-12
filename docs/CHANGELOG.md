@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- simulate_meal_forecast: food photos through the published food model, then KronLSTM R.80 with no meal, the meal as history and the meal announced (Anton's question on GlucoPhone not updating after a photo meal). A 36 g cupcake moves the 2-hour forecast +6 mg/dL as history, +14 announced; the app's no-update comes from its predictor keeping only meals up to the last reading, not from the model.
 - faceage_prepare: `--sets ...,b3fd,afad` for face-age round 3: B3FD (re-cleaned IMDB-WIKI and CACD; refused beside `imdbwiki`) and AFAD (faces of 80 px or more), each capped per year of age and held out by person; FairFace is not read (age in ten-year bins). Tests on the real sets (`FACEAGE_RAW_DIR`).
 
 - rppg_gate_onnx: the selfie heart-rate quality gate as one 1.6 MB ONNX file (30 s of pulse in, heart rate and quality out); it matches the numpy gate on all 1,995 windows of the 200-person run to 1e-5 bpm and 1e-6 in quality. The second half of the package for glucowatch RM27.
