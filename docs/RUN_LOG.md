@@ -930,6 +930,36 @@ photos. The runner's round 2 drops AgeDB, the 546 and same person at 0.85 or mor
 0 %, UTK 0.03 %), 17,557 in all. 1,233 kept faces sit between 0.80 and 0.85, about half by chance; the 472 APPA faces
 they match (295 test, 177 valid) are in `appa_faces_to_leave_out.csv`, for a second APPA-test score without them.
 
+### Round 2: DINOv3 fine-tunes on 118,569 faces against MiVOLO, on APPA-REAL and on AgeDB (never trained on)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-12 07:00 | `faceage_finetune.py`, DINOv3 ViT-S/16 and ConvNeXt-tiny, 8 epochs, train-v2 minus `drop.txt` (AgeDB, 546 same picture, 1,033 same person at 0.85): 118,569 train, the held tenth apart; one 2080 Ti each on gpu8 | 6827976, 6827977, 2 h 1 min | d0bb341 | done |
+| 2026-12-12 07:40 | `faceage_score.py --set agedb`: MiVOLO at crop 0.65 (its APPA-valid choice) and 1.0 | 6828217, 6828218, 1 h 15 min | 490abc7 | done |
+| 2026-12-12 09:30 | the same on our two ONNX exports, each at its APPA-valid crop (ViT-S 0.65, ConvNeXt 0.8) | 6829175 | 490abc7 | done |
+
+Mean absolute error in years; the paired difference to MiVOLO (same faces) with a 95 % bootstrap over faces. APPA
+test without the 295 borderline faces (see above) is the second column.
+
+| Model | APPA test (1,978) | APPA without 295 | vs MiVOLO, APPA | AgeDB (16,488) | vs MiVOLO 0.65, AgeDB | ONNX |
+|---|---|---|---|---|---|---|
+| MiVOLO v2 (crop 0.65) | 4.61 | 4.77 | | 5.65 (full face 5.51) | | 117 MB |
+| Ours, DINOv3 ConvNeXt-tiny | 4.70 | 4.84 | +0.09 [-0.07, +0.26] | 5.60 | -0.05 [-0.12, +0.01] | 111 MB |
+| Ours, DINOv3 ViT-S | 5.11 | 5.27 | +0.51 [+0.33, +0.67] | 6.23 | +0.58 [+0.51, +0.64] | 87 MB |
+| Round 1, ViT-S on 55k faces | 6.10 | | | | | |
+| Guess | 15.45 | | | 15.79 | | |
+
+AgeDB by age (ConvNeXt / MiVOLO 0.65): under 20 5.40 / 6.80, 20-39 5.00 / 5.15, 40-59 5.55 / 5.24, 60+ 6.59 / 6.85;
+signed -0.71 / +0.08. Against MiVOLO on the full face, ConvNeXt is 0.09 [0.03, 0.15] worse. Beauty filter at 0.8 on
+APPA test: ConvNeXt 5.00 and a mean shift of -0.09 years (60+: -1.46), MiVOLO 4.81 and -0.98 (60+: -2.64), ViT-S
+5.51 and -0.51.
+
+Reading: the ConvNeXt-tiny fine-tune ties MiVOLO on both sets, within a tenth of a year either way. It is steadier
+under the beauty filter, and its weights are ours, trained only on open sets: no CC BY-NC weights inside, though
+LAGENDA, AgeDB and IMDB-WIKI carry their own research terms. The borderline faces are easier for every model, MiVOLO
+too (3.67 on them), and leaving them out moves the gap by 0.02, so the near-matches in training did not flatter us.
+ViT-S is clearly behind. People over 60 stay the weak spot for every model (about 5 years too young on APPA).
+
 ## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
 
 Calu's ask (heart rate from video, as phone apps do). `scripts/score_rppg_mcd.py` at 4725250 (whole-second timestamps
