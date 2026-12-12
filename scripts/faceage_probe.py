@@ -40,6 +40,9 @@ def ridge_fit(x: np.ndarray, y: np.ndarray, xv: np.ndarray, yv: np.ndarray, lamb
     Returns mean, scale, weights, bias, the chosen strength and every strength's validation MAE."""
     if len(x) == 0 or len(xv) == 0:
         raise ValueError("ridge_fit needs training and validation rows")
+    for name, arr in (("x", x), ("y", y), ("xv", xv), ("yv", yv)):
+        if not np.isfinite(arr).all():
+            raise ValueError(f"ridge_fit: {name} holds {int((~np.isfinite(arr)).sum())} values that are not finite")
     mu, sd = x.mean(0), x.std(0) + 1e-6
     z, zv = (x - mu) / sd, (xv - mu) / sd
     ym = float(y.mean())
@@ -62,18 +65,24 @@ def features(model_id: str, imgs: list, batch: int, workers: int) -> np.ndarray:
     from transformers import AutoModel
 
     import faceage_finetune as ft
-    enc = AutoModel.from_pretrained(model_id, torch_dtype=torch.float16).cuda().eval()
+    # float32 throughout: DINOv3 ViT-L and ViT-H+ overflow in float16 and give NaN features (job 6837058); the
+    # 2080 Ti has no bfloat16
+    enc = AutoModel.from_pretrained(model_id, torch_dtype=torch.float32).cuda().eval()
     mean = torch.tensor(ft.MEAN, device="cuda").view(1, 3, 1, 1)
     std = torch.tensor(ft.STD, device="cuda").view(1, 3, 1, 1)
     out = []
     with torch.inference_mode():
         for x, _ in ft.loader(imgs, np.zeros(len(imgs)), False, batch, workers, 0):
-            o = enc(pixel_values=((x.cuda(non_blocking=True) - mean) / std).half())
+            o = enc(pixel_values=(x.cuda(non_blocking=True) - mean) / std)
             f = o.pooler_output if getattr(o, "pooler_output", None) is not None else o.last_hidden_state[:, 0]
             out.append(f.float().cpu().numpy())
     del enc
     torch.cuda.empty_cache()
-    return np.concatenate(out)
+    f = np.concatenate(out)
+    if not np.isfinite(f).all():
+        raise SystemExit(f"{model_id}: {int((~np.isfinite(f).all(1)).sum())} of {len(f)} faces gave features that are "
+                         "not finite; nothing fitted")
+    return f
 
 
 def main() -> None:

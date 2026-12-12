@@ -37,3 +37,12 @@ def test_refuses_empty_input():
     x, y = make(10)
     with pytest.raises(ValueError):
         ridge_fit(x[:0], y[:0], x, y)
+
+
+def test_refuses_non_finite_features():
+    # a float16 overflow gave NaN features once; the fit must refuse, not pick the first strength
+    x, y = make(200)
+    xv, yv = make(50, seed=1)
+    x[3, 2] = np.nan
+    with pytest.raises(ValueError, match="not finite"):
+        ridge_fit(x, y, xv, yv)
