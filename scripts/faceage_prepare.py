@@ -14,8 +14,9 @@ RAW_DIR holds the sets as downloaded:
   9,999 of the 67,159 photos). Faces cut with 40 % margin each side, like APPA-REAL's crops; held out by photo;
 - `fgnet/jpg.zip` (FG-NET: `<person>A<age>[a-z].JPG`, 1,002 faces of 82 people). Held out by person.
 
-A tenth of each set (by those groups, seed 7) is `held` for checking progress, the rest `train`. APPA-REAL is not
-read here: it is the test set no model trains on.
+A tenth of each set (by those groups, seed 7) is `held` for checking progress, the rest `train`. With `--sets ...,imdbwiki,appa_train` also IMDB-WIKI's face
+crops (filtered, capped per year of age) and APPA-REAL's train split; APPA-REAL's valid and test splits are never read
+here.
 
 `labels.csv`: id, source, age (years), group, split.
 """
@@ -110,6 +111,51 @@ def fgnet(raw: Path, out: Path, rows: list, skipped: Counter) -> None:
             rows.append({"id": rid, "source": "fgnet", "age": float(int(m.group(2))), "group": f"fgnet_{m.group(1)}"})
 
 
+def imdbwiki(raw: Path, out: Path, rows: list, skipped: Counter, per_year: int = 2500, seed: int = 7) -> None:
+    """IMDB-WIKI's face crops (Hub copy systemk-ai/imdb-wiki, config `face`): ages from birth date and photo year, so
+    noisy. Kept: one face found (no second face score), face score at least 3, age 1 to 100; then at most `per_year`
+    faces per year of age, so the many 25-to-40-year-olds do not swamp the rest. Held out by person name."""
+    import numpy as np
+    parts = sorted((raw / "imdb-wiki" / "face").glob("*.parquet"))
+    cols = ["full_path", "name", "age", "face_score", "second_face_score", "face_image"]
+    t = pl.concat([pl.read_parquet(p, columns=cols[:-1]).with_columns(pl.lit(str(p)).alias("part"),
+                                                                      pl.int_range(pl.len()).alias("row"))
+                   for p in parts])
+    n0 = t.height
+    t = t.filter(pl.col("second_face_score").is_null() & (pl.col("face_score") >= 3) & pl.col("age").is_between(1, 100))
+    skipped["imdb-wiki second face, low face score or age out of range"] += n0 - t.height
+    rng = np.random.default_rng(seed)
+    t = t.with_columns(pl.Series("r", rng.random(t.height))).sort("r")
+    keep = t.with_columns(pl.col("r").rank().over("age").alias("k")).filter(pl.col("k") <= per_year)
+    skipped["imdb-wiki over the per-year cap"] += t.height - keep.height
+    for part, g in keep.group_by("part"):
+        rows_wanted = set(g["row"].to_list())
+        imgs = pl.read_parquet(part[0], columns=["face_image"]).with_row_index("row").filter(pl.col("row").is_in(rows_wanted))
+        by_row = dict(zip(imgs["row"].to_list(), imgs["face_image"].to_list()))
+        for r in g.iter_rows(named=True):
+            im = by_row.get(r["row"])
+            if not im or not im.get("bytes"):
+                skipped["imdb-wiki image missing"] += 1
+                continue
+            rid = "imdb_" + hashlib.sha1(r["full_path"].encode()).hexdigest()[:16]
+            save(Image.open(io.BytesIO(im["bytes"])), out / "img" / f"{rid}.jpg")
+            rows.append({"id": rid, "source": "imdbwiki", "age": float(r["age"]), "group": f"imdb_{r['name']}"})
+
+
+def appa_train(raw: Path, out: Path, rows: list, skipped: Counter) -> None:
+    """APPA-REAL's train split only (its face crops, real age). Its valid split stays out, to choose the crop and to
+    check; its test split is the never-seen test. Held out by photo."""
+    base = raw / "appa-real" / "appa-real-release"
+    for r in pl.read_csv(base / "gt_avg_train.csv").iter_rows(named=True):
+        p = base / "train" / f"{r['file_name']}_face.jpg"
+        if not p.exists():
+            skipped["appa train crop missing"] += 1
+            continue
+        rid = "appa_" + Path(r["file_name"]).stem
+        save(Image.open(p), out / "img" / f"{rid}.jpg")
+        rows.append({"id": rid, "source": "appa_train", "age": float(r["real_age"]), "group": rid})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--raw", type=Path, required=True)
@@ -120,7 +166,7 @@ def main() -> None:
     rows, skipped = [], Counter()
     for s in a.sets.split(","):
         n0 = len(rows)
-        {"utk": utk, "agedb": agedb, "lagenda": lagenda, "fgnet": fgnet}[s](a.raw, a.out, rows, skipped)
+        {"utk": utk, "agedb": agedb, "lagenda": lagenda, "fgnet": fgnet, "imdbwiki": imdbwiki, "appa_train": appa_train}[s](a.raw, a.out, rows, skipped)
         print(f"{s}: {len(rows) - n0} faces", file=sys.stderr)
     d = pl.DataFrame(rows).with_columns(
         pl.col("group").map_elements(lambda g: "held" if held(g) else "train", return_dtype=pl.String).alias("split"))

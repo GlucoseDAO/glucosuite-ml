@@ -138,6 +138,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--drop", type=Path, help="a file of training ids to leave out (one per line), e.g. faces that "
+                    "match APPA-REAL's valid or test faces; an id not in labels.csv refuses the run")
     a = ap.parse_args()
     import torch
     torch.manual_seed(a.seed)
@@ -145,6 +147,13 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=True)
 
     lab = pl.read_csv(a.train / "labels.csv")
+    if a.drop:
+        drop = {l.strip() for l in a.drop.read_text().splitlines() if l.strip() and not l.startswith("#")}
+        unknown = sorted(drop - set(lab["id"].to_list()))
+        if unknown:
+            raise SystemExit(f"--drop names {len(unknown)} ids not in labels.csv, e.g. {unknown[:3]}; nothing trained")
+        lab = lab.filter(~pl.col("id").is_in(drop))
+        print(f"left out {len(drop)} faces named in {a.drop}", flush=True)
     tr, he = lab.filter(pl.col("split") == "train"), lab.filter(pl.col("split") == "held")
     tr_paths = [a.train / "img" / f"{i}.jpg" for i in tr["id"]]
     he_paths = [a.train / "img" / f"{i}.jpg" for i in he["id"]]
@@ -205,7 +214,7 @@ def main() -> None:
     tb = predict(net, beauty, a.batch * 2, 0)
     td.with_columns(pl.Series("pred", tp), pl.Series("pred_beautified", tb)).select(
         "id", "age", "pred", "pred_beautified").write_csv(a.out / "appa_test.csv")
-    scores = {"model": a.model, "epochs": a.epochs, "train_faces": tr.height,
+    scores = {"model": a.model, "epochs": a.epochs, "train_faces": tr.height, "dropped_file": str(a.drop or ""),
               "train_by_source": dict(tr.group_by("source").len().iter_rows()),
               "crop": {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}},
               "appa_test": score(tp, truth), "guess_train_mean": score(np.full(len(truth), float(tr_age.mean())), truth),

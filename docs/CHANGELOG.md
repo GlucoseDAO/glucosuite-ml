@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Face age round 2: `faceage_prepare.py` adds IMDB-WIKI's face crops (one face, face score 3 or more, at most 2,500 per year of age, held out by person) and APPA-REAL's train split; `faceage_finetune.py --drop FILE` leaves out listed faces (AgeDB, kept as the fresh confirmation set, and the faces the overlap check matches to APPA-REAL's valid and test), refusing ids it does not know.
+
 - fetch_with_browser: downloads through headless Chromium when a scripted download is refused (the owner's rule of 2026-12-12), with SharePoint share links handled through download.aspx; md5 checked. First use: B3FD's metadata.
 
 - faceage_overlap: finds face-age training photos that show the same picture (pHash) or the same person (facenet embedding, threshold calibrated on AgeDB's known people at 1 in 1,000 false matches) as APPA-REAL's valid and test faces, and lists them to drop.
