@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- rppg_face_package: the selfie heart-rate model for GlucoWatch's `face_video` input (glucowatch RM27), on the Hub as [GlucoseDao/face-heart-rate-selfie](https://huggingface.co/GlucoseDao/face-heart-rate-selfie): ME-rPPG with its start state, UltraFace as the face finder (no MediaPipe, for F-Droid), the quality gate refit on the UltraFace rescore, one manifest (state pairs and the time-step tensor read from the graph; it refuses a graph that does not line up), 12.5 MB. `quality.min` 0.7: 51 % of readings shown, 3.4 bpm mean miss, 190 of 200 people (cross-validated on MCD-rPPG). The reference recording for the app's check is still missing (`"reference": null`). In the collection and the origin table.
+
 - rppg_gate_onnx: a window where one half's two highest spectrum bins tie within 1e-5 (float32 may pick either) is listed in check.json's `half_peak_ties` and checked against the numpy gate's quality for the other pick, never skipped. On the UltraFace rescore 2 of 1,995 windows tie; both then match to 2e-7.
 
 - hf_origin: every GlucoseDao model card (22, public and private) now says under its title whether GlucoseDAO trained, fine-tuned or only converted it, with the base model's link, and carries one tag origin-trained / origin-finetuned / origin-converted (Anton's question). Converted: face-age-mivolo, face-expression-emotiefflib; fine-tuned: face-age-dinov3, food-photo-nutrition-finetuned, Timestral R.81, the five CITRAS-FM models; the rest trained here (the two DINOv2 food models: heads on a frozen encoder). GluMind was trained in GlucoseDAO/glucose-forecasting. A model the table does not name stops the run.

@@ -18,13 +18,12 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   PyTorch's legacy TorchScript ONNX path and warns that it is deprecated (seen in job 6819900). Move it to the
   `dynamo=True` exporter and check the exported model still matches the app check (mae_card against mae_app).
 
-- Selfie heart rate for the app (glucowatch RM27, `face_video` input; the lead, 2026-12-12): state `unattended`, next
-  in line. No ML Kit or MediaPipe (not allowed in F-Droid): ship an open-licence ONNX face detector as `detector` (first
-  pick UltraFace RFB-320, MIT, at dffdddd; use `version-RFB-320.onnx` with its weights taken out of the inputs, never
-  `_simplified`, which gives undecoded offsets), rescore the 200 MCD-rPPG people with its box (job 6831678, v4)
-  (the 9.4 / 3.8 bpm numbers used MediaPipe's face-mesh box), refit the gate if the crop moves it, then package
-  ME-rPPG + `state.json` + `rppg_gate.onnx` + the detector + a reference recording, and tell glucowatch/lead.
-  `scripts/rppg_gate_onnx.py` is the gate half: done, `benchmark/rppg-gate-onnx-v1/` (1.6 MB, matches the numpy gate).
+- Selfie heart rate for the app (glucowatch RM27, `face_video` input): packed and on the Hub as
+  GlucoseDao/face-heart-rate-selfie (`scripts/rppg_face_package.py`, `benchmark/rppg-face-package-v1/`; ME-rPPG +
+  `state.json` + UltraFace + the gate refit on the UltraFace rescore, `rppg-gate-onnx-v2b`). Still missing: the
+  reference recording, `blocked:` a consenting person's 30-60 s selfie with a heart rate measured at the same time
+  (asked in `#glucosuite-ml>research`, 2026-12-12); never an MCD-rPPG or UBFC face. When it comes: rerun the package
+  with `--reference`, check our own pipeline reads it within the error, republish, tell glucowatch/lead.
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:

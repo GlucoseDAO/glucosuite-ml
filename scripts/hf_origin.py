@@ -27,6 +27,10 @@ ORIGIN = {
                         "[MiVOLO's code](https://github.com/WildChlamydia/MiVOLO/tree/37475e3f8818b5f22448003feec3e64b01bfb188)"),
     "face-expression-emotiefflib": ("converted", "[EmotiEffLib](https://github.com/sb-ai-lab/EmotiEffLib/tree/8de2d590c5d6) "
                                     "at commit 8de2d590c5d6"),
+    "face-heart-rate-selfie": ("converted", "[ME-rPPG](https://github.com/KegangWangCCNU/ME-rPPG/tree/bec0855) at commit "
+                               "bec0855 (the face finder: [UltraFace RFB-320](https://github.com/Linzaer/Ultra-Light-Fast-"
+                               "Generic-Face-Detector-1MB/tree/dffdddda9794a50607cba8f318507a28c1c27cab); the quality gate "
+                               "beside them is GlucoseDAO's own)"),
     "face-age-dinov3": ("finetuned", f"[DINOv3 ConvNeXt-tiny]({HF}/facebook/dinov3-convnext-tiny-pretrain-lvd1689m)"),
     "food-photo-nutrition-finetuned": ("finetuned", f"[DINOv2-small]({HF}/facebook/dinov2-small), end to end"),
     "food-photo-nutrition-dinov2": ("trained", f"(the five output heads) on a frozen [DINOv2-base]({HF}/facebook/dinov2-base)"),
