@@ -15,7 +15,8 @@ graph does all the rest, so the app adds no signal code:
   (local maxima above 0.5, at least 10 samples apart) then finds one event per beat, and heart rate = 60 / mean
   interval. The narrow band smooths beat-to-beat changes, so the spread is not an HRV measure;
 - `quality` [1]: a logistic model on three features of the same spectrum (power share near the peak, spectral
-  entropy, log signal spread), trained on BUT PPG's quality label. The app shows no rate below 0.7.
+  entropy, log signal spread), trained on BUT PPG's quality label. The app shows a trusted rate from 0.7, and from 0.4 a greyed-out
+  uncertain one (the manifest's `quality.show_from`), never stored.
 
 With `--steadiest` (v2) the exported graph runs all of this on every 10 s window of the recording, 1 s apart, and
 reports only the window with the highest quality (`Steadiest`); a 10 s recording gives exactly the plain graph.
@@ -44,6 +45,9 @@ import finger_hr_butppg as fh  # noqa: E402
 
 FS = 30.0
 THRESHOLD, MIN_GAP, QUALITY_MIN = 0.5, 10, 0.7
+# from here up to QUALITY_MIN the app shows the rate greyed out as uncertain, never stored (glucowatch #27); on BUT PPG
+# by person that band is 18 % of recordings, 45 % of them within 5 bpm (12.5 bpm mean miss), against 76 % above 0.7
+QUALITY_SHOW_FROM = 0.4
 
 
 class FingerHR(torch.nn.Module):
@@ -236,7 +240,7 @@ def main() -> None:
                   "rate_hz": int(FS), "min_seconds": 10, "max_seconds": 60},
         "output": {"kind": "events", "tensor": "beat", "threshold": THRESHOLD, "min_gap_samples": MIN_GAP,
                    "event": "beat"},
-        "quality": {"tensor": "quality", "min": QUALITY_MIN}}, indent=2) + "\n")
+        "quality": {"tensor": "quality", "min": QUALITY_MIN, "show_from": QUALITY_SHOW_FROM}}, indent=2) + "\n")
     (a.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
     print(json.dumps(scores, indent=1))
 

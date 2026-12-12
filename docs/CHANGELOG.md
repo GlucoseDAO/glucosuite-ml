@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- finger-heart-rate-camera's manifest: `quality.show_from: 0.4` (glucowatch's lead, for #27): from 0.4 to 0.7 the app shows the rate greyed out as uncertain and never stores it. On BUT PPG by person that band is 18 % of recordings, 45 % within 5 bpm (12.5 bpm mean miss); above 0.7, 76 % (4.9).
+
 - score_rppg_mcd: `--detector` finds the face with an UltraFace ONNX file instead of MediaPipe (the app's F-Droid build allows no MediaPipe; glucowatch RM27), and refuses a detector that gives undecoded box offsets (UltraFace's `_simplified` export, which silently lost 90 % of faces). On 3 MCD-rPPG people it never lost the face and matched MediaPipe window by window.
 - finger_hr_export `--steadiest` (v2): the fingertip graph scores every 10 s window of a recording, 1 s apart, and reports only the steadiest (its beats in place, its quality). On BUT PPG's 10 s recordings it is the plain graph exactly; on the first real phone (a member's Samsung S22, 47 s) quality rises from 0.14 to 0.65 at 70.7 bpm. Same manifest; on the Hub as finger-heart-rate-camera.
 
