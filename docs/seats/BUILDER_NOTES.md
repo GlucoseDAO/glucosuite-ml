@@ -26,6 +26,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   ME-rPPG + `state.json` + `rppg_gate.onnx` + the detector + a reference recording, and tell glucowatch/lead.
   `scripts/rppg_gate_onnx.py` is the gate half: done, `benchmark/rppg-gate-onnx-v1/` (1.6 MB, matches the numpy gate).
 
+- Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
+  answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
+  fingertip heart rate, face age, food scoring on unseen sets, Hub tags. Builder: selfie heart rate (ME-rPPG), cards
+  and the collection, food training, data fetching. Anything else: whoever replied first in that thread keeps it.
+
 ## Jobs not of this repository's prefix
 
 - `6778293 food-r1` (running, gpu10) and `6778294 food-ft-fpb` (afterany on it): submitted by glucowatch's builder,
