@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- Run log: APPA-REAL overlap of the face-age training set; same-person threshold 0.80 for the nearest of 3,478, nulls at 0.5 %; 472 APPA faces listed for a second test score.
 - faceage_overlap: the same-person threshold now holds for the nearest of as many strangers as there are APPA faces (1 face in 1,000), not for a single pair; the per-pair threshold flagged 40 % of train-v2 (job 6825876), so that run's same-person list is void and its same-picture list stands. Embeddings are saved to `embeddings.npz`.
 - faceage_overlap: each photo is read once, in the worker pool, for both its hash and its face crop; the embedding no longer waits on one-at-a-time file reads from the shared disk (job 6825876 ran at 17 faces a second; a probe embedded warm files 37 times faster), and progress is printed.
 - score_rppg_mcd: a timestamp line that does not parse is skipped and counted (`bad_time_lines` per window and in scores.json) instead of ending the run; the release has one, in `8706_after.PW`, of 2,400 files.

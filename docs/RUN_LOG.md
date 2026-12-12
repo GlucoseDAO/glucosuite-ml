@@ -907,6 +907,29 @@ MiVOLO is level with the crowd of people guessing the same photos, and closer st
 2.92) than to the real age. Every model judges people over 60 younger than they are except FAHR and the original
 FaceAge. ClientScan's and MiVOLO's training data are not public, so whether either saw APPA-REAL cannot be checked.
 
+### Which training faces overlap APPA-REAL's valid and test (for the runner's round 2)
+
+`scripts/faceage_overlap.py`, the runner's `faceage/train-v2` (149,697 faces) against APPA-REAL's 3,478 valid and
+test crops. Same picture: pHash within 6 bits or facenet cosine 0.92 or more, 546 faces (480 IMDB-WIKI, 50 APPA
+train, 16 AgeDB). Same person: the first run (job 6825876, 2 h 52 min, `results/faceage-overlap-train-v2/`) set its
+threshold at 1 in 1,000 *pairs* (0.58), but each face keeps its nearest of 3,478, so it flagged 40 % of every source;
+its same-person list is void. Rerun at c6dfe43 (job 6827892, 16 min with the parallel reader,
+`results/faceage-overlap-train-v2b/`): threshold 0.800, where the nearest of 3,478 strangers passes for 1 AgeDB face
+in 1,000; it catches 6.5 % of same-person AgeDB pairs (age gaps defeat it). Flagged as same person, by source:
+
+| Source | Photos | Flagged | Share |
+|---|---|---|---|
+| FG-NET (no one in common, a null) | 1,002 | 5 | 0.5 % |
+| UTK (a null) | 23,684 | 110 | 0.46 % |
+| LAGENDA | 11,892 | 138 | 1.2 % |
+| IMDB-WIKI | 92,518 | 1,690 | 1.8 % |
+| APPA train | 4,113 | 359 | 8.7 % |
+
+The two nulls run five times above the 0.1 % calibrated on AgeDB, so that calibration does not carry fully to other
+photos. The runner's round 2 drops AgeDB, the 546 and same person at 0.85 or more (where its null check gives FG-NET
+0 %, UTK 0.03 %), 17,557 in all. 1,233 kept faces sit between 0.80 and 0.85, about half by chance; the 472 APPA faces
+they match (295 test, 177 valid) are in `appa_faces_to_leave_out.csv`, for a second APPA-test score without them.
+
 ## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
 
 Calu's ask (heart rate from video, as phone apps do). `scripts/score_rppg_mcd.py` at 4725250 (whole-second timestamps
