@@ -24,6 +24,12 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   reference recording, `blocked:` a consenting person's 30-60 s selfie with a heart rate measured at the same time
   (asked in `#glucosuite-ml>research`, 2026-12-12); never an MCD-rPPG or UBFC face. When it comes: rerun the package
   with `--reference`, check our own pipeline reads it within the error, republish, tell glucowatch/lead.
+- KronLSTM vision student for face age (the owner asked 2026-12-12 whether KronLSTM can be built ViT-style with
+  DINOv3; proposed in `#glucosuite-ml>general chat`, default yes unless he says no): a Vision-LSTM-style model
+  (arXiv 2406.04303) of about 10M weights from kron-fm's `BiKronLSTMBlock`, distilled from the runner's DINOv3 teacher
+  (the runner's RM16 distillation plan; reuse its teacher outputs), scored against its ConvNeXt student on APPA and
+  AgeDB. `waits until` the runner has picked the teacher. First step then: do kron-fm's Triton kernels run on a
+  2080 Ti (sm75)? Unknown. Then the ONNX size of 196 patches unrolled both ways (`PlainKronMixer`).
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
