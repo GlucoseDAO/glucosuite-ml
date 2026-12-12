@@ -19,7 +19,9 @@ training).
 
 Checked on every window of RUN_DIR: the graph's heart rate and quality against `rppg_quality.features` and the fitted
 gate in numpy, both written to `OUT_DIR/check.json`; the run refuses when a heart rate differs by more than 0.01 bpm
-or a quality by more than 1e-4.
+or a quality by more than 1e-4. A window where a half's two highest bins differ by less than 1e-5 of their power may
+break the tie either way in float32; it is listed in `half_peak_ties` and checked against the numpy gate's quality for
+that other way, never skipped.
 """
 from __future__ import annotations
 
@@ -92,6 +94,27 @@ def numpy_gate(x: np.ndarray, quality: dict) -> tuple[float, float]:
     return f["hr"], float(1 / (1 + np.exp(-z)))
 
 
+TIE = 1e-5  # two bins whose powers differ by less than this share are a tie float32 may break either way
+
+
+def tied_qualities(x: np.ndarray, quality: dict) -> list[float]:
+    """The gate's quality for every way a near-tie of the two halves' peaks could break, from numpy alone: each half's
+    heart rate may be any bin within TIE of that half's highest power. One value when neither half has a tie."""
+    from itertools import product
+    from rppg_quality import spectrum
+    f = features(x, FS)
+    g = quality["fitted_on_everyone"]
+    halves = []
+    for s in (slice(0, N // 2), slice(N // 2, None)):
+        bpm, q = spectrum(x[s], FS)
+        halves.append(bpm[q >= q.max() * (1 - TIE)])
+    out = []
+    for h1, h2 in product(*halves):
+        v = np.array([f["snr"], np.log(np.clip(f["peak_ratio"], 1e-3, 1e3)), abs(h1 - h2), 0.0])
+        out.append(float(1 / (1 + np.exp(-(((v - g["mean"]) / g["scale"] * g["coef"]).sum() + g["intercept"])))))
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--quality", type=Path, required=True)
@@ -109,15 +132,22 @@ def main() -> None:
                       output_names=["heart_rate", "quality"], opset_version=17)
     sess = ort.InferenceSession(str(path))
     worst_hr = worst_q = 0.0
-    count = 0
+    count, ties = 0, []
     for npz in sorted((a.run / "pulse").glob("*.npz")):
         with np.load(npz) as z:
-            for x in z["model"]:
+            for i, x in enumerate(z["model"]):
                 hr, q = sess.run(None, {"pulse": x[None].astype(np.float32)})
                 hr_np, q_np = numpy_gate(x.astype(np.float64), quality)
-                worst_hr, worst_q = max(worst_hr, abs(float(hr[0]) - hr_np)), max(worst_q, abs(float(q[0]) - q_np))
+                diff = abs(float(q[0]) - q_np)
+                if diff > 1e-4:  # a near-tie in a half's peak, broken the other way in float32, is not a mismatch
+                    alt = tied_qualities(x.astype(np.float64), quality)
+                    if len(alt) > 1 and min(abs(float(q[0]) - v) for v in alt) <= 1e-4:
+                        ties.append(f"{npz.stem}[{i}]")
+                        diff = min(abs(float(q[0]) - v) for v in alt)
+                worst_hr, worst_q = max(worst_hr, abs(float(hr[0]) - hr_np)), max(worst_q, diff)
                 count += 1
     check = {"windows": count, "max_heart_rate_diff_bpm": worst_hr, "max_quality_diff": worst_q,
+             "half_peak_ties": ties,
              "bytes": path.stat().st_size}
     (a.out / "check.json").write_text(json.dumps(check, indent=1) + "\n")
     print(json.dumps(check, indent=1))

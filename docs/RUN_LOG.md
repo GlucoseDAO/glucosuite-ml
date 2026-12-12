@@ -1050,6 +1050,24 @@ fingertip model on its clean recordings (6.4 bpm), and only 6 of 200 people get 
 are the spectrum of a 30-second pulse, which a phone computes in microseconds; next is ME-rPPG plus the gate for the
 app's camera input, then the card. Lab video from one phone; selfies held in the hand, in other light, are not tested.
 
+**With the app's face finder** (UltraFace RFB-320, MIT, the full export with its initializers out of the inputs; the
+app's F-Droid build allows no MediaPipe, glucowatch RM27). Rescore of the same 200 people (job 6831678, 2 h 31 min,
+`benchmark/rppg-mcd-phone-v4-ultraface/`): MAE 9.7 bpm (MediaPipe 9.4), Pearson 0.40 (0.37), bias -6.6, frames with
+no face 12 (268). Gate refit on it (job 6833938, `benchmark/rppg-quality-v2/`): AUROC 0.838 (0.853); the peak's lead
+still carries it (1.79).
+
+| Kept | Mean miss bpm | Within 5 bpm | Off by more than 10 | People with a reading | MediaPipe's miss |
+|---|---|---|---|---|---|
+| all | 9.7 [8.4, 11.1] | 67 % | 27 % | 200 | 9.4 |
+| 80 % | 7.0 | 76 % | 19 % | 200 | 6.1 |
+| 60 % | 4.3 [3.5, 5.2] | 86 % | 10 % | 197 | 3.8 |
+| 40 % | 2.6 | 94 % | 5 % | 174 | 1.9 |
+
+The face-lost share gets a positive coefficient here (faces were lost in 0.0007 % of frames, too few to fit); the ONNX
+gate takes it as 0, so it does nothing in the app. Gate as ONNX (job 6834029, `benchmark/rppg-gate-onnx-v2b/`): heart
+rate within 7e-6 bpm and quality within 7e-7 of the numpy gate on all 1,995 windows, after two windows whose half
+peaks tie to 1e-6 in float32 are checked against the other pick (the first export, job 6833980, refused on them).
+
 Our own fine-tune (`scripts/faceage_finetune.py`; jobs 6823922 training, 6824847 test and export,
 `results/faceage-dinov3s-v1/`): DINOv3 ViT-S/16 (facebook/dinov3-vits16-pretrain-lvd1689m) on 47,229 faces (UTKFace
 21,346, AgeDB 14,295, LAGENDA's Hub-copy part 10,677, FG-NET 911), 8 epochs on one 2080 Ti (about 13 min each), L1

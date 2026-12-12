@@ -34,3 +34,14 @@ def test_the_graph_gives_the_numpy_gates_heart_rate_and_quality():
         hr, q = gate(torch.tensor(x[None], dtype=torch.float32))
         hr_np, q_np = numpy_gate(x, QUALITY)
         assert abs(float(hr) - hr_np) < 0.01 and abs(float(q) - q_np) < 1e-4
+
+
+def test_tied_qualities_is_the_numpy_gate_without_a_tie_and_widens_with_one(monkeypatch):
+    import rppg_gate_onnx
+    for x in pulses():
+        _, q_np = numpy_gate(x, QUALITY)
+        assert rppg_gate_onnx.tied_qualities(x, QUALITY) == pytest.approx([q_np])
+    monkeypatch.setattr(rppg_gate_onnx, "TIE", 0.5)  # every bin above half the peak counts as tied
+    x = next(pulses())
+    alt = rppg_gate_onnx.tied_qualities(x, QUALITY)
+    assert len(alt) > 1 and min(abs(v - numpy_gate(x, QUALITY)[1]) for v in alt) < 1e-12

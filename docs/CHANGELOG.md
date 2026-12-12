@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- rppg_gate_onnx: a window where one half's two highest spectrum bins tie within 1e-5 (float32 may pick either) is listed in check.json's `half_peak_ties` and checked against the numpy gate's quality for the other pick, never skipped. On the UltraFace rescore 2 of 1,995 windows tie; both then match to 2e-7.
+
 - hf_origin: every GlucoseDao model card (22, public and private) now says under its title whether GlucoseDAO trained, fine-tuned or only converted it, with the base model's link, and carries one tag origin-trained / origin-finetuned / origin-converted (Anton's question). Converted: face-age-mivolo, face-expression-emotiefflib; fine-tuned: face-age-dinov3, food-photo-nutrition-finetuned, Timestral R.81, the five CITRAS-FM models; the rest trained here (the two DINOv2 food models: heads on a frozen encoder). GluMind was trained in GlucoseDAO/glucose-forecasting. A model the table does not name stops the run.
 
 - finger-heart-rate-camera's manifest: `quality.show_from: 0.4` (glucowatch's lead, for #27): from 0.4 to 0.7 the app shows the rate greyed out as uncertain and never stores it. On BUT PPG by person that band is 18 % of recordings, 45 % within 5 bpm (12.5 bpm mean miss); above 0.7, 76 % (4.9).
