@@ -15,10 +15,22 @@ def test_clock_reads_both_mcd_formats(tmp_path):
     meta.write_text("1  2023-11-13 14:18:09.874189\n2  2023-11-13 14:18:09.921058\n3  2023-11-13 14:18:10\n\n")
     pw = tmp_path / "x.PW"
     pw.write_bytes(b"104   2023-11-13 14:18:09.873186\r\n105   2023-11-13 14:18:10.873186\r\n")
-    idx, t = clock(meta, 0)
+    idx, t, bad = clock(meta, 0)
+    assert bad == 0
     assert idx.tolist() == [1, 2, 3] and np.isclose(t[1] - t[0], 0.046869) and np.isclose(t[2] - t[0], 0.125811)
-    v, s = clock(pw, 0)
+    v, s, _ = clock(pw, 0)
     assert v.tolist() == [104, 105] and np.isclose(s[0], 14 * 3600 + 18 * 60 + 9.873186) and np.isclose(s[1] - s[0], 1.0)
+
+
+
+def test_clock_skips_and_counts_a_glued_time(tmp_path):
+    """The release has a line with two readings glued together (`ppg/*.PW`, job 6824621); it is skipped and counted,
+    and the lines around it keep their own values and times."""
+    pw = tmp_path / "x.PW"
+    pw.write_bytes(b"104   2023-10-26 14:13:38.40305\r\n105   2023-10-26 14:13:38.50305:19.096786\r\n"
+                   b"106   2023-10-26 14:13:38.60305\r\n")
+    v, s, bad = clock(pw, 0)
+    assert bad == 1 and v.tolist() == [104, 106] and np.isclose(s[1] - s[0], 0.2)
 
 
 def test_on_grid_recovers_a_sine_from_uneven_frames():

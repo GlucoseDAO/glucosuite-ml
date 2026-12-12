@@ -42,17 +42,24 @@ from score_rppg_ubfc import face_crops, heart_rate, summarise  # noqa: E402
 WINDOW_S, GRID_HZ = 30.0, 30.0
 
 
-def clock(path: Path, column: int) -> tuple[np.ndarray, np.ndarray]:
-    """(values, seconds since midnight) from a file of `<value> <date> <time>` or `<index> <date> <time>` lines."""
-    vals, secs = [], []
+def clock(path: Path, column: int) -> tuple[np.ndarray, np.ndarray, int]:
+    """(values, seconds since midnight, lines skipped) from a file of `<value> <date> <time>` or `<index> <date> <time>`
+    lines. A line whose time does not parse is skipped and counted: the release has one with two readings glued
+    together (`14:13:38.50305:19.096786`)."""
+    vals, secs, bad = [], [], 0
     for line in path.read_text().splitlines():
         parts = line.split()
         if len(parts) < 3:
             continue
-        t = datetime.fromisoformat(f"{parts[1]} {parts[2]}")  # a time on a whole second is printed without its fraction
-        vals.append(float(parts[column]))
+        try:
+            t = datetime.fromisoformat(f"{parts[1]} {parts[2]}")  # a time on a whole second is printed without its fraction
+            v = float(parts[column])
+        except ValueError:
+            bad += 1
+            continue
+        vals.append(v)
         secs.append(t.hour * 3600 + t.minute * 60 + t.second + t.microsecond / 1e6)
-    return np.array(vals), np.array(secs)
+    return np.array(vals), np.array(secs), bad
 
 
 def on_grid(t: np.ndarray, x: np.ndarray, start: float, end: float, hz: float = GRID_HZ) -> np.ndarray:
@@ -91,8 +98,8 @@ def save_pulse(folder: Path, pid: str, step: str, model: list[np.ndarray], truth
 
 
 def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | None = None) -> list[dict]:
-    frames_idx, frame_t = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
-    ppg, ppg_t = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
+    frames_idx, frame_t, bad_meta = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
+    ppg, ppg_t, bad_ppg = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
     bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t)
     if len(kept) < 2:
         return []
@@ -103,6 +110,7 @@ def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | N
         x = on_grid(kept, bvp, a, a + WINDOW_S)
         g = on_grid(ppg_t, ppg, a, a + WINDOW_S)
         rows.append({"person": pid, "step": step, "window": k, "frames": len(kept), "frames_without_face": missed,
+                     "bad_time_lines": bad_meta + bad_ppg,
                      "hr_model": heart_rate(x, GRID_HZ), "hr_truth": heart_rate(g, GRID_HZ)})
         xs.append(x)
         gs.append(g)
@@ -162,6 +170,7 @@ def main():
     scores = {"model": "ME-rPPG at bec0855", "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth",
               "window_s": WINDOW_S, "videos": len(todo), "videos_missing": len(recs) - len(have),
               "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values())),
+              "bad_time_lines": int(sum({(r["person"], r["step"]): r["bad_time_lines"] for r in rows}.values())),
               "heart_rate_bpm": summarise(np.array([r["hr_model"] for r in rows]), np.array([r["hr_truth"] for r in rows]), who),
               "rise_after_squats": rise(rows)}
     for step in ("before", "after"):
