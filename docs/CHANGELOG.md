@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- faceage_probe: a frozen-encoder linear probe (ridge, strength chosen on the held split, never on APPA) that ranks DINOv3 encoders by what they know about age before any fine-tuning, to pick the teacher for distilling into ConvNeXt-tiny (the owner, 2026-12-12: "can we get large aging model and distill to smaller later"); with tests of the fit.
+
 - rppg_face_package: the selfie heart-rate model for GlucoWatch's `face_video` input (glucowatch RM27), on the Hub as [GlucoseDao/face-heart-rate-selfie](https://huggingface.co/GlucoseDao/face-heart-rate-selfie): ME-rPPG with its start state, UltraFace as the face finder (no MediaPipe, for F-Droid), the quality gate refit on the UltraFace rescore, one manifest (state pairs and the time-step tensor read from the graph; it refuses a graph that does not line up), 12.5 MB. `quality.min` 0.7: 51 % of readings shown, 3.4 bpm mean miss, 190 of 200 people (cross-validated on MCD-rPPG). The reference recording for the app's check is still missing (`"reference": null`). In the collection and the origin table.
 
 - rppg_gate_onnx: a window where one half's two highest spectrum bins tie within 1e-5 (float32 may pick either) is listed in check.json's `half_peak_ties` and checked against the numpy gate's quality for the other pick, never skipped. On the UltraFace rescore 2 of 1,995 windows tie; both then match to 2e-7.
