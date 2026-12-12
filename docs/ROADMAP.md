@@ -126,6 +126,14 @@ years, level with people). On the Hub as https://huggingface.co/GlucoseDao/face-
 4. Open: people over 60 are judged about 5 years young by every strong model. A fine-tune that fixes it would need
    more older faces (IMDB-WIKI's face crops, 336k, noisy ages) and a base-size backbone that still fits 128 MB.
 
+## RM17 — Skin from a selfie
+
+The owner asked on 2026-12-12 for photo models of other health signs, skin quality for one. Runner's, `waits until`
+RM16's rounds are done. Fetch the 3,203-selfie cosmetic skin benchmark (Scientific Reports 16, 24546, 2026,
+doi:10.1038/s41598-026-65514-4, CC BY 4.0; data location from its data-availability statement, headless browser if a
+script is refused); score the Hub's skin models (glowlytics-skin-models, MIT; varun1505/face-characteristics; skin-type
+classifiers) on it against guessing; the one that beats guessing on wrinkles or texture to ONNX for the photo input.
+
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
 State: cases built (`bigideas-wrist-v1`, job 6778910, code `fb8d0aa`); the runs `unattended`, the runner's first research
