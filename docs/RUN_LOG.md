@@ -999,7 +999,7 @@ ViT-S is clearly behind. People over 60 stay the weak spot for every model (abou
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-12 15:16 | `faceage_finetune.py`, ConvNeXt-tiny, the round-2 recipe (8 epochs, one 2080 Ti on gpu8), train-v3 minus `drop.txt`: AgeDB whole, the 92 same pictures and all 1,963 same-person flags at 0.80 (18,339 in all; every id checked against `labels.csv`) | 6833917, 2 h 17 min | d0bb341 | done |
-| 2026-12-12 17:40 | `faceage_score.py --set agedb` on the round-3 export at its APPA-valid crop 0.65, the same AgeDB faces as MiVOLO and round 2 | 6835702 | 490abc7 | running |
+| 2026-12-12 17:40 | `faceage_score.py --set agedb` on the round-3 export at its APPA-valid crop 0.65, the same AgeDB faces as MiVOLO and round 2 (6835702 waited on the 320-core cap at 8 cores; resubmitted at 4) | 6836843 | 490abc7 | running |
 
 The round-3 drop is stricter than round 2's, at 0.80 instead of 0.85. The 1,963 same-person flags cost 0.6 % of the
 faces, so I dropped all of them rather than choosing by source. Scored next: APPA test (all faces, then without the
