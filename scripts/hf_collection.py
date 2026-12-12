@@ -45,6 +45,8 @@ MODELS = (
      "Movement | which of ten gym exercises, or rest, from a Wear OS watch; 95 % right on people it never saw. Not yet runnable in the app."),
     ("gait-steps-phone-pocket", "movement", "phone-sensors",
      "Movement | steps and how even they are, phone in a trouser pocket. Passed the emulator."),
+    ("face-age-mivolo", "face", "phone-camera",
+     "Face | how old a face looks, from one selfie; compare it with your real age."),
     ("face-expression-emotiefflib", "face", "phone-camera",
      "Face | facial expression from a selfie (reads expressions, not feelings). Passed the emulator."),
 )
@@ -94,6 +96,7 @@ IN_APP = {
     "watch-activity-wisdm": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
     "watch-exercise-mmfit": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
     "gait-steps-phone-pocket": "runs in the phone app (checked in the emulator)",
+    "face-age-mivolo": "made for the phone app; its check in the app is queued",
     "face-expression-emotiefflib": "runs in the phone app (checked in the emulator)",
 }
 APP_SECTION = "## Use it in GlucoWatch"
