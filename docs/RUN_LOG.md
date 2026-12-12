@@ -856,6 +856,12 @@ where to look: v2 (`--steadiest`, job 6831553, `results/finger-hr-export-v2/`) s
 steadiest. BUT PPG unchanged (one window each); the 47 s clip 0.14 -> 0.65 at 70.7 bpm, the 21 s clip 0.18 at 71.2. Not
 known: whether the best of many windows lets more wrong rates through; BUT PPG's 10 s clips cannot test it.
 
+A fourth clip from the same member, on v2 (113 s, phone and hand resting): the steadiest 10 s reads 66 to 68 bpm at
+quality 0.56, other good windows 61.8 to 69.5; the member's own count was 67 to 70 bpm. So on this phone the rate is
+right while the quality stays under 0.7: the gate is too strict for it, from one person and one phone. Not re-tuned on
+that alone; the uncertain band (`quality.show_from: 0.4`) shows such readings, and glucowatch #20 gathers paired
+phone and watch readings from several people and phones for a re-tune.
+
 ## Sports: gym exercise and repetitions from one Wear OS watch (MM-Fit)
 
 The owner asked for sports models (muscle growth and the like); no open model or data follows muscle growth, and MM-Fit

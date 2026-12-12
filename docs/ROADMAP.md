@@ -111,6 +111,9 @@ recordings a strict placement check accepts (13 % of them); a small CNN is worse
    (best 0.18). v2 shipped (2d703ae, Hub f7a0052): the steadiest 10 s window; his 47 s clip 0.14 -> 0.65 at 70.7 bpm;
    scale-free quality features did no better (RUN_LOG). Waits on his next app run (60 s, still) and glucowatch #27's
    exposure lock; open: whether the best of many windows passes more wrong rates (needs long labelled clips).
+   The member's own count confirmed the rate (66 to 68 bpm read, 67 to 70 counted) at quality 0.56: the gate is too
+   strict on that phone. Re-tune the quality score once about 10 paired camera and watch readings from two or three
+   phones are in (glucowatch #20); until then the uncertain band shows them.
    `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 
 ## RM16 — How old does my face look: facial age from a selfie
