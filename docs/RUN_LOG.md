@@ -1163,3 +1163,18 @@ ConvNeXt-tiny ([face-age-dinov3](https://huggingface.co/GlucoseDao/face-age-dino
 Read: the KronLSTM student is 3.6 times slower than the ConvNeXt on one thread and 8.5 times slower on four, because
 its scan barely uses a second thread. Its unrolled graph takes 3 to 65 s to load. A third of the weights does not buy
 speed. A phone's milliseconds are not measured here.
+
+Cheaper shapes, the same way (job 6840397, `benchmark/kronvit-latency-v2/`, code f58ef49; every export within 2.9e-6 of
+the torch scan). The faster of the two exports for each; ConvNeXt timed in the same job, 67-72 ms and 22-23 ms:
+
+| Shape | Weights | MB | Load, s | Warm, 1 thread, ms | Warm, 4 threads, ms |
+|---|---|---|---|---|---|
+| 32-pixel patches (49), 10 layers, plain | 9.87M | 38.2 | 5.6 | 51 | 47 |
+| CNN stem to 16 px (196), 4 layers, chunks of 4 | 4.07M | 16.5 | 3.1 | 99 | 80 |
+| CNN stem to 32 px (49), 4 layers, plain | 4.62M | 18.0 | 1.9 | 25 | 23 |
+| CNN stem to 32 px (49), 4 layers, chunks of 4 | 4.62M | 18.0 | 0.6 | 29 | 26 |
+
+Read: the number of steps sets the speed. With 49 steps and 4 layers behind a small CNN front end (four stride-2
+3 x 3 convolutions, 32 to 256 channels), the student is faster than the ConvNeXt on one thread, level on four, and
+loads in 0.6 s from an 18 MB file. Whether a backbone this small, trained from nothing, can learn age from the
+teacher is the next question; speed no longer rules it out.
