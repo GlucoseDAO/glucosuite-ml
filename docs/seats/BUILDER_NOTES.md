@@ -20,7 +20,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 
 - Selfie heart rate for the app (glucowatch RM27, `face_video` input; the lead, 2026-12-12): state `unattended`, next
   in line. No ML Kit or MediaPipe (not allowed in F-Droid): ship an open-licence ONNX face detector as `detector` (first
-  pick UltraFace RFB-320, MIT, about 1 MB; licence and file to check), rescore the 200 MCD-rPPG people with its box
+  pick UltraFace RFB-320, MIT, at dffdddd; use `version-RFB-320.onnx` with its weights taken out of the inputs, never
+  `_simplified`, which gives undecoded offsets), rescore the 200 MCD-rPPG people with its box (job 6831678, v4)
   (the 9.4 / 3.8 bpm numbers used MediaPipe's face-mesh box), refit the gate if the crop moves it, then package
   ME-rPPG + `state.json` + `rppg_gate.onnx` + the detector + a reference recording, and tell glucowatch/lead.
   `scripts/rppg_gate_onnx.py` is the gate half: done, `benchmark/rppg-gate-onnx-v1/` (1.6 MB, matches the numpy gate).
