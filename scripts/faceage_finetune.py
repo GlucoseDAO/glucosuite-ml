@@ -167,7 +167,8 @@ def main() -> None:
 
     net = Net.build(a.model).cuda()
     if a.grad_checkpoint:
-        net.enc.gradient_checkpointing_enable()
+        # transformers renamed it (gradient_checkpointing_enable is deprecated, gone in v6)
+        (getattr(net.enc, "activation_checkpointing_enable", None) or net.enc.gradient_checkpointing_enable)()
     half = a.precision == "fp16"
     net.age_mu.fill_(float(tr_age.mean()))
     net.age_sd.fill_(float(tr_age.std()))
