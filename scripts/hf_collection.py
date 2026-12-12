@@ -47,6 +47,8 @@ MODELS = (
      "Movement | steps and how even they are, phone in a trouser pocket. Passed the emulator."),
     ("face-age-mivolo", "face", "phone-camera",
      "Face | how old a face looks, from one selfie; compare it with your real age."),
+    ("face-age-dinov3", "face", "phone-camera",
+     "Face | how old a face looks; our DINOv3 fine-tune on open face sets, tied with MiVOLO and steadier under beauty filters."),
     ("face-expression-emotiefflib", "face", "phone-camera",
      "Face | facial expression from a selfie (reads expressions, not feelings). Passed the emulator."),
 )
@@ -83,6 +85,7 @@ OUTPUT = {
     "watch-exercise-mmfit": "activity-recognition",
     "gait-steps-phone-pocket": "gait",
     "face-age-mivolo": "age-from-face",
+    "face-age-dinov3": "age-from-face",
     "face-expression-emotiefflib": "expression-from-face",
 }
 # The library's title of each model: the card's first `# ` heading, at most about 30 characters (the lead's contract).
@@ -97,6 +100,7 @@ TITLES = {
     "watch-exercise-mmfit": "Gym exercise from a watch",
     "gait-steps-phone-pocket": "Steps from a pocket phone",
     "face-age-mivolo": "How old does my face look",
+    "face-age-dinov3": "Face age, DINOv3 fine-tune",
     "face-expression-emotiefflib": "Face expression",
 }
 
@@ -165,6 +169,7 @@ SUMMARY = {
     "watch-exercise-mmfit": "Which of ten gym exercises you are doing, or rest, from a Wear OS watch.",
     "gait-steps-phone-pocket": "Steps and how even your walk is, with the phone in a trouser pocket.",
     "face-age-mivolo": "How old a face looks, from one selfie.",
+    "face-age-dinov3": "How old a face looks, from one selfie; steady under beauty filters.",
     "face-expression-emotiefflib": "Facial expression from a selfie (it reads expressions, not feelings).",
 }
 
@@ -203,6 +208,7 @@ IN_APP = {
     "watch-exercise-mmfit": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
     "gait-steps-phone-pocket": "runs in the phone app (checked in the emulator)",
     "face-age-mivolo": "made for the phone app; its check in the app is queued",
+    "face-age-dinov3": "made for the phone app; its check in the app is queued",
     "face-expression-emotiefflib": "runs in the phone app (checked in the emulator)",
 }
 APP_SECTION = "## Use it in GlucoWatch"

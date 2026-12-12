@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- GlucoSuite collection: face-age-dinov3 (the runner's round-2 DINOv3 ConvNeXt fine-tune) added beside face-age-mivolo; its card now also gives the APPA-REAL score without the 295 borderline faces and MiVOLO's whole-face AgeDB score.
 - Hugging Face: https://huggingface.co/GlucoseDao/face-age-dinov3, our round-2 face-age model (DINOv3 ConvNeXt-tiny on 118,569 open faces; APPA-REAL test 4.68 years as the app feeds it, AgeDB 5.60, a tie with MiVOLO; DINOv3 License). A fresh download through its manifest gives the reference value.
 
 - faceage_package_dinov3: our face-age fine-tune as a GlucoPhone `image` model; the chosen centre crop goes into the manifest (`resize_short` = 224 / share, `crop` 224), and APPA-REAL's test is scored exactly as the app prepares a photo.
