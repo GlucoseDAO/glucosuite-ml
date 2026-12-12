@@ -982,6 +982,30 @@ Reading: the pulse is found in most windows; what is missing is a check that rej
 fingertip model has. Next: a signal-quality score (peak prominence in the spectrum, agreement of the two halves of a
 window, face-crop stillness), judged by how well it separates good windows from the big misses on people held out.
 
+200 people, pulse kept (`score_rppg_mcd.py --save-pulse` at 762aea8, job 6827757, 3 h 52 min, 48 CPUs,
+`benchmark/rppg-mcd-phone-v3-pulse/`; the first try, job 6824621, died on one glued timestamp in `8706_after.PW`, now
+skipped and counted): 400 videos, 1,995 windows. MAE 9.4 bpm against 11.5 for guessing, bias -7.0, 71 % within 5 bpm,
+24 % off by more than 10; after squats the model rose in 71 % of the people whose pulse rose (Spearman 0.45, 199).
+
+Quality gate (`scripts/rppg_quality.py`, job 6830975, `benchmark/rppg-quality-v1/`): from the model's pulse alone,
+each window's spectral clarity (share of power at the peak and its harmonic), the peak's lead over the next peak more
+than 12 bpm away, the gap between the heart rates of its two halves, and the share of frames without a face; a
+logistic regression for "within 5 bpm", 5 folds grouped by person. AUROC 0.853 (the clarity share alone, unfitted,
+0.827). Keeping the best-scored windows, cross-validated, 95 % intervals over people:
+
+| Kept | Mean miss bpm | Within 5 bpm | Off by more than 10 | People with a reading |
+|---|---|---|---|---|
+| all | 9.4 [8.1, 10.9] | 71 % | 24 % | 200 |
+| 80 % | 6.1 | 81 % | 15 % | 200 |
+| 60 % | 3.8 | 91 % | 8 % | 194 |
+| 40 % | 1.9 | 97 % | 3 % | 160 |
+
+The peak's lead carries the gate (standardised coefficient 1.67; clarity 0.23, half gap -0.25, no face -0.05: faces
+were almost never lost in this lab). Reading: with the gate at 60 % kept, the selfie reading is about as good as the
+fingertip model on its clean recordings (6.4 bpm), and only 6 of 200 people get no reading at all. The gate's inputs
+are the spectrum of a 30-second pulse, which a phone computes in microseconds; next is ME-rPPG plus the gate for the
+app's camera input, then the card. Lab video from one phone; selfies held in the hand, in other light, are not tested.
+
 Our own fine-tune (`scripts/faceage_finetune.py`; jobs 6823922 training, 6824847 test and export,
 `results/faceage-dinov3s-v1/`): DINOv3 ViT-S/16 (facebook/dinov3-vits16-pretrain-lvd1689m) on 47,229 faces (UTKFace
 21,346, AgeDB 14,295, LAGENDA's Hub-copy part 10,677, FG-NET 911), 8 epochs on one 2080 Ti (about 13 min each), L1
