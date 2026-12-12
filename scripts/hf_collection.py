@@ -68,13 +68,50 @@ PIPELINE_TAGS = frozenset((
 ))
 
 
+# What each model gives, as the one output tag GlucoWatch's model library sorts by (its RM25: a section per output,
+# `glucose-forecasting` first). One tag from this closed list per model; the finer kind is anymodel.json's `task`.
+OUTPUT_TAGS = ("glucose-forecasting", "food-nutrition", "face-age", "face-expression", "heart-rate", "heart-age",
+               "activity")
+OUTPUT = {
+    "food-photo-nutrition-dinov2-small": "food-nutrition",
+    "food-photo-nutrition-dinov2": "food-nutrition",
+    "food-photo-nutrition-finetuned": "food-nutrition",
+    "finger-heart-rate-camera": "heart-rate",
+    "kron-ppg-age": "heart-age",
+    "watch-activity-wisdm": "activity",
+    "watch-exercise-mmfit": "activity",
+    "gait-steps-phone-pocket": "activity",
+    "face-age-mivolo": "face-age",
+    "face-expression-emotiefflib": "face-expression",
+}
+# The library's one-line description of each model: the card's `summary:` field, read from the Hub's cardData.
+SUMMARY_MAX = 100
+SUMMARY = {
+    "food-photo-nutrition-dinov2-small": "Carbs, fat, protein, kcal and grams from a photo of a meal.",
+    "food-photo-nutrition-dinov2": "The larger food-photo model, same outputs; too big for the phone app.",
+    "food-photo-nutrition-finetuned": "Carbs, fat, protein, kcal and grams from a meal photo; our best on photos it never saw.",
+    "finger-heart-rate-camera": "Heart rate from a fingertip on the phone's rear camera, with a quality check.",
+    "kron-ppg-age": "Vascular age from a watch's pulse wave (PPG).",
+    "watch-activity-wisdm": "What you are doing (walking, sitting, eating, ...) from a Wear OS watch's motion sensors.",
+    "watch-exercise-mmfit": "Which of ten gym exercises you are doing, or rest, from a Wear OS watch.",
+    "gait-steps-phone-pocket": "Steps and how even your walk is, with the phone in a trouser pocket.",
+    "face-age-mivolo": "How old a face looks, from one selfie.",
+    "face-expression-emotiefflib": "Facial expression from a selfie (it reads expressions, not feelings).",
+}
+
+
+def wrong_output_tags(have: list[str] | None, want: str) -> list[str]:
+    """Output tags on a card other than `want`: a model sits in one library section only."""
+    return [t for t in (have or []) if t in OUTPUT_TAGS and t != want]
+
+
 def pipeline_fix(tag: str | None) -> str | None:
     """The pipeline tag to set instead of TAG, or None when TAG is fine (official, or none at all)."""
     return None if tag is None or tag in PIPELINE_TAGS else "other"
 
 
-def wanted_tags(category: str, input_tag: str) -> list[str]:
-    return [*SHARED, category, input_tag]
+def wanted_tags(category: str, input_tag: str, output_tag: str) -> list[str]:
+    return [*SHARED, category, input_tag, output_tag]
 
 
 def missing_tags(have: list[str] | None, want: list[str]) -> list[str]:
@@ -194,13 +231,19 @@ def main() -> None:
             print(f"{'noting' if args.apply else 'would note'} {rid}: {note}")
             if args.apply:
                 api.update_collection_item(coll.slug, present[rid].item_object_id, note=note)
-        add = missing_tags(ModelCard.load(rid).data.tags, wanted_tags(category, input_tag))
-        if add:
-            print(f"{'tagging' if args.apply else 'would tag'} {rid}: + {', '.join(add)}")
+        have = ModelCard.load(rid).data.tags or []
+        add = missing_tags(have, wanted_tags(category, input_tag, OUTPUT[repo]))
+        drop = wrong_output_tags(have, OUTPUT[repo])
+        if add or drop:
+            print(f"{'tagging' if args.apply else 'would tag'} {rid}: + {', '.join(add) or '-'}; - {', '.join(drop) or '-'}")
             if args.apply:
-                have = ModelCard.load(rid).data.tags or []
-                metadata_update(rid, {"tags": [*have, *add]}, overwrite=True,
-                                commit_message=f"Card tags: + {', '.join(add)}")
+                metadata_update(rid, {"tags": [*(t for t in have if t not in drop), *add]}, overwrite=True,
+                                commit_message=f"Card tags: + {', '.join(add) or 'none'}, - {', '.join(drop) or 'none'}")
+        if ModelCard.load(rid).data.to_dict().get("summary") != SUMMARY[repo]:
+            print(f"{'summarising' if args.apply else 'would summarise'} {rid}: {SUMMARY[repo]}")
+            if args.apply:
+                metadata_update(rid, {"summary": SUMMARY[repo]}, overwrite=True,
+                                commit_message="Card: one-line summary for the GlucoWatch model library")
         tag = ModelCard.load(rid).data.to_dict().get("pipeline_tag")
         fix = pipeline_fix(tag)
         if fix:
