@@ -1125,4 +1125,5 @@ older the person: under 20 -0.15, 20 to 39 -0.84, 40 to 59 -1.41, 60 and over -2
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-12 19:40 | `faceage_probe.py`: ridge on frozen pooled features of ConvNeXt-tiny, ViT-S/16, ViT-L/16 and ViT-H+/16; 30,000 train-v3 faces (after `drop.txt`), strength chosen on 6,000 held faces, scored on APPA valid and test at crop 0.8; gpu8 card 1 (card 0 carried another seat's job, so 6837057 was cancelled before it ran) | 6837058 | 440e056 | running |
+| 2026-12-12 19:40 | `faceage_probe.py`: ridge on frozen pooled features of ConvNeXt-tiny, ViT-S/16, ViT-L/16 and ViT-H+/16; 30,000 train-v3 faces (after `drop.txt`), strength chosen on 6,000 held faces, scored on APPA valid and test at crop 0.8; gpu8 card 1 (card 0 carried another seat's job, so 6837057 was cancelled before it ran) | 6837058, 48 min | 440e056 | ConvNeXt-tiny and ViT-S done; ViT-L and ViT-H+ gave NaN features in float16 |
+| 2026-12-12 20:25 | the same for ViT-L/16 and ViT-H+/16 in float32 (the probe now refuses features that are not finite) | 6838028 | 41bffad | running |
