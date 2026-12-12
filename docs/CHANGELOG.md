@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Hugging Face: GlucoWatch's model library tags (glucowatch RM25, the tag names approved by its lead): each GlucoseDao model but INPAINT-CITRAS carries one section tag (`glucose-forecasting`, `food-from-photo`, `age-from-face`, `expression-from-face`, `heart-rate`, `activity-recognition`, `gait`, `age-from-heart`), one `input-*` tag (`input-glucose-history`, `input-photo`, `input-camera`, `input-watch-sensors`, `input-phone-sensors`, `input-watch-ppg`), `glucosuite`, `glucosedao` and a valid `pipeline_tag`.
+
+- hf_collection: each card gets one output tag from a closed list (food-nutrition, face-age, face-expression, heart-rate, heart-age, activity; glucose-forecasting is the runner's) and a one-line `summary:` (at most 100 characters), for GlucoWatch's model library (its RM25); a stray output tag is dropped.
 - Hugging Face: the tag `glucose-forecasting` is on the 10 GlucoseDao glucose forecasters (dual-mode ones included, the inpaint-only INPAINT-CITRAS left out), so GlucoWatch's glucose picker lists only them (glucowatch/lead, for Anton, 2026-12-12).
 
 - faceage_score: `--set agedb` (AgeDB's faces from `faceage_prepare.py`'s output, the fresh confirmation set), `--ours NAME=PATH.onnx` scores our exported fine-tunes beside the Hub models (prepared as the fine-tune scores them), and `--crop MODEL=SHARE` fixes a model's crop chosen earlier on APPA-REAL valid.
