@@ -108,9 +108,9 @@ recordings a strict placement check accepts (13 % of them); a small CNN is worse
 3. (urgent, a member's phone fails) First real phone, a Samsung S22 (Calu, 2026-12-12): every app run says low quality.
    His clips are clean in light (red about 150 to 165, no saturation) and the pulse is visible (about 72 bpm). But slow
    waves of 3 to 4 s swing the red mean by 60 levels against a pulse of about 5, and no 10 s window passes the 0.7 gate
-   (best 0.18). v2 of the graph: quality and rate from the steadiest window of a long recording, and features that do
-   not punish slow swings (normalised by the local pulse amplitude), refit and checked on BUT PPG by person; then
-   Calu's clips. App side: glucowatch #27 (timer, Stop lock, hints, AE/AWB lock).
+   (best 0.18). v2 shipped (2d703ae, Hub f7a0052): the steadiest 10 s window; his 47 s clip 0.14 -> 0.65 at 70.7 bpm;
+   scale-free quality features did no better (RUN_LOG). Waits on his next app run (60 s, still) and glucowatch #27's
+   exposure lock; open: whether the best of many windows passes more wrong rates (needs long labelled clips).
    `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 
 ## RM16 — How old does my face look: facial age from a selfie
