@@ -998,11 +998,25 @@ ViT-S is clearly behind. People over 60 stay the weak spot for every model (abou
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-12 15:16 | `faceage_finetune.py`, ConvNeXt-tiny, the round-2 recipe (8 epochs, one 2080 Ti on gpu8), train-v3 minus `drop.txt`: AgeDB whole, the 92 same pictures and all 1,963 same-person flags at 0.80 (18,339 in all; every id checked against `labels.csv`) | 6833917, eta about 4 h 45 min | d0bb341 | running |
+| 2026-12-12 15:16 | `faceage_finetune.py`, ConvNeXt-tiny, the round-2 recipe (8 epochs, one 2080 Ti on gpu8), train-v3 minus `drop.txt`: AgeDB whole, the 92 same pictures and all 1,963 same-person flags at 0.80 (18,339 in all; every id checked against `labels.csv`) | 6833917, 2 h 17 min | d0bb341 | done |
+| 2026-12-12 17:40 | `faceage_score.py --set agedb` on the round-3 export at its APPA-valid crop 0.65, the same AgeDB faces as MiVOLO and round 2 | 6835702 | 490abc7 | running |
 
 The round-3 drop is stricter than round 2's, at 0.80 instead of 0.85. The 1,963 same-person flags cost 0.6 % of the
 faces, so I dropped all of them rather than choosing by source. Scored next: APPA test (all faces, then without the
 borderline faces) and AgeDB, against MiVOLO and round 2.
+
+APPA test (1,978 faces), MAE in years with 95 % intervals. Round 3 trained on 267,108 faces against round 2's 118,569.
+
+| Model | MAE | Within 5 years | 60+ MAE | 60+ signed | Beauty filter MAE | Beauty shift |
+|---|---|---|---|---|---|---|
+| Round 3 ConvNeXt (crop 0.65) | 4.83 [4.62, 5.06] | 63.8 % | 7.05 | -4.78 | 5.17 | -0.11 |
+| Round 2 ConvNeXt (crop 0.8) | 4.70 [4.50, 4.91] | 64.3 % | 7.34 | -5.18 | 5.00 | -0.09 |
+| MiVOLO v2 (crop 0.65) | 4.61 | | | | 4.81 | -0.98 |
+
+Reading so far: more than twice the faces did not lower APPA error. Round 3 is 0.13 worse than round 2, inside the intervals, and 0.22 behind MiVOLO.
+The over-60 error improved by 0.3 years and its bias by 0.4 years. The held-out tenth ends at 4.304 in both rounds.
+Round 3 swaps IMDB-WIKI (82k) for B3FD (174k) and AFAD (57k, Asian faces). APPA's people are mostly European, so
+much of the new data is far from them. AgeDB (never trained on) decides it.
 
 ## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
 
