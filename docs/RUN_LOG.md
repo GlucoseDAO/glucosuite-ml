@@ -994,6 +994,16 @@ LAGENDA, AgeDB and IMDB-WIKI carry their own research terms. The borderline face
 too (3.67 on them), and leaving them out moves the gap by 0.02, so the near-matches in training did not flatter us.
 ViT-S is clearly behind. People over 60 stay the weak spot for every model (about 5 years too young on APPA).
 
+### Round 3: ConvNeXt-tiny on train-v3 (AFAD and B3FD added)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-12 15:16 | `faceage_finetune.py`, ConvNeXt-tiny, the round-2 recipe (8 epochs, one 2080 Ti on gpu8), train-v3 minus `drop.txt`: AgeDB whole, the 92 same pictures and all 1,963 same-person flags at 0.80 (18,339 in all; every id checked against `labels.csv`) | 6833917, eta about 4 h 45 min | d0bb341 | running |
+
+The round-3 drop is stricter than round 2's, at 0.80 instead of 0.85. The 1,963 same-person flags cost 0.6 % of the
+faces, so I dropped all of them rather than choosing by source. Scored next: APPA test (all faces, then without the
+borderline faces) and AgeDB, against MiVOLO and round 2.
+
 ## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
 
 Calu's ask (heart rate from video, as phone apps do). `scripts/score_rppg_mcd.py` at 4725250 (whole-second timestamps
