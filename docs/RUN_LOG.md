@@ -947,6 +947,23 @@ photos. The runner's round 2 drops AgeDB, the 546 and same person at 0.85 or mor
 0 %, UTK 0.03 %), 17,557 in all. 1,233 kept faces sit between 0.80 and 0.85, about half by chance; the 472 APPA faces
 they match (295 test, 177 valid) are in `appa_faces_to_leave_out.csv`, for a second APPA-test score without them.
 
+**train-v3** (the runner's next set, with AFAD and B3FD added; 316,936 faces; job 6831052, 27 min,
+`results/faceage-overlap-train-v3/`), the same check and calibration (threshold 0.800, 6.5 % of same-person AgeDB
+pairs caught). 92 same pictures (50 APPA train, 26 B3FD, 16 AgeDB). Same person, not counting the same pictures:
+
+| Source | Photos | At 0.80 | Share | At 0.85 | Share |
+|---|---|---|---|---|---|
+| FG-NET (null) | 1,002 | 5 | 0.50 % | 0 | 0 % |
+| UTK (null) | 23,684 | 110 | 0.46 % | 8 | 0.03 % |
+| AFAD (new) | 63,477 | 59 | 0.09 % | 7 | 0.01 % |
+| B3FD (new) | 196,280 | 1,154 | 0.59 % | 331 | 0.17 % |
+| LAGENDA | 11,892 | 138 | 1.2 % | 17 | 0.14 % |
+| AgeDB | 16,488 | 96 | 0.58 % | 37 | 0.22 % |
+| APPA train | 4,113 | 309 | 7.5 % | 133 | 3.2 % |
+
+AFAD (Asian faces) is below the null at both cuts. B3FD is at the null at 0.80 but five times it at 0.85, so some of
+its people are APPA test people. The round-2 rule (same pictures, then same person at 0.85) drops 625 photos.
+
 ### Round 2: DINOv3 fine-tunes on 118,569 faces against MiVOLO, on APPA-REAL and on AgeDB (never trained on)
 
 | Started | Run | Job | Code | State |
