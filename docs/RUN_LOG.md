@@ -1120,3 +1120,9 @@ warmer, glow, JPEG). MiVOLO v2 on the same APPA-REAL test faces through it (job 
 look 0.98 years younger on average (68 % of faces judged younger, mean absolute shift 1.51), and the more so the
 older the person: under 20 -0.15, 20 to 39 -0.84, 40 to 59 -1.41, 60 and over -2.64. It adds to MiVOLO's own -5.2 at
 60 and over. Round 2 trains with the filter on 30 % of faces and reports the same shift.
+
+### Distillation, step 1: which large DINOv3 knows age best, frozen (the owner, 2026-12-12)
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-12 19:40 | `faceage_probe.py`: ridge on frozen pooled features of ConvNeXt-tiny, ViT-S/16, ViT-L/16 and ViT-H+/16; 30,000 train-v3 faces (after `drop.txt`), strength chosen on 6,000 held faces, scored on APPA valid and test at crop 0.8; gpu8 card 1 (card 0 carried another seat's job, so 6837057 was cancelled before it ran) | 6837058 | 440e056 | running |
