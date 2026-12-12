@@ -593,6 +593,22 @@ Reading: on real phone photos every one of our encoder models is worse than gues
 weakly than Qwen4; dinov2-n5k-v1's lower self-chosen error comes from predicting small numbers, not skill. Our models
 carry neither to Chinese dishes on protein and fat (DFood-TJ) nor to phone photos (here): Qwen4 stays the reference.
 
+The builder's two newer fine-tunes on the same photos (runner, 2026-12-12, jobs 6827461 and 6827462, same scorer, nothing
+fitted; output `results/cgmacros-photo-carbs-recipes-v1/`). Neither trained on CGMacros (the recipe-photo overlap check
+found 0 CGMacros near-duplicates). Carbs MAE against the logged carbs:
+
+| Model | All meals (1,352) | Spearman | Self-chosen (516) | Spearman |
+|---|---|---|---|---|
+| guess the mean | 27.6 [26.4, 29.2] | | 29.4 [26.4, 33.0] | |
+| food-photo-nutrition-finetuned (82k, on the Hub) | 33.1 [31.6, 34.9], bias -17.1 | 0.04 | 26.4 [23.4, 30.2] | 0.35 |
+| dinov2-small-recipes-v1 (not published) | 32.7 [31.2, 34.5], bias -20.4 | 0.10 | 27.3 [24.2, 31.2] | 0.25 |
+| Qwen4-35B-A3B | 29.7 [28.2, 31.6] | 0.33 | 27.3 [24.2, 30.9] | 0.41 |
+
+Reading: on all meals both are still worse than guessing the mean; they predict too little for the large set meals
+(bias about -20 g). On the self-chosen meals the 82k model ties Qwen4 (26.4 against 27.3, intervals overlapping) and
+ranks them nearly as well (0.35 against 0.41); the recipe photos add nothing here either, which agrees with the
+builder's DFood-TJ verdict (649503106).
+
 ### DFood-TJ: Qwen4 on a whole dataset no model of ours trained on (the owner's ask)
 
 | Started | Run | Job | Code | State |
