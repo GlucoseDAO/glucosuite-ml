@@ -68,7 +68,55 @@ def on_grid(t: np.ndarray, x: np.ndarray, start: float, end: float, hz: float = 
     return np.interp(grid, t, x)
 
 
-def pulse_timed(model_dir: Path, video: Path, times: np.ndarray):
+FACE_MIN_SCORE = 0.7
+
+
+def best_box(scores: np.ndarray, boxes: np.ndarray, h: int, w: int, min_score: float = FACE_MIN_SCORE):
+    """UltraFace's most confident face as (y0, y1, x0, x1) pixels inside an h x w frame, or None below MIN_SCORE.
+    `scores` [1, K, 2] (background, face) and `boxes` [1, K, 4] (x0, y0, x1, y1 as shares of the frame)."""
+    face = scores[0, :, 1]
+    k = int(np.argmax(face))
+    if face[k] < min_score:
+        return None
+    if np.abs(boxes[0, k] - 0.5).max() > 1.0:
+        raise ValueError(f"box {boxes[0, k].round(3).tolist()} is far outside the frame: this detector gives undecoded "
+                         "offsets (UltraFace's `_simplified` export does); use the export with its box decoding")
+    x0, y0, x1, y1 = np.clip(boxes[0, k], 0.0, 1.0)
+    box = (round(y0 * h), round(y1 * h), round(x0 * w), round(x1 * w))
+    return box if box[1] > box[0] and box[3] > box[2] else None
+
+
+def face_crops_detector(video: Path, detector: Path):
+    """Yield (36x36x3 float32 RGB crop, found) per frame, the face found by an UltraFace ONNX file: the frame resized
+    to 320 x 240, (x - 127) / 128, the most confident face at 0.7 or more; with none, the last box is kept, as the
+    MediaPipe path does. The crop is the box as given, resized with area averaging."""
+    import cv2
+    import onnxruntime as ort
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 1
+    sess = ort.InferenceSession(str(detector), opts)
+    cap = cv2.VideoCapture(str(video))
+    box = None
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        rgb = frame[:, :, ::-1]
+        h, w = rgb.shape[:2]
+        x = (cv2.resize(rgb, (320, 240)).astype(np.float32) - 127.0) / 128.0
+        scores, boxes = sess.run(None, {"input": x.transpose(2, 0, 1)[None]})
+        found_box = best_box(scores, boxes, h, w)
+        if found_box is not None:
+            box = found_box
+        if box is None:
+            continue
+        y0, y1, x0, x1 = box
+        img = rgb[y0:y1, x0:x1].astype("float32") / 255
+        yield cv2.resize(img, (36, 36), interpolation=cv2.INTER_AREA), found_box is not None
+    cap.release()
+
+
+def pulse_timed(model_dir: Path, video: Path, times: np.ndarray, detector: Path | None = None):
     """ME-rPPG's pulse per frame, each frame given its own time step; returns (pulse, frame times kept, missed)."""
     import onnxruntime as ort
     session = ort.InferenceSession(str(model_dir / "model.onnx"))
@@ -76,7 +124,8 @@ def pulse_timed(model_dir: Path, video: Path, times: np.ndarray):
     names = list(state)
     out, kept, missed = [], [], 0
     steps = np.diff(times, prepend=times[0] - np.median(np.diff(times)))
-    for k, (img, found) in enumerate(face_crops(video)):
+    crops = face_crops(video) if detector is None else face_crops_detector(video, detector)
+    for k, (img, found) in enumerate(crops):
         if k >= len(times):
             break
         missed += not found
@@ -97,10 +146,11 @@ def save_pulse(folder: Path, pid: str, step: str, model: list[np.ndarray], truth
     return path
 
 
-def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | None = None) -> list[dict]:
+def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | None = None,
+            detector: Path | None = None) -> list[dict]:
     frames_idx, frame_t, bad_meta = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
     ppg, ppg_t, bad_ppg = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
-    bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t)
+    bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t, detector)
     if len(kept) < 2:
         return []
     start, end = max(kept[0], ppg_t[0]), min(kept[-1], ppg_t[-1])
@@ -143,6 +193,8 @@ def main():
     parser.add_argument("--people", type=int, default=0, help="this many people by seed 7 (0: all)")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--save-pulse", action="store_true", help="also write each video's window signals to OUT/pulse/")
+    parser.add_argument("--detector", type=Path, help="an UltraFace ONNX file with box decoding (version-RFB-320.onnx, "
+                        "not the _simplified one) to find the face instead of MediaPipe's face mesh")
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
@@ -162,12 +214,14 @@ def main():
     with ProcessPoolExecutor(args.workers) as pool:
         pulse_dir = args.out / "pulse" if args.save_pulse else None
         for k, part in enumerate(pool.map(windows, [args.model] * len(todo), [args.mcd] * len(todo),
-                                          [p for p, _ in todo], [s for _, s in todo], [pulse_dir] * len(todo))):
+                                          [p for p, _ in todo], [s for _, s in todo], [pulse_dir] * len(todo),
+                                          [args.detector] * len(todo))):
             rows += part
             if k % 20 == 0:
                 print(f"{k + 1}/{len(todo)} videos", flush=True)
     who = np.array([r["person"] for r in rows])
-    scores = {"model": "ME-rPPG at bec0855", "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth",
+    scores = {"model": "ME-rPPG at bec0855",
+              "face_finder": f"UltraFace {args.detector.name}" if args.detector else "MediaPipe face mesh 0.10.18", "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth",
               "window_s": WINDOW_S, "videos": len(todo), "videos_missing": len(recs) - len(have),
               "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values())),
               "bad_time_lines": int(sum({(r["person"], r["step"]): r["bad_time_lines"] for r in rows}.values())),

@@ -3,9 +3,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from score_rppg_mcd import GRID_HZ, WINDOW_S, clock, on_grid, rise, save_pulse  # noqa: E402
+from score_rppg_mcd import GRID_HZ, WINDOW_S, best_box, clock, on_grid, rise, save_pulse  # noqa: E402
 
 
 def test_clock_reads_both_mcd_formats(tmp_path):
@@ -66,3 +67,20 @@ def test_save_pulse_keeps_each_window_in_order(tmp_path):
 def test_save_pulse_of_a_video_without_windows(tmp_path):
     d = np.load(save_pulse(tmp_path, "9", "before", [], []))
     assert d["model"].shape == (0, int(WINDOW_S * GRID_HZ))
+
+
+def test_best_box_takes_the_most_confident_face_clipped_to_the_frame():
+    scores = np.array([[[0.9, 0.1], [0.2, 0.8], [0.05, 0.95]]], np.float32)
+    boxes = np.array([[[0.0, 0.0, 1.0, 1.0], [0.1, 0.1, 0.5, 0.5], [0.25, -0.1, 0.75, 0.6]]], np.float32)
+    assert best_box(scores, boxes, 480, 640) == (0, 288, 160, 480)  # the 0.95 face, its top clipped to the frame
+    assert best_box(scores, boxes, 480, 640, min_score=0.99) is None
+    flat = np.array([[[0.4, 0.4, 0.4, 0.9]]], np.float32)
+    assert best_box(np.array([[[0.0, 1.0]]], np.float32), flat, 480, 640) is None  # zero width: no box
+
+
+def test_best_box_refuses_undecoded_offsets():
+    """UltraFace's `_simplified` export gives raw offsets (seen: x1 at 1.85, y1 at -0.59), which once dropped 90 % of
+    frames without a word."""
+    raw = np.array([[[-0.239, 1.85, -0.589, 0.785]]], np.float32)
+    with pytest.raises(ValueError, match="undecoded"):
+        best_box(np.array([[[0.0, 1.0]]], np.float32), raw, 480, 640)
