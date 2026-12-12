@@ -117,7 +117,13 @@ years, level with people). On the Hub as https://huggingface.co/GlucoseDao/face-
 4.63 years fed the app's way, CC BY-NC).
 
 1. Waits on the glucowatch builder's emulator check (asked 2026-12-12), then a student task.
-2. Open: people over 60 are judged about 5 years young by every strong model. A fine-tune that fixes it would need
+2. Round 2 (owner, 2026-12-12: "we can finetune dino3 and other models, probably can beat mivolo"): DINOv3
+   ConvNeXt-tiny and ViT-S on six sets (IMDB-WIKI faces capped per age year, APPA-REAL train), a phone beauty filter
+   on 30 % of faces (owner's idea), scored with and without the filter. MiVOLO's own shift under the filter measured.
+3. Round 3: V-JEPA 2 ViT-L (owner's idea; 300M, too big for the phone) frozen with a linear age head, to see whether it
+   reads age better than MiVOLO and could teach the phone model. Methods and data from gluco-astra (asked) and the
+   builder's data search.
+4. Open: people over 60 are judged about 5 years young by every strong model. A fine-tune that fixes it would need
    more older faces (IMDB-WIKI's face crops, 336k, noisy ages) and a base-size backbone that still fits 128 MB.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
