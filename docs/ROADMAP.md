@@ -110,16 +110,15 @@ recordings a strict placement check accepts (13 % of them); a small CNN is worse
 ## RM16 — How old does my face look: facial age from a selfie
 
 The maintainer asked on 2026-12-11 for facial aging clocks (RM14 and RM15 here name glucowatch's food items, so this
-is RM16). Runner's, `urgent` (asked for now).
+is RM16). Runner's.
 
-1. Score four Hub models against guessing the average on APPA-REAL's test split (real and apparent age, the
-   dataset's own face crops): FAHR-FaceAge (fridolin22/FAHR-Face, CC BY-NC-SA; trained on UTK and nine others, not
-   APPA-REAL), MiVOLO v2 (iitolstykh/mivolo_v2, CC BY-NC; trained on LAGENDA among others), FaceAge ClientScan
-   (TrungTran/faceage_ClientScan, Apache-2.0, ONNX; private training data), ViT age bands (nateraw/vit-age-classifier,
-   FairFace). UTKFace as a second set, flagged where a model trained on it.
-2. The best usable one to ONNX for GlucoPhone's photo input, with the gap between face age and real age as the
-   output a user reads, a reference pair, and a card. Faces never leave the phone and are never posted.
-3. The original FaceAge (AIM-Harvard/FaceAge, Keras, no licence stated, so open by the owner's rule) as a fifth model.
+Five Hub models and our own DINOv3 fine-tune scored on APPA-REAL's test split (RUN_LOG, RM16); MiVOLO v2 best (4.61
+years, level with people). On the Hub as https://huggingface.co/GlucoseDao/face-age-mivolo (b0f8556; 117 MB ONNX,
+4.63 years fed the app's way, CC BY-NC).
+
+1. Waits on the glucowatch builder's emulator check (asked 2026-12-12), then a student task.
+2. Open: people over 60 are judged about 5 years young by every strong model. A fine-tune that fixes it would need
+   more older faces (IMDB-WIKI's face crops, 336k, noisy ages) and a base-size backbone that still fits 128 MB.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 
