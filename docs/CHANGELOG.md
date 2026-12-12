@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Hugging Face: the upper-bound CITRAS-full model (it sees future insulin and carbs) no longer carries `glucose-forecasting` or `input-glucose-history`: it is a test bound, not a forecaster to use. 9 forecasters keep the tag, 4 of them public.
+
 - hf_collection: the 10 glucose forecasters get the model library's short title and one-line summary too (only those two fields; their tags are the runner's).
 - hf_collection: the section tags follow the contract glucowatch's lead approved (the runner's names: food-from-photo, age-from-face, expression-from-face, heart-rate, activity-recognition, gait, age-from-heart), and each card's first heading becomes a title of at most 30 characters, as the model library reads it.
 - Hugging Face: GlucoWatch's model library tags (glucowatch RM25, the tag names approved by its lead): each GlucoseDao model but INPAINT-CITRAS carries one section tag (`glucose-forecasting`, `food-from-photo`, `age-from-face`, `expression-from-face`, `heart-rate`, `activity-recognition`, `gait`, `age-from-heart`), one `input-*` tag (`input-glucose-history`, `input-photo`, `input-camera`, `input-watch-sensors`, `input-phone-sensors`, `input-watch-ppg`), `glucosuite`, `glucosedao` and a valid `pipeline_tag`.
