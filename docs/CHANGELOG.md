@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- fetch_with_browser: downloads through headless Chromium when a scripted download is refused (the owner's rule of 2026-12-12), with SharePoint share links handled through download.aspx; md5 checked. First use: B3FD's metadata.
+
 - faceage_overlap: finds face-age training photos that show the same picture (pHash) or the same person (facenet embedding, threshold calibrated on AgeDB's known people at 1 in 1,000 false matches) as APPA-REAL's valid and test faces, and lists them to drop.
 
 - Face age and phone beauty filters (the owner's idea): `faceage_score.beautify` (skin smoothing, brighter, warmer,
