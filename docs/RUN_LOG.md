@@ -1142,4 +1142,4 @@ so the teacher is ViT-L, a third of the size, which fine-tunes on an 11 GB card.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-12 21:10 | teacher: `faceage_finetune.py` ViT-L/16, float32, gradient checkpointing, batch 32, lr 1e-5, 4 epochs, train-v3 minus `drop.txt`; gpu8 card 1 | 6838495 | 29a5688 | running |
+| 2026-12-12 21:10 | teacher: `faceage_finetune.py` ViT-L/16, float32, gradient checkpointing, batch 32, lr 1e-5, 4 epochs, train-v3 minus `drop.txt`; gpu8 card 1 | 6838495, 18 faces/s, about 4 h an epoch, ends about 2026-12-13 14:00 | 29a5688 | running |
