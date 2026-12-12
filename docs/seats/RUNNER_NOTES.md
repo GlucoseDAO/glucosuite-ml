@@ -67,9 +67,11 @@ None.
 - Face age round 2 done (2026-12-12): ConvNeXt-tiny ties MiVOLO (RUN_LOG round 2, 906994b), published as
   GlucoseDao/face-age-dinov3 (38cbd2b), in the collection; waits on glucowatch/builder's emulator check (asked
   649528735; if `resize_short` 280 > `crop` 224 is unsupported, repackage at 224/224).
-- Round 3: job 6831051 builds `faceage/train-v3` (B3FD, AFAD, no IMDB-WIKI; c2c46ca; raw/faceage/{b3fd,afad} are
-  symlinks); the builder's overlap job 6831052 follows (`results/faceage-overlap-train-v3/`). Then drop AgeDB + same
-  picture + same person at cosine >= 0.85 and train ConvNeXt-tiny (and a stage-2 pass on exact ages) on gpu8.
+- Round 3 done (f7839a8): ConvNeXt on train-v3 (`results/faceage-dinov3cnt-v3`, crop 0.65) is alone no better
+  (AgeDB 5.68, APPA 4.83), but the mean of v2 and v3 beats MiVOLO on AgeDB by 0.25 [0.19, 0.30] and ties on APPA
+  (4.57). Next, unattended: one ONNX that runs both (input at v2's crop 0.8, resize_short 280; inside the graph
+  centre-crop 182 px and resize to 224 for v3), checked against the per-face means, then on the Hub as its own
+  model beside face-age-dinov3. Stage-2 on exact ages and the flip average are still untried.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
