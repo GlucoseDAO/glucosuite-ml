@@ -1178,3 +1178,17 @@ Read: the number of steps sets the speed. With 49 steps and 4 layers behind a sm
 3 x 3 convolutions, 32 to 256 channels), the student is faster than the ConvNeXt on one thread, level on four, and
 loads in 0.6 s from an 18 MB file. Whether a backbone this small, trained from nothing, can learn age from the
 teacher is the next question; speed no longer rules it out.
+
+One training step on an RTX 2080 Ti (gpu3, job 6840459, `scripts/kronvit_step.py`, random faces and targets shaped as
+the distillation's: an age and a 1,024-wide teacher feature). The CNN front end with 4 KronLSTM layers, 49 patches,
+4.62M weights, batch 128, AdamW:
+
+| Precision | Result |
+|---|---|
+| bf16 | 0.43 s a step, 299 faces/s, 1.48 GB peak, gradients finite: about 22 min for 400k faces |
+| fp32 | refused by Triton: the backward kernel needs 96 KB of shared memory, the card has 64 KB (64-wide heads) |
+| fp16 | refused by the script at the loss scaler's first skipped step, which it takes by design; the check now allows the warm-up's skips, not yet rerun |
+
+Astra's 196-patch design in fp32 hit the same shared-memory limit. Kron-fm's training path matched the CPU scan the
+ONNX export uses within 4.5e-7 on one face. Read: the pilot trains in bf16 on one 2080 Ti, an epoch in under half
+an hour; no A100 is needed.

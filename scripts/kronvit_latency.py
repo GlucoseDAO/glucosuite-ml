@@ -63,6 +63,16 @@ class KronViT(nn.Module):
         self.norm = nn.RMSNorm(width, eps=1e-5)
         self.head = nn.Linear(width, 1)
 
+    def features(self, pixels: torch.Tensor) -> torch.Tensor:
+        """The pooled feature through kron-fm's own (Triton, CUDA-only) layers: the training path."""
+        h = self.embed(pixels).flatten(2).transpose(1, 2) + self.pos
+        for i, blk in enumerate(self.blocks):
+            h = blk(h.flip(1), None).flip(1) if i % 2 else blk(h, None)
+        return self.norm(h).mean(1)
+
+    def forward(self, pixels: torch.Tensor) -> torch.Tensor:
+        return self.head(self.features(pixels))
+
 
 def mixers(model: KronViT, chunk: int) -> nn.ModuleList:
     from kron_core.onnx import ChunkedKronMixer, PlainKronMixer
