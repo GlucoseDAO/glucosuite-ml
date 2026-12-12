@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- faceage_overlap: finds face-age training photos that show the same picture (pHash) or the same person (facenet embedding, threshold calibrated on AgeDB's known people at 1 in 1,000 false matches) as APPA-REAL's valid and test faces, and lists them to drop.
+
 - Face age and phone beauty filters (the owner's idea): `faceage_score.beautify` (skin smoothing, brighter, warmer,
   glow, JPEG) trains on 30 % of the faces in `faceage_finetune.py`, and every model can be scored on filtered test
   faces (`faceage_score.py --beautify S`; the fine-tune reports the shift in years it causes).
