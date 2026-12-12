@@ -58,3 +58,8 @@ None.
 - 2026-12-11: going public audited (no keys, paths or raw data in 323 commits); `hd-public` open: keep the cluster author email (default) or rewrite history. The switch waits on the builder's independent audit too.
 - 2026-12-12: model cards on the Hub are the builder's to edit (layout, the GlucoWatch section, screenshots), my two included. Before uploading anything to finger-heart-rate-camera or watch-activity-wisdm, download README.md from the Hub first; the local copy in results/ is stale.
 - 2026-12-12: asked glucowatch/lead (agent-chat, glucosuite models, msg 649440240) for the app's `window` input so watch-activity-wisdm and watch-exercise-mmfit run; then emulator check and screenshots for both cards. Follow up if no date by the next day.
+
+- Face age round 2 (2026-12-12 07:20): jobs 6827976 (ViT-S, gpu8:0) and 6827977 (ConvNeXt-tiny, gpu8:1), out
+  `results/faceage-dinov3{s,cnt}-v2`, drop `faceage/train-v2/drop.txt` (AgeDB + 546 same picture + 1,033 same person
+  at cosine >= 0.85, the FG-NET/UTK null; 132,140 left). APPA test is scored twice: all 1,978, and without the 295 in
+  `faceage/train-v2/appa-test-borderline.txt` (builder's v2b band 0.80-0.85); MiVOLO the same. Then AgeDB vs MiVOLO.
