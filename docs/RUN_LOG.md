@@ -876,3 +876,25 @@ crop choice on the valid split. All five on APPA-REAL test:
 MiVOLO is level with the crowd of people guessing the same photos, and closer still to their guesses (apparent age,
 2.92) than to the real age. Every model judges people over 60 younger than they are except FAHR and the original
 FaceAge. ClientScan's and MiVOLO's training data are not public, so whether either saw APPA-REAL cannot be checked.
+
+## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
+
+Calu's ask (heart rate from video, as phone apps do). `scripts/score_rppg_mcd.py` at 4725250 (whole-second timestamps
+fixed after job 6821966 crashed on subject 1414), job 6822716, 3 h 53 min on 32 CPUs, `benchmark/rppg-mcd-phone-v1/`.
+ME-rPPG (bec0855, MIT) on MCD-rPPG's phone camera (a phone used as a webcam, from the right side, in a lab), 100
+people by seed 7, at rest and after squats (200 videos, 995 windows of 30 s), against fingertip PPG matched by each
+frame's wall-clock time. 48 frames had no face found.
+
+| | Mean error | Median error | Within 5 bpm | Pearson |
+|---|---|---|---|---|
+| ME-rPPG | 9.5 bpm | 1.1 bpm | 71 % | 0.37 |
+| guessing everyone's median | 11.1 bpm (mean) | 8.6 bpm | 35 % | |
+
+Bias -7.6 bpm. The mean comes from 176 windows (18 %) where the model reads about 57 bpm against a true 95: its
+spectral peak sits on something slow (movement or light) rather than the pulse; 36 windows read near half the true
+rate. At rest 8.9 bpm, after squats 10.2. The rise after squats: Spearman 0.49 over 99 people, the model rose in 75 %
+of the people whose pulse rose (true mean rise 3.6 bpm, the model's 2.9).
+
+Reading: the pulse is found in most windows; what is missing is a check that rejects the windows it is not, as the
+fingertip model has. Next: a signal-quality score (peak prominence in the spectrum, agreement of the two halves of a
+window, face-crop stillness), judged by how well it separates good windows from the big misses on people held out.
