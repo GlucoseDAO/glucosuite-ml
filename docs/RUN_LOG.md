@@ -1126,4 +1126,20 @@ older the person: under 20 -0.15, 20 to 39 -0.84, 40 to 59 -1.41, 60 and over -2
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-12 19:40 | `faceage_probe.py`: ridge on frozen pooled features of ConvNeXt-tiny, ViT-S/16, ViT-L/16 and ViT-H+/16; 30,000 train-v3 faces (after `drop.txt`), strength chosen on 6,000 held faces, scored on APPA valid and test at crop 0.8; gpu8 card 1 (card 0 carried another seat's job, so 6837057 was cancelled before it ran) | 6837058, 48 min | 440e056 | ConvNeXt-tiny and ViT-S done; ViT-L and ViT-H+ gave NaN features in float16 |
-| 2026-12-12 20:25 | the same for ViT-L/16 and ViT-H+/16 in float32 (the probe now refuses features that are not finite) | 6838028 | 41bffad | running |
+| 2026-12-12 20:25 | the same for ViT-L/16 and ViT-H+/16 in float32 (the probe now refuses features that are not finite) | 6838028, 35 min | 41bffad | done |
+
+Frozen probe, APPA (crop 0.8), MAE in years with 95 % intervals (`results/faceage-probe-v1/probe.json`):
+
+| Encoder | Parameters | Feature | APPA valid | APPA test | Within 5 years |
+|---|---|---|---|---|---|
+| ViT-H+/16 | 840M | 1280 | 5.84 | 6.68 [6.44, 6.93] | 47.4 % |
+| ViT-L/16 | 300M | 1024 | 5.95 | 6.69 [6.46, 6.93] | 47.3 % |
+| ConvNeXt-tiny | 29M | 768 | 7.09 | 7.88 [7.62, 8.16] | 39.4 % |
+| ViT-S/16 | 22M | 384 | 7.54 | 8.22 [7.94, 8.50] | 37.7 % |
+
+Frozen, the large encoders know about 1.2 years more about age than the small ones. ViT-H+ adds nothing over ViT-L,
+so the teacher is ViT-L, a third of the size, which fine-tunes on an 11 GB card.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-12 21:10 | teacher: `faceage_finetune.py` ViT-L/16, float32, gradient checkpointing, batch 32, lr 1e-5, 4 epochs, train-v3 minus `drop.txt`; gpu8 card 1 | 6838495 | 29a5688 | running |
