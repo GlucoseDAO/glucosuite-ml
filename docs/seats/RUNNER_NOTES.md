@@ -70,3 +70,7 @@ None.
 - Round 3: job 6831051 builds `faceage/train-v3` (B3FD, AFAD, no IMDB-WIKI; c2c46ca; raw/faceage/{b3fd,afad} are
   symlinks); the builder's overlap job 6831052 follows (`results/faceage-overlap-train-v3/`). Then drop AgeDB + same
   picture + same person at cosine >= 0.85 and train ConvNeXt-tiny (and a stage-2 pass on exact ages) on gpu8.
+- Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
+  clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
+  suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
+  graph, same manifest; tell glucowatch/lead (649538299). App side: glucowatch #27 (timer, Stop lock, hints).
