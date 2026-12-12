@@ -10,7 +10,7 @@
 
 TRAIN_DIR is `faceage_prepare.py`'s output (`img/<id>.jpg`, `labels.csv` with a train/held split by person or
 photo). The encoder and a linear head on its pooled output learn age in years with an L1 loss. Training: AdamW,
-encoder at `--lr`, head at 20 times that, cosine decay, float16 autocast (the 2080 Ti has no bfloat16), random resized
+encoder at `--lr`, head at 20 times that, cosine decay, float16 autocast (the 2080 Ti has no bfloat16; `--precision fp32` for encoders that overflow in it), random resized
 crops of 224 px (scale 0.3 to 1 of the face crop, so tight and loose framings both train), flips, and a phone
 beauty filter (`faceage_score.beautify`) on 30 % of the faces. A checkpoint is
 written after every epoch and picked up again by a rerun with the same OUT_DIR, so a preempted job resumes.
@@ -31,6 +31,7 @@ import json
 import math
 import os
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -108,11 +109,11 @@ def loader(paths: list, ages: np.ndarray, train: bool, batch: int, workers: int,
                                        drop_last=train, pin_memory=True, persistent_workers=workers > 0)
 
 
-def predict(net, imgs: list, batch: int, workers: int) -> np.ndarray:
+def predict(net, imgs: list, batch: int, workers: int, half: bool = True) -> np.ndarray:
     import torch
     net.eval()
     out = []
-    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
+    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16, enabled=half):
         for x, _ in loader(imgs, np.zeros(len(imgs)), False, batch, workers, 0):
             out.append(net(x.cuda(non_blocking=True)).float().cpu().numpy()[:, 0])
     return np.concatenate(out)
@@ -139,6 +140,10 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--precision", choices=("fp16", "fp32"), default="fp16",
+                    help="fp32 for DINOv3 ViT-L and larger: their activations overflow in float16 (NaN; job 6837058)")
+    ap.add_argument("--grad-checkpoint", action="store_true", help="recompute activations in the backward pass, so a "
+                    "large encoder fits in an 11 GB card")
     ap.add_argument("--drop", type=Path, help="a file of training ids to leave out (one per line), e.g. faces that "
                     "match APPA-REAL's valid or test faces; an id not in labels.csv refuses the run")
     a = ap.parse_args()
@@ -161,6 +166,9 @@ def main() -> None:
     tr_age, he_age = tr["age"].to_numpy().astype(np.float32), he["age"].to_numpy().astype(np.float32)
 
     net = Net.build(a.model).cuda()
+    if a.grad_checkpoint:
+        net.enc.gradient_checkpointing_enable()
+    half = a.precision == "fp16"
     net.age_mu.fill_(float(tr_age.mean()))
     net.age_sd.fill_(float(tr_age.std()))
     opt = torch.optim.AdamW([{"params": net.enc.parameters(), "lr": a.lr},
@@ -168,7 +176,7 @@ def main() -> None:
     dl = loader(tr_paths, tr_age, True, a.batch, a.workers, a.seed)
     total = a.epochs * len(dl)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
-    scaler = torch.amp.GradScaler("cuda")
+    scaler = torch.amp.GradScaler("cuda", enabled=half)
     history, start = [], 0
     ck = a.out / "ckpt.pt"
     if ck.exists():
@@ -181,17 +189,24 @@ def main() -> None:
     for epoch in range(start, a.epochs):
         net.train()
         losses = []
-        for x, y in dl:
+        t0 = time.time()
+        for step, (x, y) in enumerate(dl, 1):
             x, y = x.cuda(non_blocking=True), y.cuda(non_blocking=True)
-            with torch.autocast("cuda", dtype=torch.float16):
+            with torch.autocast("cuda", dtype=torch.float16, enabled=half):
                 loss = torch.nn.functional.l1_loss(net(x)[:, 0].float(), y)
+            if not torch.isfinite(loss):
+                raise SystemExit(f"loss is not finite at epoch {epoch + 1}; try --precision fp32")
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             scaler.step(opt); scaler.update(); sched.step()
-            losses.append(float(loss))
-        hp = predict(net, he_paths, a.batch * 2, a.workers)
+            losses.append(float(loss.detach()))
+            if step % 500 == 0:
+                rate = step * a.batch / (time.time() - t0)
+                print(f"epoch {epoch + 1} step {step}/{len(dl)}: {rate:.0f} faces/s, l1 {np.mean(losses[-500:]):.3f}, "
+                      f"epoch ends in ~{(len(dl) - step) * a.batch / rate / 60:.0f} min", flush=True)
+        hp = predict(net, he_paths, a.batch * 2, a.workers, half)
         row = {"epoch": epoch + 1, "train_l1": round(float(np.mean(losses)), 3),
                "held_mae": round(float(np.abs(hp - he_age).mean()), 3)}
         for s in he["source"].unique().sort().to_list():
@@ -205,17 +220,17 @@ def main() -> None:
 
     import faceage_score as fs
     vfaces, vd, _ = fs.load_appa(a.appa, 0, a.seed, split="valid")
-    v_err = {f: float(np.abs(predict(net, fs.centre_crops(vfaces, f), a.batch * 2, 0) - vd["age"].to_numpy()).mean())
+    v_err = {f: float(np.abs(predict(net, fs.centre_crops(vfaces, f), a.batch * 2, 0, half) - vd["age"].to_numpy()).mean())
              for f in CROPS}
     frac = min(v_err, key=v_err.get)
     tfaces, td, guess = fs.load_appa(a.appa, 0, a.seed, split="test")
-    tp = predict(net, fs.centre_crops(tfaces, frac), a.batch * 2, 0)
+    tp = predict(net, fs.centre_crops(tfaces, frac), a.batch * 2, 0, half)
     truth = td["age"].to_numpy()
     beauty = [fs.beautify(f, 0.8, seed=i) for i, f in enumerate(fs.centre_crops(tfaces, frac))]
-    tb = predict(net, beauty, a.batch * 2, 0)
+    tb = predict(net, beauty, a.batch * 2, 0, half)
     td.with_columns(pl.Series("pred", tp), pl.Series("pred_beautified", tb)).select(
         "id", "age", "pred", "pred_beautified").write_csv(a.out / "appa_test.csv")
-    scores = {"model": a.model, "epochs": a.epochs, "train_faces": tr.height, "dropped_file": str(a.drop or ""),
+    scores = {"model": a.model, "epochs": a.epochs, "precision": a.precision, "train_faces": tr.height, "dropped_file": str(a.drop or ""),
               "train_by_source": dict(tr.group_by("source").len().iter_rows()),
               "crop": {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}},
               "appa_test": score(tp, truth), "guess_train_mean": score(np.full(len(truth), float(tr_age.mean())), truth),
