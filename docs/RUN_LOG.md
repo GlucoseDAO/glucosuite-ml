@@ -898,3 +898,12 @@ of the people whose pulse rose (true mean rise 3.6 bpm, the model's 2.9).
 Reading: the pulse is found in most windows; what is missing is a check that rejects the windows it is not, as the
 fingertip model has. Next: a signal-quality score (peak prominence in the spectrum, agreement of the two halves of a
 window, face-crop stillness), judged by how well it separates good windows from the big misses on people held out.
+
+Our own fine-tune (`scripts/faceage_finetune.py`; jobs 6823922 training, 6824847 test and export,
+`results/faceage-dinov3s-v1/`): DINOv3 ViT-S/16 (facebook/dinov3-vits16-pretrain-lvd1689m) on 47,229 faces (UTKFace
+21,346, AgeDB 14,295, LAGENDA's Hub-copy part 10,677, FG-NET 911), 8 epochs on one 2080 Ti (about 13 min each), L1
+on age. Held tenth (by person or photo): 5.09 years after epoch 8. APPA-REAL test, never seen, crop 0.65 chosen on
+the valid split: **6.10 [5.86, 6.35]**, 53 % within 5 years, signed +2.0, Pearson 0.91; teens +6.3, over 60 -5.3.
+Level with the ViT bands (6.22) and FAHR (6.51), behind ClientScan (5.13) and MiVOLO (4.61). The ONNX file is 87 MB
+(the app takes up to 128 MB) and matches torch to 3e-5 years. The first export failed: transformers swapped DINOv3's
+GELU for a CUDA-only Hub kernel; `USE_HUB_KERNELS=NO` now keeps the graph standard.

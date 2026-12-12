@@ -1,0 +1,223 @@
+# /// script
+# requires-python = ">=3.11,<3.13"
+# dependencies = ["torch>=2.5", "torchvision", "transformers>=4.56", "pillow", "polars>=1.0", "numpy>=1.26,<2",
+#                 "onnx", "onnxruntime", "onnxscript"]
+# ///
+"""Fine-tune DINOv3 to say how old a face looks, on several open face sets, and score it on APPA-REAL, never seen.
+
+    uv run --script scripts/faceage_finetune.py --train TRAIN_DIR --appa APPA_DIR --out OUT_DIR
+        [--model facebook/dinov3-vits16-pretrain-lvd1689m] [--epochs 8]
+
+TRAIN_DIR is `faceage_prepare.py`'s output (`img/<id>.jpg`, `labels.csv` with a train/held split by person or
+photo). The encoder and a linear head on its pooled output learn age in years with an L1 loss. Training: AdamW,
+encoder at `--lr`, head at 20 times that, cosine decay, float16 autocast (the 2080 Ti has no bfloat16), random resized
+crops of 224 px (scale 0.3 to 1 of the face crop, so tight and loose framings both train) and flips. A checkpoint is
+written after every epoch and picked up again by a rerun with the same OUT_DIR, so a preempted job resumes.
+
+Scored after each epoch on the held tenth; at the end, once, on APPA-REAL's test split (1,978 faces, real age), at the
+crop share (1.0, 0.8, 0.65 or 0.5 of each side, centre) chosen on APPA-REAL's valid split, beside guessing the
+training mean. The exported graph takes `pixels` [N, 3, 224, 224] RGB in [0, 1] (normalisation inside) and gives
+`age_years` [N, 1].
+
+Written to OUT_DIR: `ckpt.pt`, `history.json`, `faceage_dinov3.onnx`, `scores.json`, `appa_test.csv` (id, age,
+prediction; no pixels).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+# transformers swaps DINOv3's GELU for a Hub kernel that runs on CUDA only; the ONNX export runs on the CPU and
+# fails on it (job 6823922), and an exported graph must hold standard operators only
+os.environ.setdefault("USE_HUB_KERNELS", "NO")
+MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+CROPS = (1.0, 0.8, 0.65, 0.5)
+
+
+def centre(img: Image.Image, frac: float) -> Image.Image:
+    if frac >= 1.0:
+        return img
+    w, h = img.size
+    cw, ch = w * frac, h * frac
+    return img.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2)))
+
+
+class Net:
+    @staticmethod
+    def build(model_id: str):
+        import torch
+        from transformers import AutoModel
+
+        class AgeNet(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.enc = AutoModel.from_pretrained(model_id)
+                dim = self.enc.config.hidden_size
+                self.head = torch.nn.Linear(dim, 1)
+                self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
+                self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
+                self.register_buffer("age_mu", torch.tensor(40.0))
+                self.register_buffer("age_sd", torch.tensor(20.0))
+
+            def forward(self, pixels):
+                out = self.enc(pixel_values=(pixels - self.mean) / self.std)
+                feat = out.pooler_output if getattr(out, "pooler_output", None) is not None else out.last_hidden_state[:, 0]
+                return self.head(feat) * self.age_sd + self.age_mu
+
+        return AgeNet()
+
+
+def loader(paths: list, ages: np.ndarray, train: bool, batch: int, workers: int, seed: int):
+    import torch
+    from torchvision import transforms as T
+    tf = (T.Compose([T.RandomResizedCrop(224, scale=(0.3, 1.0), ratio=(0.85, 1.18)), T.RandomHorizontalFlip(),
+                     T.ColorJitter(0.2, 0.2, 0.1), T.ToTensor()]) if train
+          else T.Compose([T.Resize(224), T.CenterCrop(224), T.ToTensor()]))
+
+    class DS(torch.utils.data.Dataset):
+        def __len__(self):
+            return len(paths)
+
+        def __getitem__(self, i):
+            p = paths[i]
+            img = p if isinstance(p, Image.Image) else Image.open(p).convert("RGB")
+            return tf(img), torch.tensor(ages[i], dtype=torch.float32)
+
+    g = torch.Generator().manual_seed(seed)
+    return torch.utils.data.DataLoader(DS(), batch_size=batch, shuffle=train, num_workers=workers, generator=g,
+                                       drop_last=train, pin_memory=True, persistent_workers=workers > 0)
+
+
+def predict(net, imgs: list, batch: int, workers: int) -> np.ndarray:
+    import torch
+    net.eval()
+    out = []
+    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
+        for x, _ in loader(imgs, np.zeros(len(imgs)), False, batch, workers, 0):
+            out.append(net(x.cuda(non_blocking=True)).float().cpu().numpy()[:, 0])
+    return np.concatenate(out)
+
+
+def score(pred: np.ndarray, truth: np.ndarray, n: int = 2000) -> dict:
+    a = np.abs(pred - truth)
+    rng = np.random.default_rng(0)
+    boot = [a[rng.integers(0, len(a), len(a))].mean() for _ in range(n)]
+    return {"n": int(len(a)), "mae": [round(float(a.mean()), 2), round(float(np.percentile(boot, 2.5)), 2),
+                                      round(float(np.percentile(boot, 97.5)), 2)],
+            "within_5_years": round(float((a <= 5).mean()), 3), "mean_signed": round(float((pred - truth).mean()), 2),
+            "pearson": round(float(np.corrcoef(pred, truth)[0, 1]), 3)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--train", type=Path, required=True)
+    ap.add_argument("--appa", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--model", default="facebook/dinov3-vits16-pretrain-lvd1689m")
+    ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--lr", type=float, default=2e-5)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=7)
+    a = ap.parse_args()
+    import torch
+    torch.manual_seed(a.seed)
+    torch.cuda.init()
+    a.out.mkdir(parents=True, exist_ok=True)
+
+    lab = pl.read_csv(a.train / "labels.csv")
+    tr, he = lab.filter(pl.col("split") == "train"), lab.filter(pl.col("split") == "held")
+    tr_paths = [a.train / "img" / f"{i}.jpg" for i in tr["id"]]
+    he_paths = [a.train / "img" / f"{i}.jpg" for i in he["id"]]
+    tr_age, he_age = tr["age"].to_numpy().astype(np.float32), he["age"].to_numpy().astype(np.float32)
+
+    net = Net.build(a.model).cuda()
+    net.age_mu.fill_(float(tr_age.mean()))
+    net.age_sd.fill_(float(tr_age.std()))
+    opt = torch.optim.AdamW([{"params": net.enc.parameters(), "lr": a.lr},
+                             {"params": net.head.parameters(), "lr": a.lr * 20}], weight_decay=0.05)
+    dl = loader(tr_paths, tr_age, True, a.batch, a.workers, a.seed)
+    total = a.epochs * len(dl)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
+    scaler = torch.amp.GradScaler("cuda")
+    history, start = [], 0
+    ck = a.out / "ckpt.pt"
+    if ck.exists():
+        state = torch.load(ck, map_location="cuda", weights_only=False)
+        net.load_state_dict(state["net"]); opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"]); scaler.load_state_dict(state["scaler"])
+        history, start = state["history"], state["epoch"]
+        print(f"resumed after epoch {start}", flush=True)
+
+    for epoch in range(start, a.epochs):
+        net.train()
+        losses = []
+        for x, y in dl:
+            x, y = x.cuda(non_blocking=True), y.cuda(non_blocking=True)
+            with torch.autocast("cuda", dtype=torch.float16):
+                loss = torch.nn.functional.l1_loss(net(x)[:, 0].float(), y)
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            scaler.step(opt); scaler.update(); sched.step()
+            losses.append(float(loss))
+        hp = predict(net, he_paths, a.batch * 2, a.workers)
+        row = {"epoch": epoch + 1, "train_l1": round(float(np.mean(losses)), 3),
+               "held_mae": round(float(np.abs(hp - he_age).mean()), 3)}
+        for s in he["source"].unique().sort().to_list():
+            m = (he["source"] == s).to_numpy()
+            row[f"held_mae_{s}"] = round(float(np.abs(hp[m] - he_age[m]).mean()), 3)
+        history.append(row)
+        print(json.dumps(row), flush=True)
+        torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "scaler": scaler.state_dict(), "history": history, "epoch": epoch + 1}, ck)
+    (a.out / "history.json").write_text(json.dumps(history, indent=1) + "\n")
+
+    import faceage_score as fs
+    vfaces, vd, _ = fs.load_appa(a.appa, 0, a.seed, split="valid")
+    v_err = {f: float(np.abs(predict(net, fs.centre_crops(vfaces, f), a.batch * 2, 0) - vd["age"].to_numpy()).mean())
+             for f in CROPS}
+    frac = min(v_err, key=v_err.get)
+    tfaces, td, guess = fs.load_appa(a.appa, 0, a.seed, split="test")
+    tp = predict(net, fs.centre_crops(tfaces, frac), a.batch * 2, 0)
+    truth = td["age"].to_numpy()
+    td.with_columns(pl.Series("pred", tp)).select("id", "age", "pred").write_csv(a.out / "appa_test.csv")
+    scores = {"model": a.model, "epochs": a.epochs, "train_faces": tr.height,
+              "train_by_source": dict(tr.group_by("source").len().iter_rows()),
+              "crop": {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}},
+              "appa_test": score(tp, truth), "guess_train_mean": score(np.full(len(truth), float(tr_age.mean())), truth),
+              "appa_test_by_age": {f"{lo}-{hi - 1}": score(tp[(truth >= lo) & (truth < hi)], truth[(truth >= lo) & (truth < hi)])
+                                   for lo, hi in ((0, 20), (20, 40), (40, 60), (60, 120))},
+              "held": history[-1]}
+
+    net.eval().float().cpu()
+    onnx_path = a.out / "faceage_dinov3.onnx"
+    torch.onnx.export(net, (torch.rand(1, 3, 224, 224),), str(onnx_path), input_names=["pixels"],
+                      output_names=["age_years"], dynamic_axes={"pixels": {0: "N"}, "age_years": {0: "N"}},
+                      opset_version=17, dynamo=False)
+    import onnxruntime as ort
+    from torchvision import transforms as T
+    sess = ort.InferenceSession(str(onnx_path))
+    x = torch.stack([T.Compose([T.Resize(224), T.CenterCrop(224), T.ToTensor()])(f)
+                     for f in fs.centre_crops(tfaces[:16], frac)])
+    with torch.no_grad():
+        gap = float(np.abs(sess.run(None, {"pixels": x.numpy()})[0] - net(x).numpy()).max())
+    scores["onnx_torch_max_gap_years"] = gap
+    if gap > 0.05:
+        raise SystemExit(f"ONNX and torch disagree by {gap} years")
+    (a.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
+    print(json.dumps({k: scores[k] for k in ("crop", "appa_test", "guess_train_mean")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

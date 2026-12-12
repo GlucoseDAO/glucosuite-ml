@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/faceage_finetune.py`: fine-tunes DINOv3 ViT-S to say how old a face looks on the prepared face sets,
+  resumes from a checkpoint after preemption, scores once on APPA-REAL's test split at a crop chosen on its valid
+  split, and exports one ONNX file (87 MB); Hub kernels are turned off so the graph holds standard operators.
+
 - score_rppg_mcd: `--save-pulse` keeps each window's model pulse and fingertip PPG (30 Hz) per video, for a quality check built afterwards without redoing the face crops.
 
 - README: a "Models to try" section linking the GlucoSuite collection and how to run a model in the app; the table names the heart-rate, steps and exercise, face and collection scripts.
