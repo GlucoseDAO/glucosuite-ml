@@ -13,14 +13,16 @@ compared with every one of those 3,478 faces in two ways:
 - **Same picture:** perceptual hash (pHash, 64 bits) within `--phash-max` bits (default 6), which survives resizing
   and recompression.
 - **Same person:** a face embedding (facenet-pytorch's InceptionResnetV1 trained on VGGFace2, MIT; the centre 80 % of
-  each crop, 160 px) and the cosine similarity of the nearest APPA face. The threshold is not guessed: it is the
-  similarity reached by 1 in 1,000 pairs of *different* people among the training set's AgeDB photos, whose `group`
-  is the person (`--false-match`, default 0.001); the share of same-person AgeDB pairs above it is reported beside.
+  each crop, 160 px) and the cosine similarity of the nearest APPA face. The threshold is not guessed: among the training
+  set's AgeDB photos, whose `group` is the person, it is the similarity that the nearest of as many *different*
+  people as there are APPA faces reaches for only 1 face in 1,000 (`--false-match`, default 0.001); the share of
+  same-person AgeDB pairs above it is reported beside.
   A pair at cosine 0.92 or more counts as the same picture too (a copy cropped differently).
 
 Written to OUT_DIR (new): `overlap.csv` (every training photo matched either way: id, source, nearest APPA file and
 split, pHash bits, cosine, kind), `drop_same_picture.txt` and `drop_same_person.txt` (training ids, one per line; the
-second includes the first), `summary.json` (counts by source and split, the threshold and its calibration).
+second includes the first), `summary.json` (counts by source and split, the threshold and its calibration), `embeddings.npz` (the
+embeddings and pHashes of both sets, to recalibrate without reading the photos again).
 """
 from __future__ import annotations
 
@@ -65,16 +67,27 @@ def nearest_cosine(train: np.ndarray, ref: np.ndarray) -> tuple[np.ndarray, np.n
     return out_i, out_c
 
 
-def calibrate(emb: np.ndarray, person: np.ndarray, false_match: float, pairs: int = 200_000, seed: int = 7) -> dict:
-    """The cosine above which `false_match` of random different-person pairs fall, and the share of same-person
-    pairs above it. Refuses when there are too few people or same-person pairs to say."""
+def calibrate(emb: np.ndarray, person: np.ndarray, false_match: float, refs: int, seed: int = 7) -> dict:
+    """The cosine that the nearest of `refs` different people reaches for only `false_match` of faces, and the share of
+    same-person pairs above it.
+
+    Each training face is matched against all `refs` reference faces and the nearest is kept, so the threshold must
+    hold for the nearest of `refs` strangers, not for one pair: a per-pair rate of 1 in 1,000 against 3,478 references
+    flags nearly every face (job 6825876 flagged 40 %). For each face, `refs` faces are drawn at random from the
+    others and those of the same person are masked out. Refuses when there are too few people, faces or same-person
+    pairs to say."""
     rng = np.random.default_rng(seed)
     people = np.unique(person)
     if len(people) < 20:
         raise ValueError(f"only {len(people)} people to calibrate on")
-    a, b = rng.integers(0, len(emb), pairs), rng.integers(0, len(emb), pairs)
-    diff = person[a] != person[b]
-    between = np.sum(emb[a[diff]] * emb[b[diff]], axis=1)
+    if len(emb) * false_match < 5:
+        raise ValueError(f"only {len(emb)} faces: too few to place a threshold at {false_match} of faces")
+    nearest = np.empty(len(emb), np.float32)
+    for a in range(0, len(emb), 256):
+        pool = rng.integers(0, len(emb), refs)
+        sims = emb[a:a + 256] @ emb[pool].T
+        sims[person[a:a + 256, None] == person[None, pool]] = -np.inf
+        nearest[a:a + 256] = sims.max(axis=1)
     by = {}
     for i, p in enumerate(person):
         by.setdefault(p, []).append(i)
@@ -82,8 +95,8 @@ def calibrate(emb: np.ndarray, person: np.ndarray, false_match: float, pairs: in
             for i, j in zip(rng.integers(0, len(g), 20), rng.integers(0, len(g), 20)) if i != j]
     if len(same) < 100:
         raise ValueError(f"only {len(same)} same-person pairs to calibrate on")
-    thr = float(np.quantile(between, 1 - false_match))
-    return {"threshold": thr, "false_match": false_match, "different_pairs": int(diff.sum()),
+    thr = float(np.quantile(nearest, 1 - false_match))
+    return {"threshold": thr, "false_match_per_face": false_match, "references": refs, "faces": len(emb),
             "same_pairs": len(same), "same_person_above": float(np.mean(np.array(same) >= thr))}
 
 
@@ -167,7 +180,8 @@ def main() -> None:
     hi, hd = nearest_phash(th, rh)
     ci, cc = nearest_cosine(te, re_)
     agedb = (labels["source"] == "agedb").to_numpy()
-    cal = calibrate(te[agedb], labels["group"].to_numpy()[agedb], a.false_match)
+    np.savez_compressed(a.out / "embeddings.npz", train=te, appa=re_, train_phash=th, appa_phash=rh)
+    cal = calibrate(te[agedb], labels["group"].to_numpy()[agedb], a.false_match, len(re_))
     thr = cal["threshold"]
     picture = (hd <= a.phash_max) | (cc >= SAME_PICTURE_COSINE)
     person = picture | (cc >= thr)

@@ -41,20 +41,34 @@ def clustered(people=60, per=8, dim=32, spread=0.3, seed=1):
     return emb.astype(np.float32), np.repeat(np.arange(people), per)
 
 
-def test_calibration_threshold_separates_people_and_keeps_its_false_match_rate():
-    emb, person = clustered()
-    cal = calibrate(emb, person, 0.01)
-    rng = np.random.default_rng(9)
+def test_calibration_holds_for_the_nearest_of_many_strangers():
+    """The threshold is set so the nearest of `refs` different people passes it for about `false_match` of faces,
+    measured here on fresh draws; a per-pair threshold would pass far more."""
+    emb, person = clustered(people=400, per=10, spread=0.6)
+    refs = 300
+    cal = calibrate(emb, person, 0.02, refs)
+    rng = np.random.default_rng(11)
+    hits = []
+    for i in rng.integers(0, len(emb), 2000):
+        others = np.flatnonzero(person != person[i])
+        hits.append((emb[rng.choice(others, refs)] @ emb[i]).max() >= cal["threshold"])
+    assert abs(np.mean(hits) - 0.02) < 0.012 and cal["references"] == refs
     a, b = rng.integers(0, len(emb), 50_000), rng.integers(0, len(emb), 50_000)
     diff = person[a] != person[b]
-    fm = np.mean(np.sum(emb[a[diff]] * emb[b[diff]], axis=1) >= cal["threshold"])
-    assert abs(fm - 0.01) < 0.005 and cal["same_person_above"] > 0.9
+    per_pair = np.quantile(np.sum(emb[a[diff]] * emb[b[diff]], axis=1), 1 - 0.02)
+    assert cal["threshold"] > per_pair
+
+
+def test_calibration_refuses_too_few_faces_for_the_rate():
+    emb, person = clustered(people=30, per=4)
+    with pytest.raises(ValueError, match="too few to place"):
+        calibrate(emb, person, 0.001, 50)
 
 
 def test_calibration_refuses_too_few_people():
     emb, person = clustered(people=10)
     with pytest.raises(ValueError, match="only 10 people"):
-        calibrate(emb, person, 0.001)
+        calibrate(emb, person, 0.01, 50)
 
 
 def test_chunks_cover_every_item_once_in_order():
