@@ -12,6 +12,9 @@ mismatch deletes the file and fails). The proxy is taken from `https_proxy`. `PL
 the folder of Playwright's browsers (on the large-file disk; Playwright's own default is the home folder, so an
 unset variable is refused rather than filling the home quota).
 
+On this cluster it runs on the login node: the compute nodes lack Chromium's libraries (libatk). A download is
+network-bound, so run it there at low priority (`nice -n 15`).
+
 The repository's rule (the owner, 2026-12-12): a refused scripted download goes to a headless browser next, and the
 full URL is given to the owner to try by hand if this fails too.
 """
