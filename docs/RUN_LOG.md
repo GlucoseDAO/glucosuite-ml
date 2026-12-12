@@ -999,7 +999,7 @@ ViT-S is clearly behind. People over 60 stay the weak spot for every model (abou
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-12 15:16 | `faceage_finetune.py`, ConvNeXt-tiny, the round-2 recipe (8 epochs, one 2080 Ti on gpu8), train-v3 minus `drop.txt`: AgeDB whole, the 92 same pictures and all 1,963 same-person flags at 0.80 (18,339 in all; every id checked against `labels.csv`) | 6833917, 2 h 17 min | d0bb341 | done |
-| 2026-12-12 17:40 | `faceage_score.py --set agedb` on the round-3 export at its APPA-valid crop 0.65, the same AgeDB faces as MiVOLO and round 2 (6835702 waited on the 320-core cap at 8 cores; resubmitted at 4) | 6836843 | 490abc7 | running |
+| 2026-12-12 17:40 | `faceage_score.py --set agedb` on the round-3 export at its APPA-valid crop 0.65, the same AgeDB faces as MiVOLO and round 2 (6835702 waited on the 320-core cap at 8 cores; resubmitted at 4) | 6836843, 16 min | 490abc7 | done |
 
 The round-3 drop is stricter than round 2's, at 0.80 instead of 0.85. The 1,963 same-person flags cost 0.6 % of the
 faces, so I dropped all of them rather than choosing by source. Scored next: APPA test (all faces, then without the
@@ -1017,6 +1017,21 @@ Reading so far: more than twice the faces did not lower APPA error. Round 3 is 0
 The over-60 error improved by 0.3 years and its bias by 0.4 years. The held-out tenth ends at 4.304 in both rounds.
 Round 3 swaps IMDB-WIKI (82k) for B3FD (174k) and AFAD (57k, Asian faces). APPA's people are mostly European, so
 much of the new data is far from them. AgeDB (never trained on) decides it.
+
+AgeDB (16,488 faces, never trained on; the same faces as MiVOLO and round 2). Paired differences use a 95 % bootstrap
+over faces; the average row is the mean of the two ConvNeXt predictions, each at its own crop:
+
+| Model | AgeDB MAE | vs MiVOLO | APPA test | vs MiVOLO, APPA | 60+ AgeDB / APPA |
+|---|---|---|---|---|---|
+| Round 3 ConvNeXt | 5.68 [5.60, 5.75] | +0.03 [-0.04, +0.09] | 4.83 | | 6.11 / 7.05 |
+| Round 2 ConvNeXt | 5.60 | -0.05 [-0.12, +0.01] | 4.70 | +0.09 [-0.07, +0.26] | 6.59 / 7.34 |
+| **Average of rounds 2 and 3** | **5.40** | **-0.25 [-0.30, -0.19]** | **4.57** | -0.03 [-0.18, +0.12] | 6.16 / 7.02 |
+| MiVOLO v2 (crop 0.65) | 5.65 | | 4.61 | | 6.85 / 7.13 |
+
+Round 3 alone is 0.08 [0.03, 0.14] worse than round 2 on AgeDB. It is worse under 40 (under 20: 6.29 against 5.40)
+and better over 60 (6.11 against 6.59). The two rounds err in different places, so their average beats MiVOLO
+clearly on AgeDB, by a quarter of a year, and ties it on APPA. The cost is two backbones, about 222 MB, and twice
+the compute on the phone. Under the beauty filter the average is 4.86 on APPA, against MiVOLO's 4.81.
 
 ## Heart rate from a phone's face video (ME-rPPG on MCD-rPPG)
 
