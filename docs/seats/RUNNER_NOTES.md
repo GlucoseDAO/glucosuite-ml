@@ -63,3 +63,10 @@ None.
   `results/faceage-dinov3{s,cnt}-v2`, drop `faceage/train-v2/drop.txt` (AgeDB + 546 same picture + 1,033 same person
   at cosine >= 0.85, the FG-NET/UTK null; 132,140 left). APPA test is scored twice: all 1,978, and without the 295 in
   `faceage/train-v2/appa-test-borderline.txt` (builder's v2b band 0.80-0.85); MiVOLO the same. Then AgeDB vs MiVOLO.
+
+- Face age round 2 done (2026-12-12): ConvNeXt-tiny ties MiVOLO (RUN_LOG round 2, 906994b), published as
+  GlucoseDao/face-age-dinov3 (38cbd2b), in the collection; waits on glucowatch/builder's emulator check (asked
+  649528735; if `resize_short` 280 > `crop` 224 is unsupported, repackage at 224/224).
+- Round 3: job 6831051 builds `faceage/train-v3` (B3FD, AFAD, no IMDB-WIKI; c2c46ca; raw/faceage/{b3fd,afad} are
+  symlinks); the builder's overlap job 6831052 follows (`results/faceage-overlap-train-v3/`). Then drop AgeDB + same
+  picture + same person at cosine >= 0.85 and train ConvNeXt-tiny (and a stage-2 pass on exact ages) on gpu8.
