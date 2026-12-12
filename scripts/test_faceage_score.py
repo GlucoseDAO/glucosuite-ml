@@ -65,6 +65,7 @@ def test_centre_crop_keeps_the_centre_and_the_share():
 
 
 def test_beautify_smooths_brightens_and_repeats():
+    pytest.importorskip("cv2")
     from PIL import Image
     rng = np.random.default_rng(0)
     noisy = Image.fromarray((rng.random((96, 96, 3)) * 120 + 60).astype(np.uint8))
