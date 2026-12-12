@@ -105,6 +105,12 @@ recordings a strict placement check accepts (13 % of them); a small CNN is worse
    https://github.com/GlucoseDAO/glucowatch/issues/20. Waits on a release with the camera screen, then a real
    fingertip on a real phone.
 2. A 30 s measurement against 10 s, and an outside test on other phones: M3PD (faculty-signed agreement).
+3. (urgent, a member's phone fails) First real phone, a Samsung S22 (Calu, 2026-12-12): every app run says low quality.
+   His clips are clean in light (red about 150 to 165, no saturation) and the pulse is visible (about 72 bpm). But slow
+   waves of 3 to 4 s swing the red mean by 60 levels against a pulse of about 5, and no 10 s window passes the 0.7 gate
+   (best 0.18). v2 of the graph: quality and rate from the steadiest window of a long recording, and features that do
+   not punish slow swings (normalised by the local pulse amplitude), refit and checked on BUT PPG by person; then
+   Calu's clips. App side: glucowatch #27 (timer, Stop lock, hints, AE/AWB lock).
    `blocked:` the maintainer's go, asked 2026-12-11 in the research topic; default skip.
 
 ## RM16 — How old does my face look: facial age from a selfie
