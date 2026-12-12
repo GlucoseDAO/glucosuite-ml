@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- faceage_package_dinov3: our face-age fine-tune as a GlucoPhone `image` model; the chosen centre crop goes into the manifest (`resize_short` = 224 / share, `crop` 224), and APPA-REAL's test is scored exactly as the app prepares a photo.
+
 - hf_collection: refuses (exit with the names) when an upper-bound or inpaint-only model carries a library section tag; the runner took `glucose-forecasting` off CITRAS-full-...-upperbound, so 9 forecasters carry it.
 - Hugging Face: the upper-bound CITRAS-full model (it sees future insulin and carbs) no longer carries `glucose-forecasting` or `input-glucose-history`: it is a test bound, not a forecaster to use. 9 forecasters keep the tag, 4 of them public.
 
