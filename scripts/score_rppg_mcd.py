@@ -20,7 +20,8 @@ well the model sees the rise after squats: per person, the after-minus-before ch
 against truth (Spearman, and the share where both say it rose). `--people N` takes N people by seed 7, both recordings
 each; frames without a face found are counted per video.
 
-Written to OUT_DIR (new): `windows.csv`, `scores.json`. Phone camera, at a side angle, in a lab: not a selfie in a
+Written to OUT_DIR (new): `windows.csv`, `scores.json`; with `--save-pulse`, `pulse/<id>_<step>.npz` too (the model's
+pulse and the fingertip PPG of each window on the 30 Hz grid, for a quality check built afterwards). Phone camera, at a side angle, in a lab: not a selfie in a
 kitchen; said in the scores.
 """
 from __future__ import annotations
@@ -79,20 +80,34 @@ def pulse_timed(model_dir: Path, video: Path, times: np.ndarray):
     return np.array(out), np.array(kept), missed
 
 
-def windows(model_dir: Path, mcd: Path, pid: str, step: str) -> list[dict]:
+def save_pulse(folder: Path, pid: str, step: str, model: list[np.ndarray], truth: list[np.ndarray]) -> Path:
+    """One video's windows as `<pid>_<step>.npz`: `model` and `truth` [windows, samples] on the 30 Hz grid, in order."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{pid}_{step}.npz"
+    n = int(WINDOW_S * GRID_HZ)
+    np.savez_compressed(path, model=np.array([x[:n] for x in model], np.float32).reshape(-1, n),
+                        truth=np.array([g[:n] for g in truth], np.float32).reshape(-1, n), hz=GRID_HZ)
+    return path
+
+
+def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | None = None) -> list[dict]:
     frames_idx, frame_t = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
     ppg, ppg_t = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
     bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t)
     if len(kept) < 2:
         return []
     start, end = max(kept[0], ppg_t[0]), min(kept[-1], ppg_t[-1])
-    rows = []
+    rows, xs, gs = [], [], []
     for k in range(int((end - start) // WINDOW_S)):
         a = start + k * WINDOW_S
         x = on_grid(kept, bvp, a, a + WINDOW_S)
         g = on_grid(ppg_t, ppg, a, a + WINDOW_S)
         rows.append({"person": pid, "step": step, "window": k, "frames": len(kept), "frames_without_face": missed,
                      "hr_model": heart_rate(x, GRID_HZ), "hr_truth": heart_rate(g, GRID_HZ)})
+        xs.append(x)
+        gs.append(g)
+    if pulse_dir is not None:
+        save_pulse(pulse_dir, pid, step, xs, gs)
     return rows
 
 
@@ -119,6 +134,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--people", type=int, default=0, help="this many people by seed 7 (0: all)")
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--save-pulse", action="store_true", help="also write each video's window signals to OUT/pulse/")
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
@@ -136,8 +152,9 @@ def main():
     from concurrent.futures import ProcessPoolExecutor
     rows = []
     with ProcessPoolExecutor(args.workers) as pool:
+        pulse_dir = args.out / "pulse" if args.save_pulse else None
         for k, part in enumerate(pool.map(windows, [args.model] * len(todo), [args.mcd] * len(todo),
-                                          [p for p, _ in todo], [s for _, s in todo])):
+                                          [p for p, _ in todo], [s for _, s in todo], [pulse_dir] * len(todo))):
             rows += part
             if k % 20 == 0:
                 print(f"{k + 1}/{len(todo)} videos", flush=True)

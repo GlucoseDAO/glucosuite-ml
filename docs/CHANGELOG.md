@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- score_rppg_mcd: `--save-pulse` keeps each window's model pulse and fingertip PPG (30 Hz) per video, for a quality check built afterwards without redoing the face crops.
+
 - README: a "Models to try" section linking the GlucoSuite collection and how to run a model in the app; the table names the heart-rate, steps and exercise, face and collection scripts.
 
 - Hub: food-photo-nutrition-dinov2 gains anymodel.json, a reference pair from food_onnx_app_check (job 6824204) and app_check.json, so the app can check it (glucowatch RM21). kron-ppg-age's app files asked of kron-fm (stateful 25 Hz PPG stream, no app kind fits yet).

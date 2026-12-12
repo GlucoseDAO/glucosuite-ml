@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from score_rppg_mcd import clock, on_grid, rise  # noqa: E402
+from score_rppg_mcd import GRID_HZ, WINDOW_S, clock, on_grid, rise, save_pulse  # noqa: E402
 
 
 def test_clock_reads_both_mcd_formats(tmp_path):
@@ -39,3 +39,18 @@ def test_rise_pairs_each_persons_before_and_after():
     r = rise(rows)
     assert r["people"] == 4 and np.isclose(r["truth_mean_rise_bpm"], np.mean([25, 20, 10, 30]))
     assert r["share_model_rose_when_truth_rose"] == 0.75 and np.isclose(r["spearman"], 0.8)
+
+
+def test_save_pulse_keeps_each_window_in_order(tmp_path):
+    n = int(WINDOW_S * GRID_HZ)
+    model = [np.full(n, float(k)) for k in range(3)]
+    truth = [np.arange(n, dtype=float) + k for k in range(3)]
+    path = save_pulse(tmp_path / "pulse", "1176", "after", model, truth)
+    d = np.load(path)
+    assert path.name == "1176_after.npz" and d["model"].shape == (3, n) and float(d["hz"]) == GRID_HZ
+    assert np.array_equal(d["model"][:, 0], [0, 1, 2]) and np.allclose(d["truth"][2], truth[2])
+
+
+def test_save_pulse_of_a_video_without_windows(tmp_path):
+    d = np.load(save_pulse(tmp_path, "9", "before", [], []))
+    assert d["model"].shape == (0, int(WINDOW_S * GRID_HZ))
