@@ -11,12 +11,14 @@
 TRAIN_DIR is `faceage_prepare.py`'s output (`img/<id>.jpg`, `labels.csv` with a train/held split by person or
 photo). The encoder and a linear head on its pooled output learn age in years with an L1 loss. Training: AdamW,
 encoder at `--lr`, head at 20 times that, cosine decay, float16 autocast (the 2080 Ti has no bfloat16), random resized
-crops of 224 px (scale 0.3 to 1 of the face crop, so tight and loose framings both train) and flips. A checkpoint is
+crops of 224 px (scale 0.3 to 1 of the face crop, so tight and loose framings both train), flips, and a phone
+beauty filter (`faceage_score.beautify`) on 30 % of the faces. A checkpoint is
 written after every epoch and picked up again by a rerun with the same OUT_DIR, so a preempted job resumes.
 
 Scored after each epoch on the held tenth; at the end, once, on APPA-REAL's test split (1,978 faces, real age), at the
 crop share (1.0, 0.8, 0.65 or 0.5 of each side, centre) chosen on APPA-REAL's valid split, beside guessing the
-training mean. The exported graph takes `pixels` [N, 3, 224, 224] RGB in [0, 1] (normalisation inside) and gives
+training mean, and again with every test face through the beauty filter at strength 0.8, with the mean shift in
+years it causes. The exported graph takes `pixels` [N, 3, 224, 224] RGB in [0, 1] (normalisation inside) and gives
 `age_years` [N, 1].
 
 Written to OUT_DIR: `ckpt.pt`, `history.json`, `faceage_dinov3.onnx`, `scores.json`, `appa_test.csv` (id, age,
@@ -79,8 +81,16 @@ class Net:
 def loader(paths: list, ages: np.ndarray, train: bool, batch: int, workers: int, seed: int):
     import torch
     from torchvision import transforms as T
-    tf = (T.Compose([T.RandomResizedCrop(224, scale=(0.3, 1.0), ratio=(0.85, 1.18)), T.RandomHorizontalFlip(),
-                     T.ColorJitter(0.2, 0.2, 0.1), T.ToTensor()]) if train
+    import random
+
+    import faceage_score as fs
+
+    def maybe_beautify(img):
+        # a phone beauty filter on 30 % of the training faces, at a random strength (the owner's idea, 2026-12-12)
+        return fs.beautify(img, random.uniform(0.3, 1.0)) if random.random() < 0.3 else img
+
+    tf = (T.Compose([T.Lambda(maybe_beautify), T.RandomResizedCrop(224, scale=(0.3, 1.0), ratio=(0.85, 1.18)),
+                     T.RandomHorizontalFlip(), T.ColorJitter(0.2, 0.2, 0.1), T.ToTensor()]) if train
           else T.Compose([T.Resize(224), T.CenterCrop(224), T.ToTensor()]))
 
     class DS(torch.utils.data.Dataset):
@@ -191,13 +201,19 @@ def main() -> None:
     tfaces, td, guess = fs.load_appa(a.appa, 0, a.seed, split="test")
     tp = predict(net, fs.centre_crops(tfaces, frac), a.batch * 2, 0)
     truth = td["age"].to_numpy()
-    td.with_columns(pl.Series("pred", tp)).select("id", "age", "pred").write_csv(a.out / "appa_test.csv")
+    beauty = [fs.beautify(f, 0.8, seed=i) for i, f in enumerate(fs.centre_crops(tfaces, frac))]
+    tb = predict(net, beauty, a.batch * 2, 0)
+    td.with_columns(pl.Series("pred", tp), pl.Series("pred_beautified", tb)).select(
+        "id", "age", "pred", "pred_beautified").write_csv(a.out / "appa_test.csv")
     scores = {"model": a.model, "epochs": a.epochs, "train_faces": tr.height,
               "train_by_source": dict(tr.group_by("source").len().iter_rows()),
               "crop": {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}},
               "appa_test": score(tp, truth), "guess_train_mean": score(np.full(len(truth), float(tr_age.mean())), truth),
               "appa_test_by_age": {f"{lo}-{hi - 1}": score(tp[(truth >= lo) & (truth < hi)], truth[(truth >= lo) & (truth < hi)])
                                    for lo, hi in ((0, 20), (20, 40), (40, 60), (60, 120))},
+              "appa_test_beautified_0.8": score(tb, truth),
+              "beauty_shift_years": {"mean": round(float((tb - tp).mean()), 2),
+                                     "mean_abs": round(float(np.abs(tb - tp).mean()), 2)},
               "held": history[-1]}
 
     net.eval().float().cpu()

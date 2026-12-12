@@ -94,6 +94,30 @@ def load_utk(root: Path, limit: int, seed: int) -> tuple[list, pl.DataFrame, flo
 CROPS = (1.0, 0.8, 0.65, 0.5)
 
 
+def beautify(img: Image.Image, strength: float = 1.0, seed: int | None = None) -> Image.Image:
+    """A typical phone beauty filter, at strength 0 (none) to 1 (strong): edge-keeping skin smoothing (a bilateral
+    filter blended over the photo), brighter and slightly lifted contrast, a warmer tone, a soft glow, then JPEG.
+    Faces through such filters tend to look younger; training on them, and testing with them, keeps the age honest.
+    With a seed the filter's small random choices repeat."""
+    import cv2
+    rng = np.random.default_rng(seed)
+    a = np.asarray(img.convert("RGB"), dtype=np.float32)
+    k = 5 + 2 * int(round(2 * strength))
+    smooth = cv2.bilateralFilter(a, k, 30 + 50 * strength, 7)
+    a = a + (0.35 + 0.5 * strength) * (smooth - a)
+    a = a * (1.0 + 0.12 * strength) + 6 * strength  # brighter
+    m = a.mean()
+    a = (a - m) * (1.0 + 0.06 * strength) + m  # a touch more contrast
+    a[..., 0] *= 1.0 + 0.05 * strength  # warmer: more red, less blue
+    a[..., 2] *= 1.0 - 0.04 * strength
+    glow = cv2.GaussianBlur(a, (0, 0), 3 + 4 * strength)
+    a = a + 0.15 * strength * (np.maximum(glow, a) - a)
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    buf = io.BytesIO()
+    out.save(buf, "JPEG", quality=int(85 - 20 * strength + rng.integers(-3, 4)))
+    return Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
+
+
 def centre_crops(faces: list, frac: float) -> list:
     """The central share frac of each side. APPA-REAL's face crops carry a wide margin; models trained on detector
     boxes (FAHR, FaceAge) want tighter faces, so each model's share is chosen on the valid split, never the test."""
@@ -281,6 +305,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--models", default="fahr,mivolo,clientscan,vitage,faceage")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--beautify", type=float, default=0.0,
+                    help="pass every test face through the beauty filter at this strength (0 to 1) after the crop")
     ap.add_argument("--choose-crop", type=int, default=0,
                     help="appa: pick each model's centre crop on this many faces of the valid split (0: no crop)")
     ap.add_argument("--seed", type=int, default=7)
@@ -305,7 +331,10 @@ def main() -> None:
                          for f in CROPS}
                 frac = min(v_err, key=v_err.get)
                 crops[m] = {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}}
-            d = d.with_columns(pl.Series(f"pred_{m}", runners[m](centre_crops(faces, frac))))
+            test_faces = centre_crops(faces, frac)
+            if a.beautify > 0:
+                test_faces = [beautify(f, a.beautify, seed=i) for i, f in enumerate(test_faces)]
+            d = d.with_columns(pl.Series(f"pred_{m}", runners[m](test_faces)))
         except Exception as e:  # one model's failure is reported, not hidden, and the others still run
             failed[m] = f"{type(e).__name__}: {e}"[:300]
             print(f"{m} failed: {failed[m]}", file=sys.stderr)
@@ -315,7 +344,7 @@ def main() -> None:
     truth = d["age"].to_numpy()
     models = [c[5:] for c in d.columns if c.startswith("pred_")]
     scores = {"set": a.set, "faces": d.height, "seed": a.seed, "revisions": REV, "fahr_code": FAHR_CODE,
-              "failed": failed, "crops": crops, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
+              "failed": failed, "crops": crops, "beautify": a.beautify, "seen_in_training": {"fahr": a.set == "utk", "faceage": a.set == "utk"}, "real_age": {}, "by_age": {}}
     for m in models:
         p = d[f"pred_{m}"].to_numpy()
         scores["real_age"][m] = score(p, truth)

@@ -62,3 +62,17 @@ def test_centre_crop_keeps_the_centre_and_the_share():
     assert c.size == (100, 50)
     assert c.getpixel((50, 25)) == (255, 0, 0)
     assert fs.centre_crops([img], 1.0)[0] is img
+
+
+def test_beautify_smooths_brightens_and_repeats():
+    from PIL import Image
+    rng = np.random.default_rng(0)
+    noisy = Image.fromarray((rng.random((96, 96, 3)) * 120 + 60).astype(np.uint8))
+    out = fs.beautify(noisy, 1.0, seed=3)
+    a, b = np.asarray(noisy, dtype=float), np.asarray(out, dtype=float)
+    assert out.size == noisy.size and out.mode == "RGB"
+    assert b.mean() > a.mean() + 5  # brighter
+    assert np.abs(np.diff(b, axis=1)).mean() < np.abs(np.diff(a, axis=1)).mean()  # smoother
+    assert np.array_equal(np.asarray(fs.beautify(noisy, 1.0, seed=3)), b)  # same seed, same picture
+    none = np.asarray(fs.beautify(noisy, 0.0, seed=3), dtype=float)
+    assert np.abs(none - a).mean() < np.abs(b - a).mean()  # strength 0 changes less than strength 1

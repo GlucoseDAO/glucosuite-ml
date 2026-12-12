@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Face age and phone beauty filters (the owner's idea): `faceage_score.beautify` (skin smoothing, brighter, warmer,
+  glow, JPEG) trains on 30 % of the faces in `faceage_finetune.py`, and every model can be scored on filtered test
+  faces (`faceage_score.py --beautify S`; the fine-tune reports the shift in years it causes).
+
 - `scripts/faceage_export_mivolo.py`: MiVOLO v2's face-only age as one ONNX file (117 MB, opset 18) for GlucoPhone's
   photo input, VOLO's fold rewritten as a constant-weight transposed convolution (the exporter's Col2Im fails on it),
   scored on APPA-REAL as the app prepares photos (4.63 years against 4.61 through MiVOLO's own processor), with a
