@@ -72,6 +72,12 @@ None.
   (4.57). Next, unattended: one ONNX that runs both (input at v2's crop 0.8, resize_short 280; inside the graph
   centre-crop 182 px and resize to 224 for v3), checked against the per-face means, then on the Hub as its own
   model beside face-age-dinov3. Stage-2 on exact ages and the flip average are still untried.
+- Distillation (Anton, 2026-12-12, 649595100): 1) frozen probe picks the teacher (job 6837058, 440e056,
+  `results/faceage-probe-v1/probe.json`); 2) fine-tune it on gpu8 with checkpoints; 3) its pass over all ~400k
+  faces (train-v2 + train-v3, minus AgeDB and APPA overlaps) writes `results/faceage-teacher-<model>/outputs/`
+  (CSV of id, source, age, teacher age + float16 pooled features in an npz, same rows) and the builder gets the
+  path (649595504) for its KronLSTM student; 4) distil ConvNeXt-tiny; score APPA + AgeDB vs MiVOLO and the
+  v2+v3 average (AgeDB 5.40). The two-model file waits on this.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
