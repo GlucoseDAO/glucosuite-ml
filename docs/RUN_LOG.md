@@ -1143,3 +1143,23 @@ so the teacher is ViT-L, a third of the size, which fine-tunes on an 11 GB card.
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
 | 2026-12-12 21:10 | teacher: `faceage_finetune.py` ViT-L/16, float32, gradient checkpointing, batch 32, lr 1e-5, 4 epochs, train-v3 minus `drop.txt`; gpu8 card 1 | 6838495, 18 faces/s, about 4 h an epoch, ends about 2026-12-13 14:00 | 29a5688 | running |
+
+## Face age with a KronLSTM backbone: phone speed before training (the owner's question, 2026-12-12)
+
+Can kron-fm's KronLSTM replace the CNN in face age, read the Vision-LSTM way ([arXiv 2406.04303](https://arxiv.org/abs/2406.04303))?
+kron-fm/astra's design: 196 patches of a 224 x 224 face, 10 `KronLSTMBlock` layers at width 256 (4 heads x 64,
+FF 704) alternating raster order and its reverse, 9.32M weights. Before training anything, `scripts/kronvit_latency.py`
+(bcf45df) exports it with random weights and times it in ONNX Runtime 1.31.1 on a compute node beside the published
+ConvNeXt-tiny ([face-age-dinov3](https://huggingface.co/GlucoseDao/face-age-dinov3)). Job 6840093,
+`benchmark/kronvit-latency-v1/`. Every export matched the PyTorch scan within 1.5e-6.
+
+| Model | MB | Graph nodes | Load, s | Warm, 1 thread, ms | Warm, 4 threads, ms |
+|---|---|---|---|---|---|
+| KronLSTM, step by step | 42.3 | 77,928 | 64.6 | 236 | 196 |
+| KronLSTM, chunks of 4 | 37.7 | 23,400 | 9.8 | 238 | 198 |
+| KronLSTM, chunks of 8 | 36.7 | 14,356 | 3.4 | 266 | 253 |
+| ConvNeXt-tiny (published) | 106.2 | 368 | 0.2 | 66 | 23 |
+
+Read: the KronLSTM student is 3.6 times slower than the ConvNeXt on one thread and 8.5 times slower on four, because
+its scan barely uses a second thread. Its unrolled graph takes 3 to 65 s to load. A third of the weights does not buy
+speed. A phone's milliseconds are not measured here.
