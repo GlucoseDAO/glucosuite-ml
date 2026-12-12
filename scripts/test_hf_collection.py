@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from hf_collection import (  # noqa: E402
-    APP_SECTION, DESCRIPTION, IN_APP, MODELS, OUTPUT, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY, SUMMARY_MAX, TITLE_MAX, TITLES, SHOT_SECTION, TITLE, app_section, missing_tags,
+    APP_SECTION, DESCRIPTION, FORECASTERS, IN_APP, MODELS, OUTPUT, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY, SUMMARY_MAX, TITLE_MAX, TITLES, SHOT_SECTION, TITLE, app_section, missing_tags,
     pipeline_fix, wanted_tags, with_app_section, with_shot_section, with_title, wrong_output_tags,
 )
 
@@ -93,3 +93,10 @@ def test_title_replaces_only_the_first_heading_and_keeps_the_front_matter():
     assert new == "---\ntags:\n- onnx\n---\n\n# Short\n\nText.\n\n# Second\n"
     assert with_title(new, "Short") is None
     assert with_title("---\na: 1\n---\nNo heading.\n", "T") == "---\na: 1\n---\n\n# T\nNo heading.\n"
+
+
+def test_forecasters_have_titles_and_summaries_within_the_limits_and_no_overlap():
+    assert not set(FORECASTERS) & {m[0] for m in MODELS}
+    titles = [ti for ti, _ in FORECASTERS.values()] + list(TITLES.values())
+    assert all(0 < len(ti) <= TITLE_MAX for ti in titles) and len(set(titles)) == len(titles)
+    assert all(0 < len(s) <= SUMMARY_MAX and "\n" not in s for _, s in FORECASTERS.values())

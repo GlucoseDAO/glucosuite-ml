@@ -100,6 +100,32 @@ TITLES = {
     "face-expression-emotiefflib": "Face expression",
 }
 
+# The glucose forecasters (the runner's arms, tagged `glucose-forecasting`; not in the collection, which holds models
+# the app downloads by manifest): only their library title and summary are set here. Private ones are skipped by the
+# app's listing but carry the same fields, ready for when they go public.
+FORECASTERS = {
+    "glumind-global-h12": ("GluMind 1-hour forecast",
+                           "Forecasts glucose an hour ahead from CGM readings, heart rate and steps."),
+    "WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency": (
+        "KronLSTM what-if, 10 hours", "Forecasts glucose 10 hours ahead; shows how a planned meal or extra insulin changes it."),
+    "WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency": (
+        "Timestral what-if, 2 hours", "Forecasts glucose 2 hours ahead from CGM, insulin and carbs; shows how a meal changes it."),
+    "FORECAST-SugarOne-W5.3-10.7h-mard_loss-mv1-s42": (
+        "SugarOne 2-hour forecast", "Forecasts glucose 2 hours ahead from 10.7 hours of CGM, insulin and carbs."),
+    "NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42": (
+        "NF-TFT 2-hour forecast", "Forecasts glucose 2 hours ahead from 48 hours of CGM, insulin and carbs, plus announced carbs."),
+    "DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42": (
+        "SugarOne gap-filler, R.28", "Fills a gap in glucose readings, or forecasts past their end, from 72 hours of CGM, insulin, carbs."),
+    "DUAL_MODE-CITRAS-FM-W34.2-120h_past-116h_post-jointmask-carbgrams-s42": (
+        "CITRAS-FM dual-mode W34.2", "Forecasts glucose or fills a gap in it from 5 days of CGM, insulin and carbs; MetaboNet only."),
+    "DUAL_MODE-CITRAS-FM-W38.2-120h_past-116h_post-threemodes-threesource-ilet3-s42": (
+        "CITRAS-FM dual-mode W38.2", "Forecasts glucose or fills a gap in it from 5 days of CGM, insulin and carbs; three data sources."),
+    "DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43": (
+        "CITRAS-FM dual-mode W38.7", "Like W38.2, with a refiner head and more iLet pump data in training."),
+    "CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42": (
+        "CITRAS upper bound, test only", "A test model that sees future insulin and carbs: an upper bound, not for real forecasts."),
+}
+
 
 def with_title(card_text: str, title: str) -> str | None:
     """The card with its first `# ` heading set to TITLE (one added before the body when it has none), or None when it
@@ -228,6 +254,22 @@ def with_shot_section(card_text: str) -> str | None:
     return "\n".join(lines[:nxt] + [section] + lines[nxt:])
 
 
+def library_text(api, rid: str, title: str, summary: str, apply: bool) -> None:
+    """Set the card's first heading to TITLE and its `summary:` to SUMMARY, where they differ."""
+    from huggingface_hub import ModelCard, metadata_update
+    text = with_title(ModelCard.load(rid).content, title)
+    if text is not None:
+        print(f"{'retitling' if apply else 'would retitle'} {rid}: {title}")
+        if apply:
+            api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
+                            commit_message="Card: a short title for the GlucoWatch model library")
+    if ModelCard.load(rid).data.to_dict().get("summary") != summary:
+        print(f"{'summarising' if apply else 'would summarise'} {rid}: {summary}")
+        if apply:
+            metadata_update(rid, {"summary": summary}, overwrite=True,
+                            commit_message="Card: one-line summary for the GlucoWatch model library")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--apply", action="store_true", help="change the Hub; without it, only print")
@@ -273,17 +315,7 @@ def main() -> None:
             if args.apply:
                 metadata_update(rid, {"tags": [*(t for t in have if t not in drop), *add]}, overwrite=True,
                                 commit_message=f"Card tags: + {', '.join(add) or 'none'}, - {', '.join(drop) or 'none'}")
-        text = with_title(ModelCard.load(rid).content, TITLES[repo])
-        if text is not None:
-            print(f"{'retitling' if args.apply else 'would retitle'} {rid}: {TITLES[repo]}")
-            if args.apply:
-                api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
-                                commit_message="Card: a short title for the GlucoWatch model library")
-        if ModelCard.load(rid).data.to_dict().get("summary") != SUMMARY[repo]:
-            print(f"{'summarising' if args.apply else 'would summarise'} {rid}: {SUMMARY[repo]}")
-            if args.apply:
-                metadata_update(rid, {"summary": SUMMARY[repo]}, overwrite=True,
-                                commit_message="Card: one-line summary for the GlucoWatch model library")
+        library_text(api, rid, TITLES[repo], SUMMARY[repo], args.apply)
         tag = ModelCard.load(rid).data.to_dict().get("pipeline_tag")
         fix = pipeline_fix(tag)
         if fix:
@@ -312,6 +344,8 @@ def main() -> None:
                                     commit_message="App screenshot from the emulator check")
                     api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
                                     commit_message="Card: In the app, with the emulator screenshot")
+    for repo, (title, summary) in FORECASTERS.items():
+        library_text(api, f"{ORG}/{repo}", title, summary, args.apply)
     if coll and args.apply:  # put the items in MODELS' order (a new item lands at the end)
         items = {i.item_id: i for i in api.get_collection(coll.slug).items}
         for pos, m in enumerate(MODELS):
