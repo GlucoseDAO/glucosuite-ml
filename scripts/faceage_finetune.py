@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
 # dependencies = ["torch>=2.5", "torchvision", "transformers>=4.56", "pillow", "polars>=1.0", "numpy>=1.26,<2",
-#                 "onnx", "onnxruntime", "onnxscript"]
+#                 "onnx", "onnxruntime", "onnxscript", "opencv-python-headless"]
 # ///
 """Fine-tune DINOv3 to say how old a face looks, on several open face sets, and score it on APPA-REAL, never seen.
 
@@ -63,7 +63,8 @@ class Net:
             def __init__(self):
                 super().__init__()
                 self.enc = AutoModel.from_pretrained(model_id)
-                dim = self.enc.config.hidden_size
+                cfg = self.enc.config  # ViT configs carry hidden_size; ConvNeXt configs hidden_sizes, one per stage
+                dim = cfg.hidden_size if hasattr(cfg, "hidden_size") else cfg.hidden_sizes[-1]
                 self.head = torch.nn.Linear(dim, 1)
                 self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
                 self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
