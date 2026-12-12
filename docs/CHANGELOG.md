@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Hugging Face: the tag `glucose-forecasting` is on the 10 GlucoseDao glucose forecasters (dual-mode ones included, the inpaint-only INPAINT-CITRAS left out), so GlucoWatch's glucose picker lists only them (glucowatch/lead, for Anton, 2026-12-12).
+
 - faceage_score: `--set agedb` (AgeDB's faces from `faceage_prepare.py`'s output, the fresh confirmation set), `--ours NAME=PATH.onnx` scores our exported fine-tunes beside the Hub models (prepared as the fine-tune scores them), and `--crop MODEL=SHARE` fixes a model's crop chosen earlier on APPA-REAL valid.
 
 - Run log: APPA-REAL overlap of the face-age training set; same-person threshold 0.80 for the nearest of 3,478, nulls at 0.5 %; 472 APPA faces listed for a second test score.
