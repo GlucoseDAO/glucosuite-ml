@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- rppg_gate_onnx: the selfie heart-rate quality gate as one 1.6 MB ONNX file (30 s of pulse in, heart rate and quality out); it matches the numpy gate on all 1,995 windows of the 200-person run to 1e-5 bpm and 1e-6 in quality. The second half of the package for glucowatch RM27.
 - rppg_quality: a quality gate for selfie heart rate from the model's pulse alone; on 200 MCD-rPPG people, keeping the best 60 % of windows brings the mean miss from 9.4 to 3.8 bpm (91 % within 5), cross-validated by person.
 - GlucoSuite collection: face-age-dinov3 (the runner's round-2 DINOv3 ConvNeXt fine-tune) added beside face-age-mivolo; its card now also gives the APPA-REAL score without the 295 borderline faces and MiVOLO's whole-face AgeDB score.
 - Hugging Face: https://huggingface.co/GlucoseDao/face-age-dinov3, our round-2 face-age model (DINOv3 ConvNeXt-tiny on 118,569 open faces; APPA-REAL test 4.68 years as the app feeds it, AgeDB 5.60, a tie with MiVOLO; DINOv3 License). A fresh download through its manifest gives the reference value.
