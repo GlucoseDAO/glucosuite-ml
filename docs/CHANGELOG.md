@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- hf_collection: the section tags follow the contract glucowatch's lead approved (the runner's names: food-from-photo, age-from-face, expression-from-face, heart-rate, activity-recognition, gait, age-from-heart), and each card's first heading becomes a title of at most 30 characters, as the model library reads it.
 - Hugging Face: GlucoWatch's model library tags (glucowatch RM25, the tag names approved by its lead): each GlucoseDao model but INPAINT-CITRAS carries one section tag (`glucose-forecasting`, `food-from-photo`, `age-from-face`, `expression-from-face`, `heart-rate`, `activity-recognition`, `gait`, `age-from-heart`), one `input-*` tag (`input-glucose-history`, `input-photo`, `input-camera`, `input-watch-sensors`, `input-phone-sensors`, `input-watch-ppg`), `glucosuite`, `glucosedao` and a valid `pipeline_tag`.
 
 - hf_collection: each card gets one output tag from a closed list (food-nutrition, face-age, face-expression, heart-rate, heart-age, activity; glucose-forecasting is the runner's) and a one-line `summary:` (at most 100 characters), for GlucoWatch's model library (its RM25); a stray output tag is dropped.

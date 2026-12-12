@@ -68,22 +68,56 @@ PIPELINE_TAGS = frozenset((
 ))
 
 
-# What each model gives, as the one output tag GlucoWatch's model library sorts by (its RM25: a section per output,
-# `glucose-forecasting` first). One tag from this closed list per model; the finer kind is anymodel.json's `task`.
-OUTPUT_TAGS = ("glucose-forecasting", "food-nutrition", "face-age", "face-expression", "heart-rate", "heart-age",
-               "activity")
+# What each model gives, as the one section tag GlucoWatch's model library sorts by (its RM25; the names the runner
+# proposed and glucowatch's lead approved on 2026-12-12). One tag from this closed list per model; the runner applies
+# them with the `input-*` tags, and this script only checks and repairs. The finer kind is anymodel.json's `task`.
+OUTPUT_TAGS = ("glucose-forecasting", "food-from-photo", "age-from-face", "expression-from-face", "heart-rate",
+               "activity-recognition", "gait", "age-from-heart")
 OUTPUT = {
-    "food-photo-nutrition-dinov2-small": "food-nutrition",
-    "food-photo-nutrition-dinov2": "food-nutrition",
-    "food-photo-nutrition-finetuned": "food-nutrition",
+    "food-photo-nutrition-dinov2-small": "food-from-photo",
+    "food-photo-nutrition-dinov2": "food-from-photo",
+    "food-photo-nutrition-finetuned": "food-from-photo",
     "finger-heart-rate-camera": "heart-rate",
-    "kron-ppg-age": "heart-age",
-    "watch-activity-wisdm": "activity",
-    "watch-exercise-mmfit": "activity",
-    "gait-steps-phone-pocket": "activity",
-    "face-age-mivolo": "face-age",
-    "face-expression-emotiefflib": "face-expression",
+    "kron-ppg-age": "age-from-heart",
+    "watch-activity-wisdm": "activity-recognition",
+    "watch-exercise-mmfit": "activity-recognition",
+    "gait-steps-phone-pocket": "gait",
+    "face-age-mivolo": "age-from-face",
+    "face-expression-emotiefflib": "expression-from-face",
 }
+# The library's title of each model: the card's first `# ` heading, at most about 30 characters (the lead's contract).
+TITLE_MAX = 30
+TITLES = {
+    "food-photo-nutrition-dinov2-small": "Food nutrition (small)",
+    "food-photo-nutrition-dinov2": "Food nutrition (large)",
+    "food-photo-nutrition-finetuned": "Food nutrition (fine-tuned)",
+    "finger-heart-rate-camera": "Fingertip heart rate",
+    "kron-ppg-age": "Vascular age from the pulse",
+    "watch-activity-wisdm": "Watch activity and eating",
+    "watch-exercise-mmfit": "Gym exercise from a watch",
+    "gait-steps-phone-pocket": "Steps from a pocket phone",
+    "face-age-mivolo": "How old does my face look",
+    "face-expression-emotiefflib": "Face expression",
+}
+
+
+def with_title(card_text: str, title: str) -> str | None:
+    """The card with its first `# ` heading set to TITLE (one added before the body when it has none), or None when it
+    already reads so. The YAML front matter is kept as it is."""
+    front, body = "", card_text
+    if card_text.startswith("---\n"):
+        end = card_text.index("\n---\n", 4) + 5
+        front, body = card_text[:end], card_text[end:]
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith("# "):
+            if line == f"# {title}":
+                return None
+            lines[i] = f"# {title}"
+            return front + "\n".join(lines)
+    return front + f"\n# {title}\n" + body
+
+
 # The library's one-line description of each model: the card's `summary:` field, read from the Hub's cardData.
 SUMMARY_MAX = 100
 SUMMARY = {
@@ -239,6 +273,12 @@ def main() -> None:
             if args.apply:
                 metadata_update(rid, {"tags": [*(t for t in have if t not in drop), *add]}, overwrite=True,
                                 commit_message=f"Card tags: + {', '.join(add) or 'none'}, - {', '.join(drop) or 'none'}")
+        text = with_title(ModelCard.load(rid).content, TITLES[repo])
+        if text is not None:
+            print(f"{'retitling' if args.apply else 'would retitle'} {rid}: {TITLES[repo]}")
+            if args.apply:
+                api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
+                                commit_message="Card: a short title for the GlucoWatch model library")
         if ModelCard.load(rid).data.to_dict().get("summary") != SUMMARY[repo]:
             print(f"{'summarising' if args.apply else 'would summarise'} {rid}: {SUMMARY[repo]}")
             if args.apply:

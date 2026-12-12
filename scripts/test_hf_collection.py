@@ -4,13 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from hf_collection import (  # noqa: E402
-    APP_SECTION, DESCRIPTION, IN_APP, MODELS, OUTPUT, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY, SUMMARY_MAX, SHOT_SECTION, TITLE, app_section, missing_tags,
-    pipeline_fix, wanted_tags, with_app_section, with_shot_section, wrong_output_tags,
+    APP_SECTION, DESCRIPTION, IN_APP, MODELS, OUTPUT, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY, SUMMARY_MAX, TITLE_MAX, TITLES, SHOT_SECTION, TITLE, app_section, missing_tags,
+    pipeline_fix, wanted_tags, with_app_section, with_shot_section, with_title, wrong_output_tags,
 )
 
 
 def test_missing_tags_keeps_order_and_skips_present_ones():
-    want = wanted_tags("food", "phone-camera", "food-nutrition")
+    want = wanted_tags("food", "phone-camera", "food-from-photo")
     assert missing_tags(None, want) == want
     assert missing_tags(["onnx", "food", "other"], want) == [t for t in want if t not in ("onnx", "food")]
     assert missing_tags(want, want) == []
@@ -75,12 +75,21 @@ def test_app_section_is_replaced_not_repeated_when_its_line_changes():
 def test_every_model_has_one_library_output_and_a_one_line_summary():
     """GlucoWatch's model library sorts by one output tag from a closed list and shows a one-line summary."""
     repos = {m[0] for m in MODELS}
-    assert set(OUTPUT) == repos and set(SUMMARY) == repos
+    assert set(OUTPUT) == repos and set(SUMMARY) == repos and set(TITLES) == repos
+    assert all(0 < len(s) <= TITLE_MAX for s in TITLES.values()) and len(set(TITLES.values())) == len(TITLES)
     assert set(OUTPUT.values()) <= set(OUTPUT_TAGS)
     assert all(0 < len(s) <= SUMMARY_MAX and "\n" not in s and s == s.strip() for s in SUMMARY.values())
 
 
 def test_a_stray_output_tag_is_dropped_and_the_right_one_kept():
-    have = ["onnx", "food-nutrition", "glucose-forecasting", "face-age", "food"]
-    assert wrong_output_tags(have, "food-nutrition") == ["glucose-forecasting", "face-age"]
-    assert wrong_output_tags(None, "activity") == [] and wrong_output_tags(["activity"], "activity") == []
+    have = ["onnx", "food-from-photo", "glucose-forecasting", "age-from-face", "food"]
+    assert wrong_output_tags(have, "food-from-photo") == ["glucose-forecasting", "age-from-face"]
+    assert wrong_output_tags(None, "gait") == [] and wrong_output_tags(["gait"], "gait") == []
+
+
+def test_title_replaces_only_the_first_heading_and_keeps_the_front_matter():
+    card = "---\ntags:\n- onnx\n---\n\n# Old long title here\n\nText.\n\n# Second\n"
+    new = with_title(card, "Short")
+    assert new == "---\ntags:\n- onnx\n---\n\n# Short\n\nText.\n\n# Second\n"
+    assert with_title(new, "Short") is None
+    assert with_title("---\na: 1\n---\nNo heading.\n", "T") == "---\na: 1\n---\n\n# T\nNo heading.\n"
