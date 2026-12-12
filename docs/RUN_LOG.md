@@ -915,3 +915,10 @@ MiVOLO's own letterboxing processor 4.61, so the app's preparation costs nothing
 tries to export: opset 17 lacks Col2Im; at 18 the exporter's Col2Im translation fails; the fold rewritten as a
 grouped transposed convolution with one-hot weights (largest difference from torch's fold 1e-6) needed its channel
 count as a plain number to export.
+
+Beauty filter (the owner's idea; `faceage_score.beautify`, strength 0.8: edge-keeping skin smoothing, brighter,
+warmer, glow, JPEG). MiVOLO v2 on the same APPA-REAL test faces through it (job 6825661,
+`results/faceage-appa-v5-mivolo-beauty/`): MAE 4.81 [4.60, 5.03] against 4.61 unfiltered; the filter makes the face
+look 0.98 years younger on average (68 % of faces judged younger, mean absolute shift 1.51), and the more so the
+older the person: under 20 -0.15, 20 to 39 -0.84, 40 to 59 -1.41, 60 and over -2.64. It adds to MiVOLO's own -5.2 at
+60 and over. Round 2 trains with the filter on 30 % of faces and reports the same shift.
