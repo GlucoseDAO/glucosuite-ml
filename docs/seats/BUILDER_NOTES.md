@@ -14,6 +14,10 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Worktree `.worktrees/builder`, branch `builder`: handed over by glucowatch's builder on 2026-12-09, clean; its one
   commit not on main landed as `7182da7`.
 
+- To fix (unattended, before the next food training): `scripts/finetune_food_encoder.py` line 238 exports with
+  PyTorch's legacy TorchScript ONNX path and warns that it is deprecated (seen in job 6819900). Move it to the
+  `dynamo=True` exporter and check the exported model still matches the app check (mae_card against mae_app).
+
 ## Jobs not of this repository's prefix
 
 - `6778293 food-r1` (running, gpu10) and `6778294 food-ft-fpb` (afterany on it): submitted by glucowatch's builder,
