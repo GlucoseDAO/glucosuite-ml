@@ -76,3 +76,39 @@ def test_every_stem_cuts_the_face_into_the_patches_it_says(stem, patch):
         age = kl.Graph(model, 0)(pixels())
     assert tokens.shape == (1, (kl.SIDE // patch) ** 2, 64) == model.pos.shape
     assert age.shape == (1, 1)
+
+
+def test_axial_lines_go_back_where_they_came_from():
+    torch.manual_seed(0)
+    model = kl.KronViT(4, 64, 2, 96, 32, "conv", "axial")
+    g = model.side
+    h = torch.randn(3, g * g, 64)
+    for i in range(4):
+        x = model.lines(h, i)
+        assert x.shape == (3 * g, g, 64)
+        assert torch.equal(model.unlines(x, i, 3), h)
+    rows, cols = model.lines(h, 0), model.lines(h, 1)
+    assert torch.equal(rows[1], h[0, g:2 * g])                         # second line: the second row, left to right
+    assert torch.equal(cols[1], h[0, 1::g])                            # second column, top to bottom
+    assert torch.equal(model.lines(h, 2)[1], h[0, g:2 * g].flip(0))    # right to left
+    assert torch.equal(model.lines(h, 3)[1], h[0, 1::g].flip(0))       # bottom to top
+
+
+def test_axial_first_layer_keeps_rows_apart_and_the_second_joins_them():
+    """Change the top-left patch. After the row layer, the bottom-left patch (another row) has heard nothing of it;
+    after the top-to-bottom column layer, where it reads last in the same column, it has."""
+    torch.manual_seed(0)
+    model = kl.KronViT(2, 64, 2, 96, 32, "linear", "axial").eval()
+    graph, seen = kl.Graph(model, 0), {}
+    for j, blk in enumerate(model.blocks):
+        blk.mlp.register_forward_hook(lambda mod, inp, out, j=j: seen.__setitem__(j, inp[0]))
+    bottom_left = model.side * (model.side - 1)
+    x, y = pixels(), pixels()
+    y[..., 0:32, 0:32] += 0.5
+    with torch.no_grad():
+        graph(x)
+        a = {j: seen[j][0, bottom_left].clone() for j in seen}
+        graph(y)
+        b = {j: seen[j][0, bottom_left].clone() for j in seen}
+    assert torch.equal(a[0], b[0])
+    assert float((a[1] - b[1]).abs().max()) > 1e-6

@@ -52,6 +52,7 @@ def main() -> None:
     ap.add_argument("--ff", type=int, default=704)
     ap.add_argument("--patch", type=int, default=32)
     ap.add_argument("--stem", default="conv", choices=("linear", "conv"))
+    ap.add_argument("--scan", default="raster", choices=("raster", "axial"))
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--teacher-dim", type=int, default=1024, help="DINOv3 ViT-L's pooled feature")
     ap.add_argument("--dtype", default="bf16", choices=("bf16", "fp16", "fp32"))
@@ -65,7 +66,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     dev = torch.device("cuda")
     torch.manual_seed(0)
-    model = kl.KronViT(args.layers, args.width, args.heads, args.ff, args.patch, args.stem)
+    model = kl.KronViT(args.layers, args.width, args.heads, args.ff, args.patch, args.stem, args.scan)
 
     # The training path against the export's path, one face, fp32, before the model moves.
     x1 = torch.rand(1, 3, kl.SIDE, kl.SIDE, generator=torch.Generator().manual_seed(1))
@@ -116,7 +117,7 @@ def main() -> None:
     report = {"what": "one optimiser step of the KronLSTM face-age student, random data",
               "gpu": torch.cuda.get_device_name(0), "capability": list(torch.cuda.get_device_capability(0)),
               "student": {"layers": args.layers, "width": args.width, "heads": args.heads, "ff": args.ff,
-                          "patch": args.patch, "stem": args.stem,
+                          "patch": args.patch, "stem": args.stem, "scan": args.scan,
                           "params": sum(p.numel() for p in model.parameters())},
               "batch": args.batch, "dtype": args.dtype, "teacher_dim": args.teacher_dim,
               "gpu_vs_cpu_scan_max_abs_diff": path_diff, "grads_finite": finite, "fp16_skipped_steps": skipped,

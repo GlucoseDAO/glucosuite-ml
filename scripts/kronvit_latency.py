@@ -40,10 +40,20 @@ CONVNEXT_REPO, CONVNEXT_FILE = "GlucoseDao/face-age-dinov3", "faceage_dinov3.onn
 
 
 class KronViT(nn.Module):
-    """Patches -> positions -> KronLSTM layers in alternating scan order -> norm -> mean pool -> age."""
+    """Patches -> positions -> KronLSTM layers in turning scan orders -> norm -> mean pool -> age.
 
-    def __init__(self, layers: int, width: int, heads: int, ff: int, patch: int = PATCH, stem: str = "linear") -> None:
+    ``scan`` "raster": every layer reads all the patches as one line, raster order and its reverse in turn (196 or 49
+    steps). "axial" (kron-fm/astra's suggestion): every layer reads each row, or each column, of the patch grid as a
+    line of its own from zero memory, the lines side by side in the batch, turning left to right, top to bottom, right
+    to left, bottom to top (14 or 7 steps).
+    """
+
+    def __init__(self, layers: int, width: int, heads: int, ff: int, patch: int = PATCH, stem: str = "linear",
+                 scan: str = "raster") -> None:
         super().__init__()
+        if scan not in ("raster", "axial"):
+            raise ValueError(f"scan must be raster or axial, got {scan!r}")
+        self.scan, self.side = scan, SIDE // patch
         from kron_core.blocks import KronLSTMBlock
         if patch not in (8, 16, 32):
             raise ValueError(f"patch must be 8, 16 or 32, got {patch}")
@@ -67,8 +77,31 @@ class KronViT(nn.Module):
         """The pooled feature through kron-fm's own (Triton, CUDA-only) layers: the training path."""
         h = self.embed(pixels).flatten(2).transpose(1, 2) + self.pos
         for i, blk in enumerate(self.blocks):
-            h = blk(h.flip(1), None).flip(1) if i % 2 else blk(h, None)
+            h = self.unlines(blk(self.lines(h, i), None), i, h.size(0))
         return self.norm(h).mean(1)
+
+    def lines(self, h: torch.Tensor, i: int) -> torch.Tensor:
+        """``h`` (N, n, D) in raster order -> the lines layer ``i`` reads, (N', L, D), each in its reading order."""
+        if self.scan == "raster":
+            return h.flip(1) if i % 2 else h
+        g, d = self.side, h.size(-1)
+        grid = h.reshape(-1, g, g, d)
+        if i % 4 in (1, 3):
+            grid = grid.transpose(1, 2)                 # columns become rows
+        x = grid.reshape(-1, g, d)
+        return x.flip(1) if i % 4 in (2, 3) else x
+
+    def unlines(self, x: torch.Tensor, i: int, batch: int) -> torch.Tensor:
+        """The inverse of :meth:`lines`: back to (N, n, D) in raster order."""
+        if self.scan == "raster":
+            return x.flip(1) if i % 2 else x
+        g, d = self.side, x.size(-1)
+        if i % 4 in (2, 3):
+            x = x.flip(1)
+        grid = x.reshape(batch, g, g, d)
+        if i % 4 in (1, 3):
+            grid = grid.transpose(1, 2)
+        return grid.reshape(batch, g * g, d)
 
     def forward(self, pixels: torch.Tensor) -> torch.Tensor:
         return self.head(self.features(pixels))
@@ -96,15 +129,11 @@ class Graph(nn.Module):
         batch = h.size(0)
         for i, (blk, mixer) in enumerate(zip(m.blocks, self.mix, strict=True)):
             layer = blk.mixer
-            rec = h.new_zeros(batch, layer.num_heads, layer.k_head_dim, layer.v_head_dim)
-            conv = h.new_zeros(batch, 2 * layer.key_dim + layer.value_dim, int(layer.qkv_conv1d.kernel_size[0]))
-            x = rms(blk.mixer_norm, h)
-            if i % 2:
-                x = x.flip(1)
+            x = m.lines(rms(blk.mixer_norm, h), i)
+            rec = x.new_zeros(x.size(0), layer.num_heads, layer.k_head_dim, layer.v_head_dim)
+            conv = x.new_zeros(x.size(0), 2 * layer.key_dim + layer.value_dim, int(layer.qkv_conv1d.kernel_size[0]))
             mixed = mixer(x, rec, conv)[0] if self.chunk else mixer(x, None, rec, conv)[0]
-            if i % 2:
-                mixed = mixed.flip(1)
-            h = h + mixed
+            h = h + m.unlines(mixed, i, batch)
             h = h + blk.mlp(rms(blk.mlp_norm, h))
         return m.head(rms(m.norm, h).mean(1))
 
@@ -148,6 +177,7 @@ def main() -> None:
     ap.add_argument("--ff", type=int, default=704)
     ap.add_argument("--patch", type=int, default=PATCH, help="stride of the patches: 16 gives 196, 32 gives 49")
     ap.add_argument("--stem", default="linear", choices=("linear", "conv"))
+    ap.add_argument("--scan", default="raster", choices=("raster", "axial"))
     ap.add_argument("--chunks", default="0,4", help="0 = PlainKronMixer, N = ChunkedKronMixer(N)")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--runs", type=int, default=11)
@@ -157,7 +187,8 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(args.seed)
     torch.set_num_threads(args.threads)
-    model = KronViT(args.layers, args.width, args.heads, args.ff, args.patch, args.stem).eval()
+    model = KronViT(args.layers, args.width, args.heads, args.ff, args.patch, args.stem,
+                    args.scan).eval()
     stack = sum(p.numel() for p in model.blocks.parameters())
     total = sum(p.numel() for p in model.parameters())
     x = torch.rand(1, 3, SIDE, SIDE, generator=torch.Generator().manual_seed(args.seed + 1))
@@ -185,7 +216,7 @@ def main() -> None:
     rows.append({"model": "ConvNeXt-tiny (published face-age-dinov3)", **ref})
     report = {"what": "warm and cold ONNX Runtime CPU latency, random weights, one 224x224 face",
               "student": {"layers": args.layers, "width": args.width, "heads": args.heads, "ff": args.ff,
-                          "patches": (SIDE // args.patch) ** 2, "patch": args.patch, "stem": args.stem,
+                          "patches": (SIDE // args.patch) ** 2, "patch": args.patch, "stem": args.stem, "scan": args.scan,
                           "stack_params": stack, "total_params": total},
               "threads": args.threads, "runs": args.runs, "opset": args.opset, "rows": rows}
     (args.out / "latency.json").write_text(json.dumps(report, indent=2) + "\n")

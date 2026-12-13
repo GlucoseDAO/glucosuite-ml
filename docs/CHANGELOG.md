@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `kronvit_latency.py`/`kronvit_step.py --scan axial`: each KronLSTM layer reads the patch grid row by row or column by column, the lines side by side (kron-fm/astra's suggestion), 7 steps a layer instead of 49; two tests.
 - `scripts/kronvit_step.py`: one timed bf16/fp16/fp32 training step of the KronLSTM face-age student on a GPU, after checking kron-fm's GPU path against the CPU scan; `KronViT.features` is the training path.
 - `scripts/faceage_teacher_outputs.py`: a fine-tuned face-age teacher run once over every training face of several prepared sets (taken once each, dropped ids left out, a conflicting label refused), writing its age and pooled features per face for students to learn from; three tests.
 - `scripts/kronvit_latency.py --patch 32 --stem conv`: the KronLSTM face-age student timed with 49 patches and with a small CNN front end; one more test.
