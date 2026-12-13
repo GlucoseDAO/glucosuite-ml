@@ -1222,3 +1222,16 @@ the same held faces as round 3's ConvNeXt (`results/faceage-dinov3cnt-v3`, 4.30 
 
 The teacher passed the round-3 ConvNeXt after epoch 2. Job 6848198 waits on it (afterok) and writes its ages and
 features for 390,254 faces (`faceage_teacher_outputs.py`) to `results/faceage-teacher-vitl16/outputs/`.
+
+Epoch 4 held MAE 4.11. APPA-REAL test (1,978 faces, never trained on), crop 0.8 chosen on APPA valid; paired
+differences over the same faces with a 95 % bootstrap:
+
+| Model | APPA MAE | Teacher minus it | 60+ MAE / signed | Beauty filter MAE |
+|---|---|---|---|---|
+| ViT-L teacher | 4.41 [4.23, 4.60] | | 6.34 / -4.08 | 4.61 |
+| MiVOLO v2 (crop 0.65) | 4.61 | -0.19 [-0.35, -0.05] | 7.13 / | 4.81 |
+| Average of rounds 2 and 3 | 4.57 | -0.16 [-0.30, -0.02] | 7.02 / | 4.86 |
+
+The teacher alone beats MiVOLO on APPA, the first single model of ours to do so, and is steadier under the beauty
+filter (mean shift -0.11 years). It is 1.2 GB as ONNX, so it is the teacher, not the phone model. AgeDB (job
+6849985, CPU ONNX) decides how it stands against the average's 5.40.
