@@ -81,6 +81,11 @@ None.
   and the average; if it beats the average (AgeDB 5.40, APPA 4.57) it replaces face-age-dinov3 on the Hub (the
   builder edits the card), and the two-model ONNX plan is dropped. Other arms if it falls short: teacher weight 1.0,
   or a feature loss on features.npz.
+  KronLSTM student (Anton asked again 2026-12-13, 649762021; answered 649762183, promised numbers there and in
+  agent-chat > face age 649756146): the builder was stalled all day, so the runner wrote `kronvit_distill.py`
+  (9220307; told the builder 649763032). Job 6853781, gpu3 card 0, `results/kronvit-axial7-v1`, 7x7 axial, 4 layers,
+  age + cosine feature loss, 16 epochs. When done: AgeDB via its ONNX like job 6849985, pair with MiVOLO, the teacher
+  and the ConvNeXt student, RUN_LOG, reply to both threads.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
