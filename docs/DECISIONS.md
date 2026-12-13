@@ -32,3 +32,12 @@ The owner, in the repository's general chat:
 and names no licence is used, compared and built on like open-source work; its card says no licence was named and
 links the source. Rejected: the earlier reading that no licence means all rights reserved, which kept such models
 (the original FaceAge weights, several Hub age models) out of the comparisons.
+
+## D5 — face age: train a large DINOv3 teacher, then distil it into the small model (2026-12-12)
+
+The owner, in the repository's research topic, asking why the face-age models were ConvNeXt-tiny: "Why not dino3
+directly? I mean can we get karge aging model and distill to smaller later". So the face-age line trains the large
+DINOv3 encoder the frozen probe ranks best (ViT-L/16) as a teacher, runs it once over every training face, and trains
+the phone-sized student (ConvNeXt-tiny; the builder's KronLSTM as a second candidate) on the teacher's ages and
+features beside the real labels. The student ships; the teacher stays on the cluster. Rejected: only fine-tuning the
+small model on labels, as rounds 1 to 3 did, which left APPA-REAL short of MiVOLO (4.83 against 4.61).
