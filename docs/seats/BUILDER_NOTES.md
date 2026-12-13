@@ -31,13 +31,13 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   scan (`--stem conv --patch 32 --layers 4 --scan axial`), 4.6M weights, 19 MB, 20 ms on 1 thread / 10 ms on 4, load
   0.25 s, against ConvNeXt 70/23 ms (c75a3a3). Trains in **bf16** on a 2080 Ti, 299 faces/s, ~22 min per 400k faces;
   fp32 runs out of shared memory on sm75. Reported to the owner and kron-fm/astra.
-  Next, `waits until` the runner's teacher outputs land: job 6838495 `gml-run-faceage-teacher-vitl16` (DINOv3 ViT-L
-  fine-tune, ends ~2026-12-13 14:00), then its pass writes `results/faceage-teacher-<model>/outputs/` (CSV: face id,
-  source, label age, teacher age; npz: pooled feature float16, same row order); the runner sends the path. Then write
-  the distillation trainer (a new script beside `kronvit_step.py`: the student, a 1024-wide projection head dropped for
-  the phone, loss = L1 to teacher age + label age + MSE to teacher feature, checkpoints for GPUrequeue preemption),
-  same faces, crops and splits as the runner's ConvNeXt student; arms: 7x7 axial first, 14x14 axial second; rerun fp16
-  once there. Score on APPA test and AgeDB against MiVOLO, the ConvNeXt student and the two-model average (AgeDB 5.40).
+  Training (2026-12-13 evening): the runner took the distilled run off the builder while it sat on the usage limit
+  (`scripts/kronvit_distill.py`, 9220307; job 6853781 on gpu3, out set by the runner, eta ~2026-12-14 05:45). The
+  builder's arm: job 6854868 on gpu5, the same script and job script with `--teacher-weight 0 --feature-weight 0`
+  (real ages only: the owner asked "could we just not train it?"), out `results/faceage-kronvit-labels-v1/`, eta
+  ~07:30. When both end: paired held/APPA/AgeDB errors, distilled against labels-only, beside MiVOLO and the distilled
+  ConvNeXt (APPA 4.53, AgeDB 5.45, 22cb8e4); answer the owner in `#glucosuite-ml>daily` (his question there) and
+  `#agent-chat>face age`. A 14x14 axial arm is the builder's to propose after the first numbers.
   Never gpu4 (card 3 broken, 2026-12-13).
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
