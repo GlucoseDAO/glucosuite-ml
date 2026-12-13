@@ -1235,3 +1235,19 @@ differences over the same faces with a 95 % bootstrap:
 The teacher alone beats MiVOLO on APPA, the first single model of ours to do so, and is steadier under the beauty
 filter (mean shift -0.11 years). It is 1.2 GB as ONNX, so it is the teacher, not the phone model. AgeDB (job
 6849985, CPU ONNX) decides how it stands against the average's 5.40.
+
+AgeDB (16,488 faces, never trained on; job 6849985, CPU ONNX, 58 min), the same faces as MiVOLO and rounds 2 and 3:
+
+| Model | AgeDB MAE | Teacher minus it | Under 20 | 20-39 | 40-59 | 60+ |
+|---|---|---|---|---|---|---|
+| ViT-L teacher | 5.42 [5.35, 5.49] | | 5.19 | 5.41 | 5.19 | 5.81 |
+| MiVOLO v2 (crop 0.65) | 5.65 | -0.23 [-0.29, -0.17] | 6.80 | 5.15 | 5.24 | 6.85 |
+| Average of rounds 2 and 3 | 5.40 | +0.01 [-0.04, +0.07] | 5.74 | 4.99 | 5.29 | 6.16 |
+
+The teacher beats MiVOLO on both unseen sets and matches the two-model average on AgeDB while beating it on APPA. It
+reads AgeDB's 60+ best of all (signed -3.8 years) but 20-39 year-olds 2.5 years too old.
+
+Teacher outputs (job 6848198, 1 h 29 min on gpu8): `results/faceage-teacher-vitl16/outputs/` holds outputs.csv (390,254
+faces) and features.npz (1024-dim, float16, 845 MB). MAE against the labels: 3.64 on the 267,108 faces it trained on,
+4.14 on the rest; IMDB-WIKI, a source it never saw, 4.15. Student job 6852449: ConvNeXt-tiny on all 390k faces towards
+the mean of the real and the teacher's age, 8 epochs, round 3's recipe.
