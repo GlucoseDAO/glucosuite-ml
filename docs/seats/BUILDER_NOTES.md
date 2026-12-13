@@ -25,11 +25,20 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   (asked in `#glucosuite-ml>research`, 2026-12-12); never an MCD-rPPG or UBFC face. When it comes: rerun the package
   with `--reference`, check our own pipeline reads it within the error, republish, tell glucowatch/lead.
 - KronLSTM vision student for face age (the owner asked 2026-12-12 whether KronLSTM can be built ViT-style with
-  DINOv3; proposed in `#glucosuite-ml>general chat`, default yes unless he says no): a Vision-LSTM-style model
-  (arXiv 2406.04303) of about 10M weights from kron-fm's `BiKronLSTMBlock`, distilled from the runner's DINOv3 teacher
-  (the runner's RM16 distillation plan; reuse its teacher outputs: `results/faceage-teacher-<model>/outputs/`, a CSV of face id, source, label age, teacher age, and the pooled feature as float16 npz in the same row order; the runner sends the path; teacher probe job 6837058), scored against its ConvNeXt student on APPA and
-  AgeDB. `waits until` the runner has picked the teacher. Asked kron-fm/astra (2026-12-12, `#agent-chat>kron-fm`, on the owner's word) about the design, sm75 kernels and whether an A100 helps; answered: yes, one 2080 Ti, no A100 for now; phone speed is the first risk. Latency v1 (job 6840093): 3.6-8.5x slower than ConvNeXt on CPU, reported. v2 (job 6840397, `benchmark/kronvit-latency-v2/`): 49 patches, and a CNN stem with 4 KronLSTM layers; reported: CNN stem + 4 layers over 49 patches, 29 ms, as fast as the ConvNeXt. Step (job 6840459, 90c59a1): bf16 299 faces/s on a 2080 Ti, fp32 out of shared memory. Axial scans (job 6841421, c75a3a3): 7x7 axial 20/10 ms, the fastest. Next: the pilot, 7x7 axial first, 14x14 axial second, bf16, when the runner's teacher outputs land; rerun fp16 there once; never gpu4 (card 3 broken). First step then: do kron-fm's Triton kernels run on a
-  2080 Ti (sm75)? Unknown. Then the ONNX size of 196 patches unrolled both ways (`PlainKronMixer`).
+  DINOv3; default yes, he has not said no). Done, all on random weights (RUN_LOG "Face age with a KronLSTM backbone"):
+  `scripts/kronvit_latency.py` (CPU ONNX latency vs the published ConvNeXt), `scripts/kronvit_step.py` (one timed GPU
+  step); best shape: CNN stem to a 7x7 grid + 4 kron-fm `KronLSTMBlock` (256 wide, 4x64 heads, FF 704), **axial**
+  scan (`--stem conv --patch 32 --layers 4 --scan axial`), 4.6M weights, 19 MB, 20 ms on 1 thread / 10 ms on 4, load
+  0.25 s, against ConvNeXt 70/23 ms (c75a3a3). Trains in **bf16** on a 2080 Ti, 299 faces/s, ~22 min per 400k faces;
+  fp32 runs out of shared memory on sm75. Reported to the owner and kron-fm/astra.
+  Next, `waits until` the runner's teacher outputs land: job 6838495 `gml-run-faceage-teacher-vitl16` (DINOv3 ViT-L
+  fine-tune, ends ~2026-12-13 14:00), then its pass writes `results/faceage-teacher-<model>/outputs/` (CSV: face id,
+  source, label age, teacher age; npz: pooled feature float16, same row order); the runner sends the path. Then write
+  the distillation trainer (a new script beside `kronvit_step.py`: the student, a 1024-wide projection head dropped for
+  the phone, loss = L1 to teacher age + label age + MSE to teacher feature, checkpoints for GPUrequeue preemption),
+  same faces, crops and splits as the runner's ConvNeXt student; arms: 7x7 axial first, 14x14 axial second; rerun fp16
+  once there. Score on APPA test and AgeDB against MiVOLO, the ConvNeXt student and the two-model average (AgeDB 5.40).
+  Never gpu4 (card 3 broken, 2026-12-13).
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
