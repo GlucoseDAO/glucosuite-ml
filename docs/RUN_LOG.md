@@ -1192,3 +1192,19 @@ the distillation's: an age and a 1,024-wide teacher feature). The CNN front end 
 Astra's 196-patch design in fp32 hit the same shared-memory limit. Kron-fm's training path matched the CPU scan the
 ONNX export uses within 4.5e-7 on one face. Read: the pilot trains in bf16 on one 2080 Ti, an epoch in under half
 an hour; no A100 is needed.
+
+Axial scans (kron-fm/astra's suggestion: each layer reads the grid's rows or columns as separate lines side by side,
+turning left to right, top to bottom, right to left, bottom to top), job 6841421, `benchmark/kronvit-latency-v3/`,
+code 98f0ab3, every export within 1.5e-7 of the torch scan. The step-by-step export, CNN front end, 4 layers; ConvNeXt
+timed in the same job at 69-72 ms and 22-24 ms:
+
+| Grid, scan | Steps a layer | MB | Load, s | Warm, 1 thread, ms | Warm, 4 threads, ms |
+|---|---|---|---|---|---|
+| 7 x 7, raster | 49 | 18.0 | 1.96 | 25 | 20 |
+| 7 x 7, axial | 7 | 19.0 | 0.25 | 20 | 10 |
+| 14 x 14, axial | 14 | 19.0 | 0.40 | 68 | 25 |
+
+Read: on the 7 x 7 grid the axial student is 3.5 times faster than the ConvNeXt on one thread and twice as fast on
+four, and loads in a quarter of a second; the 14 x 14 grid (four times the patches) costs what the ConvNeXt costs.
+Axial changes which patches meet in a layer, so it must be trained the way it is exported. The pilot trains the
+7 x 7 axial shape first, the 14 x 14 one as a second arm.
