@@ -1251,3 +1251,22 @@ Teacher outputs (job 6848198, 1 h 29 min on gpu8): `results/faceage-teacher-vitl
 faces) and features.npz (1024-dim, float16, 845 MB). MAE against the labels: 3.64 on the 267,108 faces it trained on,
 4.14 on the rest; IMDB-WIKI, a source it never saw, 4.15. Student job 6852449: ConvNeXt-tiny on all 390k faces towards
 the mean of the real and the teacher's age, 8 epochs, round 3's recipe.
+
+## Face-age student: ConvNeXt-tiny distilled from the ViT-L teacher (runner, 2026-12-13)
+
+Job 6852449 (`faceage_finetune.py --teacher-outputs`, teacher weight 0.5, 8 epochs, 390k faces, gpu8),
+`results/faceage-student-cnt-v1`: held MAE 4.12 (round-3 ConvNeXt 4.30), crop 0.65 chosen on APPA valid, ONNX within
+2.3e-5 years of torch, 111 MB. AgeDB scored by job 6854146 (CPU ONNX, crop 0.65). Paired over the same faces,
+bootstrap 2,000 over faces, seed 0; "gap" is the other model's MAE minus the student's (positive: the student is better):
+
+| Set | Student | MiVOLO | Gap | Teacher | Gap | v2+v3 average | Gap | Published v2 | Gap |
+|---|---|---|---|---|---|---|---|---|---|
+| APPA-REAL test, 1,978 | 4.53 | 4.61 | 0.08 [-0.08, 0.23] | 4.41 | -0.11 [-0.26, 0.02] | 4.57 | 0.05 [-0.04, 0.14] | 4.70 | 0.17 [0.05, 0.30] |
+| AgeDB, 16,488 | 5.45 | 5.65 | 0.20 [0.14, 0.25] | 5.42 | -0.03 [-0.08, 0.02] | 5.40 | -0.05 [-0.08, -0.01] | 5.60 | 0.15 [0.10, 0.20] |
+
+APPA beautified at 0.8: 4.91 (shift -0.08 years, mean absolute 1.36).
+
+Read: one 111 MB ConvNeXt now does what took the 1.2 GB teacher: level with it on both sets within the intervals,
+ahead of the published model on both and of MiVOLO on AgeDB. It ties the two-model average on APPA and trails it on
+AgeDB by 0.05 years at half the size and time, so it misses the bar set in the notes (beat the average on both). The
+teacher-weight 1.0 arm (job 6854300) runs next; the better student goes to the Hub as the next face-age-dinov3.
