@@ -1208,3 +1208,17 @@ Read: on the 7 x 7 grid the axial student is 3.5 times faster than the ConvNeXt 
 four, and loads in a quarter of a second; the 14 x 14 grid (four times the patches) costs what the ConvNeXt costs.
 Axial changes which patches meet in a layer, so it must be trained the way it is exported. The pilot trains the
 7 x 7 axial shape first, the 14 x 14 one as a second arm.
+
+## Face-age teacher (ViT-L/16), epochs 1 to 3 (runner, 2026-12-13)
+
+Job 6838495 (`faceage_finetune.py`, fp32, gradient checkpointing, train-v3 minus `drop.txt`), held MAE in years on
+the same held faces as round 3's ConvNeXt (`results/faceage-dinov3cnt-v3`, 4.30 after 8 epochs):
+
+| Epoch | Train L1 | Held MAE | AFAD | B3FD | UTK | LAGENDA |
+|---|---|---|---|---|---|---|
+| 1 | 5.12 | 4.72 | 3.54 | 5.05 | 5.08 | 4.43 |
+| 2 | 4.49 | 4.27 | 3.22 | 4.58 | 4.48 | 4.09 |
+| 3 | 4.14 | 4.15 | 3.11 | 4.45 | 4.34 | 4.04 |
+
+The teacher passed the round-3 ConvNeXt after epoch 2. Job 6848198 waits on it (afterok) and writes its ages and
+features for 390,254 faces (`faceage_teacher_outputs.py`) to `results/faceage-teacher-vitl16/outputs/`.
