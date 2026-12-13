@@ -72,18 +72,20 @@ None.
   (4.57). Next, unattended: one ONNX that runs both (input at v2's crop 0.8, resize_short 280; inside the graph
   centre-crop 182 px and resize to 224 for v3), checked against the per-face means, then on the Hub as its own
   model beside face-age-dinov3. Stage-2 on exact ages and the flip average are still untried.
-- Distillation (Anton, 2026-12-12, 649595100): 1) frozen probe picks the teacher (job 6837058, 440e056,
-  `results/faceage-probe-v1/probe.json`); 2) fine-tune it on gpu8 with checkpoints; 3) its pass over all ~400k
-  faces (train-v2 + train-v3, minus AgeDB and APPA overlaps) writes `results/faceage-teacher-<model>/outputs/`
-  (CSV of id, source, age, teacher age + float16 pooled features in an npz, same rows) and the builder gets the
-  path (649595504) for its KronLSTM student; 4) distil ConvNeXt-tiny; score APPA + AgeDB vs MiVOLO and the
-  v2+v3 average (AgeDB 5.40). The two-model file waits on this.
-  Step 3's script is `scripts/faceage_teacher_outputs.py` (--train train-v3 --train train-v2, --drop both drop.txt:
-  390,254 faces, no label conflicts; --teacher-train train-v3 --teacher-drop train-v3/drop.txt); run it on gpu8 card 1
-  after job 6838495 ends.
-  Step 4: `faceage_finetune.py --teacher-outputs <outputs.csv> --teacher-weight 0.5 --model
-  facebook/dinov3-convnext-tiny-pretrain-lvd1689m` (390k faces, about 2x round 3's). Teacher held MAE after epoch 2:
-  4.27 (round 3 ConvNeXt after 8: 4.30).
+- Distillation (Anton, 2026-12-12, 649595100; DECISIONS D5). State 2026-12-13 15:00:
+  1) probe picked ViT-L (`results/faceage-probe-v1/probe.json`). 2) teacher job 6838495 done:
+  `results/faceage-teacher-vitl16/` (ckpt.pt 3.6 GB, faceage_dinov3.onnx 1.2 GB, crop 0.8), held 4.11, APPA 4.41,
+  beats MiVOLO by 0.19 [0.05, 0.35] and the v2+v3 average by 0.16 (RUN_LOG ef041cd). 3) job 6848198 (gpu8 card 1,
+  `faceage_teacher_outputs.py`) writes `results/faceage-teacher-vitl16/outputs/` (outputs.csv, features.npz,
+  summary.json; 390,254 faces, 267,108 the teacher trained on). When done: update its eta from the measured rate,
+  log it, and send the builder the path (`#glucosuite-ml`, mention it; promised in 649595504; reply-by for "taken").
+  Job 6849985 (compute, CPU ONNX) scores the teacher on AgeDB into `results/faceage-agedb-teacher-vitl16/`; pair
+  with MiVOLO (`faceage-agedb-v1-mivolo-c0.65/faces.csv`) and the v2+v3 average (`faceage-agedb-v{2,3}-ours`),
+  log it, post the result to `#glucosuite-ml>research`. 4) then the student, on gpu8 card 1:
+  `faceage_finetune.py --teacher-outputs .../outputs/outputs.csv --teacher-weight 0.5 --model
+  facebook/dinov3-convnext-tiny-pretrain-lvd1689m --epochs 8 --appa .../raw/faceage/appa-real` (round 3's recipe,
+  2x the faces: ~4.5 h); score APPA + AgeDB against MiVOLO, the teacher and the average. If it beats the average,
+  it replaces the two-model ONNX plan and goes on the Hub as the next face-age-dinov3.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
