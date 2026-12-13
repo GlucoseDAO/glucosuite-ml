@@ -15,6 +15,10 @@ crops of 224 px (scale 0.3 to 1 of the face crop, so tight and loose framings bo
 beauty filter (`faceage_score.beautify`) on 30 % of the faces. A checkpoint is
 written after every epoch and picked up again by a rerun with the same OUT_DIR, so a preempted job resumes.
 
+Distillation: `--teacher-outputs OUTPUTS_CSV` (from `faceage_teacher_outputs.py`) in place of `--train` trains on its
+rows, each face read from its own `train_dir`, towards a blend of the real age and the teacher's age
+(`--teacher-weight`, 0.5 by default); held and APPA-REAL scores stay on the real age.
+
 Scored after each epoch on the held tenth; at the end, once, on APPA-REAL's test split (1,978 faces, real age), at the
 crop share (1.0, 0.8, 0.65 or 0.5 of each side, centre) chosen on APPA-REAL's valid split, beside guessing the
 training mean, and again with every test face through the beauty filter at strength 0.8, with the mean shift in
@@ -119,6 +123,18 @@ def predict(net, imgs: list, batch: int, workers: int, half: bool = True) -> np.
     return np.concatenate(out)
 
 
+def blend_target(age: np.ndarray, teacher: np.ndarray, weight: float) -> np.ndarray:
+    """The age a student learns towards: the real age, moved by `weight` towards the teacher's (distillation)."""
+    age, teacher = np.asarray(age, np.float32), np.asarray(teacher, np.float32)
+    if age.shape != teacher.shape:
+        raise ValueError(f"{age.shape} ages and {teacher.shape} teacher ages")
+    if not 0.0 <= weight <= 1.0:
+        raise ValueError(f"weight {weight} is not between 0 and 1")
+    if not (np.isfinite(age).all() and np.isfinite(teacher).all()):
+        raise ValueError("non-finite ages")
+    return ((1 - weight) * age + weight * teacher).astype(np.float32)
+
+
 def score(pred: np.ndarray, truth: np.ndarray, n: int = 2000) -> dict:
     a = np.abs(pred - truth)
     rng = np.random.default_rng(0)
@@ -131,7 +147,10 @@ def score(pred: np.ndarray, truth: np.ndarray, n: int = 2000) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--train", type=Path, required=True)
+    ap.add_argument("--train", type=Path, help="a prepared face set (img/, labels.csv); or give --teacher-outputs")
+    ap.add_argument("--teacher-outputs", type=Path, help="faceage_teacher_outputs.py's outputs.csv: train on its rows "
+                    "(each face from its own train_dir) towards a blend of the real age and the teacher's")
+    ap.add_argument("--teacher-weight", type=float, default=0.5, help="how far the training target moves from the real age to the teacher's (0 to 1)")
     ap.add_argument("--appa", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model", default="facebook/dinov3-vits16-pretrain-lvd1689m")
@@ -152,7 +171,16 @@ def main() -> None:
     torch.cuda.init()
     a.out.mkdir(parents=True, exist_ok=True)
 
-    lab = pl.read_csv(a.train / "labels.csv")
+    if (a.train is None) == (a.teacher_outputs is None):
+        raise SystemExit("give exactly one of --train and --teacher-outputs")
+    if not 0.0 <= a.teacher_weight <= 1.0:
+        raise SystemExit("--teacher-weight must be between 0 and 1")
+    if a.teacher_outputs:
+        lab = pl.read_csv(a.teacher_outputs)
+        if lab["teacher_age"].is_null().any() or not np.isfinite(lab["teacher_age"].to_numpy()).all():
+            raise SystemExit(f"{a.teacher_outputs} has missing or non-finite teacher ages; nothing trained")
+    else:
+        lab = pl.read_csv(a.train / "labels.csv").with_columns(pl.lit(str(a.train)).alias("train_dir"))
     if a.drop:
         drop = {l.strip() for l in a.drop.read_text().splitlines() if l.strip() and not l.startswith("#")}
         unknown = sorted(drop - set(lab["id"].to_list()))
@@ -161,9 +189,12 @@ def main() -> None:
         lab = lab.filter(~pl.col("id").is_in(drop))
         print(f"left out {len(drop)} faces named in {a.drop}", flush=True)
     tr, he = lab.filter(pl.col("split") == "train"), lab.filter(pl.col("split") == "held")
-    tr_paths = [a.train / "img" / f"{i}.jpg" for i in tr["id"]]
-    he_paths = [a.train / "img" / f"{i}.jpg" for i in he["id"]]
+    tr_paths = [Path(d) / "img" / f"{i}.jpg" for d, i in zip(tr["train_dir"], tr["id"])]
+    he_paths = [Path(d) / "img" / f"{i}.jpg" for d, i in zip(he["train_dir"], he["id"])]
     tr_age, he_age = tr["age"].to_numpy().astype(np.float32), he["age"].to_numpy().astype(np.float32)
+    # the training target: the real age, or with a teacher a blend of it and the teacher's age (held scores stay on
+    # the real age)
+    tr_target = tr_age if not a.teacher_outputs else blend_target(tr_age, tr["teacher_age"].to_numpy(), a.teacher_weight)
 
     net = Net.build(a.model).cuda()
     if a.grad_checkpoint:
@@ -174,7 +205,7 @@ def main() -> None:
     net.age_sd.fill_(float(tr_age.std()))
     opt = torch.optim.AdamW([{"params": net.enc.parameters(), "lr": a.lr},
                              {"params": net.head.parameters(), "lr": a.lr * 20}], weight_decay=0.05)
-    dl = loader(tr_paths, tr_age, True, a.batch, a.workers, a.seed)
+    dl = loader(tr_paths, tr_target, True, a.batch, a.workers, a.seed)
     total = a.epochs * len(dl)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: 0.5 * (1 + math.cos(math.pi * min(s, total) / total)))
     scaler = torch.amp.GradScaler("cuda", enabled=half)
@@ -232,6 +263,7 @@ def main() -> None:
     td.with_columns(pl.Series("pred", tp), pl.Series("pred_beautified", tb)).select(
         "id", "age", "pred", "pred_beautified").write_csv(a.out / "appa_test.csv")
     scores = {"model": a.model, "epochs": a.epochs, "precision": a.precision, "train_faces": tr.height, "dropped_file": str(a.drop or ""),
+              "teacher_outputs": str(a.teacher_outputs or ""), "teacher_weight": a.teacher_weight if a.teacher_outputs else 0.0,
               "train_by_source": dict(tr.group_by("source").len().iter_rows()),
               "crop": {"chosen": frac, "valid_mae": {str(k): round(v, 2) for k, v in v_err.items()}},
               "appa_test": score(tp, truth), "guess_train_mean": score(np.full(len(truth), float(tr_age.mean())), truth),

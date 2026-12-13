@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- faceage_finetune: `--teacher-outputs` and `--teacher-weight` train a student on the teacher's faces towards a blend of the real age and the teacher's (distillation, D5); held and APPA-REAL scores stay on the real age; tests of the blend.
 - `kronvit_latency.py`/`kronvit_step.py --scan axial`: each KronLSTM layer reads the patch grid row by row or column by column, the lines side by side (kron-fm/astra's suggestion), 7 steps a layer instead of 49; two tests.
 - `scripts/kronvit_step.py`: one timed bf16/fp16/fp32 training step of the KronLSTM face-age student on a GPU, after checking kron-fm's GPU path against the CPU scan; `KronViT.features` is the training path.
 - `scripts/faceage_teacher_outputs.py`: a fine-tuned face-age teacher run once over every training face of several prepared sets (taken once each, dropped ids left out, a conflicting label refused), writing its age and pooled features per face for students to learn from; three tests.

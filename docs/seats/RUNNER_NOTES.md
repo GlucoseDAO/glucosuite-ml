@@ -81,6 +81,9 @@ None.
   Step 3's script is `scripts/faceage_teacher_outputs.py` (--train train-v3 --train train-v2, --drop both drop.txt:
   390,254 faces, no label conflicts; --teacher-train train-v3 --teacher-drop train-v3/drop.txt); run it on gpu8 card 1
   after job 6838495 ends.
+  Step 4: `faceage_finetune.py --teacher-outputs <outputs.csv> --teacher-weight 0.5 --model
+  facebook/dinov3-convnext-tiny-pretrain-lvd1689m` (390k faces, about 2x round 3's). Teacher held MAE after epoch 2:
+  4.27 (round 3 ConvNeXt after 8: 4.30).
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
