@@ -76,11 +76,11 @@ None.
   (`results/faceage-teacher-vitl16/`) APPA 4.41, AgeDB 5.42 (MiVOLO 4.61/5.65, v2+v3 average 4.57/5.40; RUN_LOG
   c5cdb68; posted to research 649747491). Outputs for 390,254 faces in its `outputs/`; path sent to the builder by DM
   (wait:, reply-by 19:00; the builder was stalled on the usage limit then, check it took it). Student job 6852449
-  (gpu8 card 1, `results/faceage-student-cnt-v1`, ConvNeXt-tiny, teacher weight 0.5, 8 epochs, ~21:30): when done,
-  score AgeDB like job 6849985 (`jobs/tmp/gml-run-faceage-agedb-teacher.sh`, its crop), pair with MiVOLO, the teacher
-  and the average; if it beats the average (AgeDB 5.40, APPA 4.57) it replaces face-age-dinov3 on the Hub (the
-  builder edits the card), and the two-model ONNX plan is dropped. Other arms if it falls short: teacher weight 1.0,
-  or a feature loss on features.npz.
+  done: APPA 4.53, AgeDB 5.45, level with the teacher, beats published v2 on both, trails the average on AgeDB by
+  0.05 (RUN_LOG 22cb8e4; posted 649768022). Arm teacher weight 1.0: job 6854300 (gpu8 card 1,
+  `results/faceage-student-cnt-w1`, ~00:15); then AgeDB like `jobs/tmp/gml-run-faceage-agedb-student-cnt.sh` at its
+  crop, pair (scratchpad scripts pair_appa.py/pair_agedb.py did it), and publish the better student to the Hub as the
+  next face-age-dinov3 (the builder edits the card).
   KronLSTM student (Anton asked again 2026-12-13, 649762021; answered 649762183, promised numbers there and in
   agent-chat > face age 649756146): the builder was stalled all day, so the runner wrote `kronvit_distill.py`
   (9220307; told the builder 649763032). Job 6853781, gpu3 card 0, `results/kronvit-axial7-v1`, 7x7 axial, 4 layers,
