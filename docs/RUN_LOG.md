@@ -1270,3 +1270,35 @@ Read: one 111 MB ConvNeXt now does what took the 1.2 GB teacher: level with it o
 ahead of the published model on both and of MiVOLO on AgeDB. It ties the two-model average on APPA and trails it on
 AgeDB by 0.05 years at half the size and time, so it misses the bar set in the notes (beat the average on both). The
 teacher-weight 1.0 arm (job 6854300) runs next; the better student goes to the Hub as the next face-age-dinov3.
+
+## Visual KronLSTM face-age students, with and without the teacher (runner and builder, 2026-12-14)
+
+The 7 x 7 axial KronViT of the latency sections (CNN front end, 4 KronLSTM layers 4 x 64, 4.62M weights, ONNX 17.9 MB),
+trained from nothing for 16 epochs on the teacher's 349k training faces in bf16 (`kronvit_distill.py`, 9220307):
+**distilled** (job 6853781, `results/kronvit-axial7-v1`: age target halfway to the teacher's, plus a cosine loss to its
+1,024-wide feature) and **labels only** (the builder's job 6854868, `results/faceage-kronvit-labels-v1`: real ages, no
+feature loss). Each export within 2e-6 years of its GPU model. AgeDB by jobs 6880893 and 6880894 (CPU ONNX, each at
+its APPA-chosen crop: 0.5 distilled, 0.65 labels only). MAE in years, paired gaps with bootstrap 95 % intervals
+(2,000 over faces, seed 0); a positive gap means the first-named model errs more:
+
+| Set | Distilled | Labels only | Labels minus distilled | ConvNeXt student | Distilled minus ConvNeXt | MiVOLO |
+|---|---|---|---|---|---|---|
+| APPA-REAL test, 1,978 | 6.37 | 6.68 | 0.31 [0.11, 0.50] | 4.53 | 1.85 [1.65, 2.04] | 4.61 |
+| AgeDB, 16,488 | 7.38 | 6.98 | -0.39 [-0.46, -0.32] | 5.45 | 1.93 [1.84, 2.00] | 5.65 |
+| APPA 60 and over, 206 | 8.39 | 9.89 | | 7.22 | | 7.13 |
+| AgeDB 60 and over, 4,019 | 9.50 | 9.10 | | 6.15 | | 6.85 |
+
+Held MAE after 16 epochs: 5.45 distilled, 5.63 labels only. Beauty filter at 0.8 on APPA: shift -1.25 years distilled,
+-0.83 labels only (ConvNeXt student -0.08).
+
+Read: a visual KronLSTM trained from nothing on 349k faces stays about 1.9 years behind the pretrained ConvNeXt on
+both sets, and moves more under a beauty filter. The teacher helps on APPA-REAL and hurts on AgeDB; the two crops
+differ, so that split is not settled. Speed was its case (7x7 axial 20 ms on one CPU thread against 66 ms), not
+accuracy. Next arms (2026-12-15): the reversed direction order, 8 layers, 2 x 128 and 8 x 32 heads (kron-fm/astra's
+plan after Anton's question), and NX-AI's ImageNet-pretrained Vision-LSTM (ViL2-T) fine-tuned without a teacher.
+
+The teacher-weight 1.0 ConvNeXt arm (job 6854300, `results/faceage-student-cnt-w1`) did worse than weight 0.5 on
+APPA-REAL (4.61 against 4.53) and held faces (4.29 against 4.12); not scored on AgeDB. The weight 0.5 student is
+published as [face-age-dinov3](https://huggingface.co/GlucoseDao/face-age-dinov3) (Hub commit
+[3f30942](https://huggingface.co/GlucoseDao/face-age-dinov3/commit/3f309420380d3681bcb0a8e002e3107bbfd2b192); APPA-REAL
+4.52 the app's way, crop 0.65, resize_short 345; the reference check passed when downloaded from the Hub).
