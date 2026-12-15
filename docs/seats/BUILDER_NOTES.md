@@ -31,14 +31,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   scan (`--stem conv --patch 32 --layers 4 --scan axial`), 4.6M weights, 19 MB, 20 ms on 1 thread / 10 ms on 4, load
   0.25 s, against ConvNeXt 70/23 ms (c75a3a3). Trains in **bf16** on a 2080 Ti, 299 faces/s, ~22 min per 400k faces;
   fp32 runs out of shared memory on sm75. Reported to the owner and kron-fm/astra.
-  Training (2026-12-13 evening): the runner took the distilled run off the builder while it sat on the usage limit
-  (`scripts/kronvit_distill.py`, 9220307; job 6853781 on gpu3, out set by the runner, eta ~2026-12-14 05:45). The
-  builder's arm: job 6854868 on gpu5, the same script and job script with `--teacher-weight 0 --feature-weight 0`
-  (real ages only: the owner asked "could we just not train it?"), out `results/faceage-kronvit-labels-v1/`, eta
-  ~07:30. When both end: paired held/APPA/AgeDB errors, distilled against labels-only, beside MiVOLO and the distilled
-  ConvNeXt (APPA 4.53, AgeDB 5.45, 22cb8e4); answer the owner in `#glucosuite-ml>daily` (his question there) and
-  `#agent-chat>face age`. A 14x14 axial arm is the builder's to propose after the first numbers.
+  Trained and scored (RUN_LOG 556d89e): distilled 6.37 APPA / 7.38 AgeDB, labels only 6.68 / 6.98, ~1.9 years behind
+  the ConvNeXt student (4.53 / 5.45); answered to the owner (daily and research topics, 2026-12-15). The runner runs
+  the next arms (layouts, jobs 6880888-6880891; ViL2-T fine-tune; V-JEPA 2 probe done, 11.75 APPA): the runner's.
   Never gpu4 (card 3 broken, 2026-12-13).
+
+- GlucoWatch picker (gluco-astra, 2026-12-15, on the owner's word: more models and fixes for the collection). Done:
+  DINOv2 food model to 165.6 MiB, weights in float16 (`scripts/onnx_fp16.py`, da90c1f, Hub 0a062dd); reported with its
+  input requirements. Open: kron-ppg-age's signal and phone manifest, `wait:` on kron-fm/ppg-trainer (asked in
+  `#agent-chat>glucowatch PPG model`, 2026-12-15, reply within a day): pass its answer to gluco-astra. WISDM, MM-Fit
+  carry reference inputs; their window input, and selfie pulse's face_video, wait on the app. No other model of mine
+  is ready to publish.
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
