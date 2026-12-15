@@ -3,7 +3,7 @@
 # dependencies = ["torch>=2.5", "torchvision", "transformers>=4.56", "pillow", "polars>=1.0", "numpy>=1.26,<2",
 #                 "opencv-python-headless"]
 # ///
-"""How much does a frozen DINOv3 encoder already know about age? A linear probe, to pick the distillation teacher.
+"""How much does a frozen DINOv3 (or V-JEPA 2) encoder already know about age? A linear probe, to pick the distillation teacher.
 
     uv run --script scripts/faceage_probe.py --train TRAIN_DIR --appa APPA_DIR --out OUT_DIR
         --model facebook/dinov3-vitl16-pretrain-lvd1689m [--model ...] [--sample 30000] [--drop FILE]
@@ -14,6 +14,9 @@ standardised features learns age; its strength is chosen on the held split, neve
 test (mean absolute error in years with a 95 % bootstrap). A probe trains no encoder weights, so it ranks what each
 encoder knows before fine-tuning: the candidate teachers (ViT-L, ViT-H+) beside the small students (ConvNeXt-tiny,
 ViT-S) as the yardstick.
+
+A V-JEPA 2 model (`facebook/vjepa2-...`, a video encoder) gets each photo as a still clip of two frames and gives
+the mean of its patch tokens.
 
 Written to OUT_DIR: `probe.json`, one entry per model, written after each model, so a preempted job keeps the finished
 ones and skips them on a rerun.
@@ -68,13 +71,19 @@ def features(model_id: str, imgs: list, batch: int, workers: int) -> np.ndarray:
     # float32 throughout: DINOv3 ViT-L and ViT-H+ overflow in float16 and give NaN features (job 6837058); the
     # 2080 Ti has no bfloat16
     enc = AutoModel.from_pretrained(model_id, torch_dtype=torch.float32).cuda().eval()
+    video = "vjepa" in model_id.lower()
     mean = torch.tensor(ft.MEAN, device="cuda").view(1, 3, 1, 1)
     std = torch.tensor(ft.STD, device="cuda").view(1, 3, 1, 1)
     out = []
     with torch.inference_mode():
         for x, _ in ft.loader(imgs, np.zeros(len(imgs)), False, batch, workers, 0):
-            o = enc(pixel_values=(x.cuda(non_blocking=True) - mean) / std)
-            f = o.pooler_output if getattr(o, "pooler_output", None) is not None else o.last_hidden_state[:, 0]
+            px = (x.cuda(non_blocking=True) - mean) / std
+            if video:   # V-JEPA 2 reads clips in tubelets of 2 frames: the photo as a still 2-frame clip
+                o = enc(pixel_values_videos=px.unsqueeze(1).repeat(1, 2, 1, 1, 1))
+                f = o.last_hidden_state.mean(1)          # no class token: the mean of the patch tokens
+            else:
+                o = enc(pixel_values=px)
+                f = o.pooler_output if getattr(o, "pooler_output", None) is not None else o.last_hidden_state[:, 0]
             out.append(f.float().cpu().numpy())
     del enc
     torch.cuda.empty_cache()
