@@ -1326,7 +1326,7 @@ it for our input, not in general. Fine-tuning it is not worth a GPU-day while th
 
 [food-photo-nutrition-dinov2](https://huggingface.co/GlucoseDao/food-photo-nutrition-dinov2) was 330.5 MiB against the
 app's 200 MiB cap. `scripts/onnx_fp16.py` stores its 87 large weights in float16, each read through a Cast back to
-float32, so the arithmetic stays float32 (166.5 MiB on disk, 165.6 MiB on the Hub). Converting the arithmetic too
+float32, so the arithmetic stays float32 (165.6 MiB). Converting the arithmetic too
 (`--mode all`, onnxconverter-common) failed: the graph already casts to float32 in its patch embedding. Checked
 (`benchmark/food-dinov2-fp16-v1/`): on the reference photo and four random inputs the five outputs moved by at most
 0.10; on Nutrition5k's 60 test dishes prepared as the app does (`food_onnx_app_check.py`), mean errors fp32 against
