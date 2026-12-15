@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `hf_collection.py`: kron-ppg-age's card says it waits for a stateful PPG input in the app and reads finger PPG (kron-fm/ppg-trainer, 2026-12-15).
 - The face models' manifests say `"camera": "front"` (glucowatch's image input, default `rear`): `faceage_package_dinov3.py`, `faceage_export_mivolo.py`, and on the Hub for face-age-dinov3, face-age-mivolo and face-expression-emotiefflib (its manifest has no script here).
 - `scripts/onnx_fp16.py`: an ONNX model's large weights stored in float16 (arithmetic float32, or `--mode all`), checked against the original; two tests. The DINOv2 food model is 166 MiB on the Hub, under the app's 200 MiB cap; `hf_collection.py` says so.
 - faceage_probe: a V-JEPA 2 model id probes the video encoder, each photo as a still clip of two frames, its patch tokens averaged.

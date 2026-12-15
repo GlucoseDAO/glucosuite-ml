@@ -209,7 +209,8 @@ IN_APP = {
                                     "app's 200 MiB cap); its check in the app is queued"),
     "finger-heart-rate-camera": "runs in the phone app, from the camera or an uploaded video (checked in the emulator)",
     "face-heart-rate-selfie": "not yet runnable in the app: it waits for the app's face_video input (glucowatch RM27)",
-    "kron-ppg-age": "not yet checked in the app",
+    "kron-ppg-age": ("not yet runnable in the app: it needs a PPG input that keeps state between windows "
+                     "(see anymodel.draft.json); it reads finger PPG, so on a Galaxy Watch use kron-ppg-wrist-age"),
     "watch-activity-wisdm": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
     "watch-exercise-mmfit": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
     "gait-steps-phone-pocket": "runs in the phone app (checked in the emulator)",
