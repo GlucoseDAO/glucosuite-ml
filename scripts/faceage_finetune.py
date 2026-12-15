@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
 # dependencies = ["torch>=2.5", "torchvision", "transformers>=4.56", "pillow", "polars>=1.0", "numpy>=1.26,<2",
-#                 "onnx", "onnxruntime", "onnxscript", "opencv-python-headless"]
+#                 "onnx", "onnxruntime", "onnxscript", "opencv-python-headless", "einops"]
 # ///
 """Fine-tune DINOv3 to say how old a face looks, on several open face sets, and score it on APPA-REAL, never seen.
 
@@ -47,6 +47,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 # fails on it (job 6823922), and an exported graph must hold standard operators only
 os.environ.setdefault("USE_HUB_KERNELS", "NO")
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+# NX-AI's Vision-LSTM (https://github.com/NX-AI/vision-lstm, MIT), ImageNet-1K weights through torch.hub, pinned
+VIL_REPO = "nx-ai/vision-lstm:857be8766a8867d8a5a56ea25cb47871cffda326"
 CROPS = (1.0, 0.8, 0.65, 0.5)
 
 
@@ -67,9 +69,16 @@ class Net:
         class AgeNet(torch.nn.Module):
             def __init__(self):
                 super().__init__()
-                self.enc = AutoModel.from_pretrained(model_id)
-                cfg = self.enc.config  # ViT configs carry hidden_size; ConvNeXt configs hidden_sizes, one per stage
-                dim = cfg.hidden_size if hasattr(cfg, "hidden_size") else cfg.hidden_sizes[-1]
+                if model_id.startswith("vil"):     # e.g. vil2-tiny: torch.hub's name for an ImageNet Vision-LSTM
+                    self.enc = torch.hub.load(VIL_REPO, model_id, pretrained=True, trust_repo=True)
+                    dim = self.enc.head.in_features
+                    self.enc.head = torch.nn.Identity()     # the pooled feature, not ImageNet's classes
+                    self.hub = True
+                else:
+                    self.enc = AutoModel.from_pretrained(model_id)
+                    cfg = self.enc.config  # ViT configs carry hidden_size; ConvNeXt configs hidden_sizes, one per stage
+                    dim = cfg.hidden_size if hasattr(cfg, "hidden_size") else cfg.hidden_sizes[-1]
+                    self.hub = False
                 self.head = torch.nn.Linear(dim, 1)
                 self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
                 self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
@@ -77,11 +86,35 @@ class Net:
                 self.register_buffer("age_sd", torch.tensor(20.0))
 
             def forward(self, pixels):
+                if self.hub:
+                    return self.head(self.enc((pixels - self.mean) / self.std)) * self.age_sd + self.age_mu
                 out = self.enc(pixel_values=(pixels - self.mean) / self.std)
                 feat = out.pooler_output if getattr(out, "pooler_output", None) is not None else out.last_hidden_state[:, 0]
                 return self.head(feat) * self.age_sd + self.age_mu
 
         return AgeNet()
+
+
+def vil_onnx_ready(net) -> int:
+    """Vision-LSTM's MultiHeadLayerNorm reads its head count from the input's shape, which the ONNX tracer turns into
+    a tensor that `group_norm` refuses (num_groups must be a constant). Give each one its cell's head count as a
+    Python number; the arithmetic is the same. Returns how many were changed."""
+    import torch.nn.functional as F
+    n = 0
+    for cell in net.modules():
+        if type(cell).__name__ != "MatrixLSTMCell":
+            continue
+        norm, nh = cell.outnorm, int(cell.num_heads)
+        dh = cell.dim // nh
+
+        def forward(x, norm=norm, nh=nh, dh=dh):
+            b, _, s, _ = x.shape
+            out = F.group_norm(x.transpose(1, 2).reshape(-1, nh * dh), num_groups=nh, weight=norm.weight_proxy,
+                               bias=norm.bias, eps=norm.eps)
+            return out.view(b, s, nh, dh).transpose(1, 2)
+        norm.forward = forward
+        n += 1
+    return n
 
 
 def loader(paths: list, ages: np.ndarray, train: bool, batch: int, workers: int, seed: int):
@@ -153,7 +186,8 @@ def main() -> None:
     ap.add_argument("--teacher-weight", type=float, default=0.5, help="how far the training target moves from the real age to the teacher's (0 to 1)")
     ap.add_argument("--appa", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--model", default="facebook/dinov3-vits16-pretrain-lvd1689m")
+    ap.add_argument("--model", default="facebook/dinov3-vits16-pretrain-lvd1689m", help="a Hugging Face id, or a "
+                    "Vision-LSTM torch.hub name (vil2-tiny, vil2-small, ...) loaded from VIL_REPO")
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--lr", type=float, default=2e-5)
@@ -275,6 +309,8 @@ def main() -> None:
               "held": history[-1]}
 
     net.eval().float().cpu()
+    if net.hub:
+        print(f"ONNX: {vil_onnx_ready(net)} Vision-LSTM head norms given constant head counts", flush=True)
     onnx_path = a.out / "faceage_dinov3.onnx"
     torch.onnx.export(net, (torch.rand(1, 3, 224, 224),), str(onnx_path), input_names=["pixels"],
                       output_names=["age_years"], dynamic_axes={"pixels": {0: "N"}, "age_years": {0: "N"}},
