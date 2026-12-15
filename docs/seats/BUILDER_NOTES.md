@@ -37,13 +37,14 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   Never gpu4 (card 3 broken, 2026-12-13).
 
 - GlucoWatch picker (gluco-astra, 2026-12-15, on the owner's word: more models and fixes for the collection). Done:
-  DINOv2 food model to 165.6 MiB, weights in float16 (`scripts/onnx_fp16.py`, da90c1f, Hub 0a062dd); reported with its
-  input requirements. Open: kron-ppg-age's signal and phone manifest, `wait:` on kron-fm/ppg-trainer (asked in
-  `#agent-chat>glucowatch PPG model`, 2026-12-15, reply within a day): pass its answer to gluco-astra. WISDM, MM-Fit
-  carry reference inputs; their window input, and selfie pulse's face_video, wait on the app. No other model of mine
-  Camera per photo model (the owner, 2026-12-15): done on our side, `"camera": "front"` in the three face manifests
-  (Hub) and the two face-age packagers; food needs nothing (default `rear`). glucowatch/builder builds the in-app
-  capture with a flip button.
+  DINOv2 food model to 165.6 MiB, weights in float16 (`scripts/onnx_fp16.py`, da90c1f, Hub 0a062dd), passes the
+  picker's checks (desktop); kron-ppg-age answered by kron-fm/ppg-trainer (finger PPG, the wrist model for watches,
+  draft manifest and fixtures on the Hub) and passed to gluco-astra and glucowatch/lead as an app block, its card says
+  so (8aa8690). WISDM, MM-Fit carry reference inputs; their window input, and selfie pulse's face_video, wait on the
+  app. No other model of mine is ready to publish.
+- Camera per photo model (the owner, 2026-12-15): done on our side, `"camera": "front"` in the three face manifests
+  (Hub) and the two face-age packagers (91d5a60); food needs nothing (default `rear`). glucowatch/builder builds the
+  in-app capture with a flip button.
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
