@@ -173,7 +173,7 @@ def main() -> None:
     (a.out / "anymodel.json").write_text(json.dumps({
         "file": "faceage_mivolo.onnx", "task": "face-age", "licence": "CC-BY-NC-4.0",
         "input": {"kind": "image", "tensor": "pixels", "resize_short": SIZE, "crop": SIZE,
-                  "interpolation": "bilinear", "range": "0..1"},
+                  "interpolation": "bilinear", "range": "0..1", "camera": "front"},
         "output": {"kind": "values", "tensor": "age_years",
                    "values": [{"name": "face_age", "unit": "years", "low": 0, "high": 100}]}}, indent=2) + "\n")
     scores = {"revision": rev, "crop": CROP, "faces": int(len(truth)),

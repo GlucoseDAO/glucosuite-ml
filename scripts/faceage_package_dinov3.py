@@ -84,7 +84,7 @@ def main() -> None:
     (a.out / "anymodel.json").write_text(json.dumps({
         "file": a.name, "task": "face-age", "licence": "other",
         "input": {"kind": "image", "tensor": "pixels", "resize_short": short, "crop": SIZE,
-                  "interpolation": "bilinear", "range": "0..1"},
+                  "interpolation": "bilinear", "range": "0..1", "camera": "front"},
         "output": {"kind": "values", "tensor": "age_years",
                    "values": [{"name": "face_age", "unit": "years", "low": 0, "high": 100}]}}, indent=2) + "\n")
     scores = {"run": run.get("model"), "crop_share": share, "resize_short": short, "faces": int(len(truth)),

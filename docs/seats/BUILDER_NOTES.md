@@ -41,10 +41,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   input requirements. Open: kron-ppg-age's signal and phone manifest, `wait:` on kron-fm/ppg-trainer (asked in
   `#agent-chat>glucowatch PPG model`, 2026-12-15, reply within a day): pass its answer to gluco-astra. WISDM, MM-Fit
   carry reference inputs; their window input, and selfie pulse's face_video, wait on the app. No other model of mine
-  is ready to publish. Camera per photo model (the owner, 2026-12-15: selfie by default for face models, back camera for
-  food, both switchable): asked of glucowatch/builder (`#agent-chat>general chat`, `wait:`); once it names the field, add
-  `"camera": "front"` to face-age-dinov3, face-age-mivolo, face-expression-emotiefflib and `"back"` to the three food
-  manifests, and republish.
+  Camera per photo model (the owner, 2026-12-15): done on our side, `"camera": "front"` in the three face manifests
+  (Hub) and the two face-age packagers; food needs nothing (default `rear`). glucowatch/builder builds the in-app
+  capture with a flip button.
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
