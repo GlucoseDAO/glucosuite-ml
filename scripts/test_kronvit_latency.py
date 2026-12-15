@@ -112,3 +112,15 @@ def test_axial_first_layer_keeps_rows_apart_and_the_second_joins_them():
         b = {j: seen[j][0, bottom_left].clone() for j in seen}
     assert torch.equal(a[0], b[0])
     assert float((a[1] - b[1]).abs().max()) > 1e-6
+
+
+def test_axial_rev_turns_the_other_way_and_round_trips():
+    """axial-rev reads layer i the way axial reads layer 3 - i % 4: bottom to top first, left to right last."""
+    torch.manual_seed(0)
+    fwd = kl.KronViT(4, 64, 2, 96, 32, "conv", "axial")
+    rev = kl.KronViT(4, 64, 2, 96, 32, "conv", "axial-rev")
+    h = torch.randn(2, fwd.side ** 2, 64)
+    for i in range(8):
+        assert torch.equal(rev.lines(h, i), fwd.lines(h, 3 - i % 4))
+        assert torch.equal(rev.unlines(rev.lines(h, i), i, 2), h)
+    assert torch.equal(rev.lines(h, 3)[1], h[0, fwd.side:2 * fwd.side])    # the last layer: second row, left to right

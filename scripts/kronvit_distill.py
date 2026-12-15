@@ -131,7 +131,7 @@ def main() -> None:
     ap.add_argument("--ff", type=int, default=704)
     ap.add_argument("--patch", type=int, default=32, help="32 gives a 7 x 7 grid, 16 a 14 x 14 one")
     ap.add_argument("--stem", default="conv", choices=("linear", "conv"))
-    ap.add_argument("--scan", default="axial", choices=("raster", "axial"))
+    ap.add_argument("--scan", default="axial", choices=("raster", "axial", "axial-rev"))
     ap.add_argument("--epochs", type=int, default=16)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--lr", type=float, default=1e-3)

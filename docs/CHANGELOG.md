@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `kronvit_latency.py`/`kronvit_distill.py --scan axial-rev`: the axial directions in reverse order (bottom to top first, left to right last), to test whether the last layer's direction or its position matters; one test.
 - `scripts/kronvit_distill.py`: trains the KronLSTM face-age student (7 x 7 axial grid by default) from the DINOv3 ViT-L teacher's ages and features in bf16, scores held and APPA-REAL like `faceage_finetune.py`, and exports the CPU scan to ONNX, refused if it moves an age by more than 0.05 years; torch and torchvision pinned to the CUDA 12.8 index; five tests of the feature alignment.
 - faceage_finetune: `--teacher-outputs` and `--teacher-weight` train a student on the teacher's faces towards a blend of the real age and the teacher's (distillation, D5); held and APPA-REAL scores stay on the real age; tests of the blend.
 - `kronvit_latency.py`/`kronvit_step.py --scan axial`: each KronLSTM layer reads the patch grid row by row or column by column, the lines side by side (kron-fm/astra's suggestion), 7 steps a layer instead of 49; two tests.

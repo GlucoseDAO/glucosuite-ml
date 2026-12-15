@@ -51,8 +51,8 @@ class KronViT(nn.Module):
     def __init__(self, layers: int, width: int, heads: int, ff: int, patch: int = PATCH, stem: str = "linear",
                  scan: str = "raster") -> None:
         super().__init__()
-        if scan not in ("raster", "axial"):
-            raise ValueError(f"scan must be raster or axial, got {scan!r}")
+        if scan not in ("raster", "axial", "axial-rev"):
+            raise ValueError(f"scan must be raster, axial or axial-rev, got {scan!r}")
         self.scan, self.side = scan, SIDE // patch
         from kron_core.blocks import KronLSTMBlock
         if patch not in (8, 16, 32):
@@ -84,22 +84,28 @@ class KronViT(nn.Module):
         """``h`` (N, n, D) in raster order -> the lines layer ``i`` reads, (N', L, D), each in its reading order."""
         if self.scan == "raster":
             return h.flip(1) if i % 2 else h
-        g, d = self.side, h.size(-1)
+        g, d, k = self.side, h.size(-1), self.direction(i)
         grid = h.reshape(-1, g, g, d)
-        if i % 4 in (1, 3):
+        if k in (1, 3):
             grid = grid.transpose(1, 2)                 # columns become rows
         x = grid.reshape(-1, g, d)
-        return x.flip(1) if i % 4 in (2, 3) else x
+        return x.flip(1) if k in (2, 3) else x
+
+    def direction(self, i: int) -> int:
+        """Layer ``i``'s axial direction: 0 left to right, 1 top to bottom, 2 right to left, 3 bottom to top; "axial"
+        turns through them in that order, "axial-rev" in the reverse one (3, 2, 1, 0), so its last layer reads left
+        to right."""
+        return 3 - i % 4 if self.scan == "axial-rev" else i % 4
 
     def unlines(self, x: torch.Tensor, i: int, batch: int) -> torch.Tensor:
         """The inverse of :meth:`lines`: back to (N, n, D) in raster order."""
         if self.scan == "raster":
             return x.flip(1) if i % 2 else x
-        g, d = self.side, x.size(-1)
-        if i % 4 in (2, 3):
+        g, d, k = self.side, x.size(-1), self.direction(i)
+        if k in (2, 3):
             x = x.flip(1)
         grid = x.reshape(batch, g, g, d)
-        if i % 4 in (1, 3):
+        if k in (1, 3):
             grid = grid.transpose(1, 2)
         return grid.reshape(batch, g * g, d)
 
@@ -177,7 +183,7 @@ def main() -> None:
     ap.add_argument("--ff", type=int, default=704)
     ap.add_argument("--patch", type=int, default=PATCH, help="stride of the patches: 16 gives 196, 32 gives 49")
     ap.add_argument("--stem", default="linear", choices=("linear", "conv"))
-    ap.add_argument("--scan", default="raster", choices=("raster", "axial"))
+    ap.add_argument("--scan", default="raster", choices=("raster", "axial", "axial-rev"))
     ap.add_argument("--chunks", default="0,4", help="0 = PlainKronMixer, N = ChunkedKronMixer(N)")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--runs", type=int, default=11)
