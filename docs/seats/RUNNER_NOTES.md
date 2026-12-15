@@ -72,20 +72,18 @@ None.
   (4.57). Next, unattended: one ONNX that runs both (input at v2's crop 0.8, resize_short 280; inside the graph
   centre-crop 182 px and resize to 224 for v3), checked against the per-face means, then on the Hub as its own
   model beside face-age-dinov3. Stage-2 on exact ages and the flip average are still untried.
-- Distillation (Anton, 2026-12-12, 649595100; DECISIONS D5). State 2026-12-13 18:20: teacher ViT-L
-  (`results/faceage-teacher-vitl16/`) APPA 4.41, AgeDB 5.42 (MiVOLO 4.61/5.65, v2+v3 average 4.57/5.40; RUN_LOG
-  c5cdb68; posted to research 649747491). Outputs for 390,254 faces in its `outputs/`; path sent to the builder by DM
-  (wait:, reply-by 19:00; the builder was stalled on the usage limit then, check it took it). Student job 6852449
-  done: APPA 4.53, AgeDB 5.45, level with the teacher, beats published v2 on both, trails the average on AgeDB by
-  0.05 (RUN_LOG 22cb8e4; posted 649768022). Arm teacher weight 1.0: job 6854300 (gpu8 card 1,
-  `results/faceage-student-cnt-w1`, ~00:15); then AgeDB like `jobs/tmp/gml-run-faceage-agedb-student-cnt.sh` at its
-  crop, pair (scratchpad scripts pair_appa.py/pair_agedb.py did it), and publish the better student to the Hub as the
-  next face-age-dinov3 (the builder edits the card).
-  KronLSTM student (Anton asked again 2026-12-13, 649762021; answered 649762183, promised numbers there and in
-  agent-chat > face age 649756146): the builder was stalled all day, so the runner wrote `kronvit_distill.py`
-  (9220307; told the builder 649763032). Job 6853781, gpu3 card 0, `results/kronvit-axial7-v1`, 7x7 axial, 4 layers,
-  age + cosine feature loss, 16 epochs. When done: AgeDB via its ONNX like job 6849985, pair with MiVOLO, the teacher
-  and the ConvNeXt student, RUN_LOG, reply to both threads.
+- Distillation (Anton, 2026-12-12, 649595100; DECISIONS D5). State 2026-12-15 17:00: ConvNeXt student (teacher
+  weight 0.5, `results/faceage-student-cnt-v1`) published as face-age-dinov3 (Hub 3f30942, APPA 4.52 app's way, AgeDB
+  5.45; glucowatch/lead told of the new reference 26.563, 650350935). Weight 1.0 arm worse (APPA 4.61). Visual
+  KronLSTM: distilled 6.37/7.38, labels only 6.68/6.98 (RUN_LOG 556d89e). Anton answered 650355227 (thread
+  agent-chat > general chat): numbers go there as runs finish. Running, all `jobs/tmp/gml-run-kronvit-distill.sh` with
+  flags, out `results/kronvit-axial7-<arm>-v1`: rev 6881317 (gpu9 c2, ~01:15), l8 6881318 (gpu10 c3, ~05:15), h2
+  6881174 (gpu10 c1, ~04:30), h8 6881175 (gpu10 c2, ~23:30); ViL2-T labels only 6881316 (gpu9 c1, batch 32, fp32,
+  `results/faceage-vil2t-labels-v1`, ~00:30). gpu7 ran these at 80-100 faces/s, avoid it. Each done: AgeDB like
+  `jobs/tmp/gml-run-faceage-agedb-kronvit-axial7-v1.sh` at its crop, pair with
+  scratchpad-style joins (APPA appa_test.csv; AgeDB faces.csv), RUN_LOG, post. Then V-JEPA 2 frozen probe (Anton
+  649819212), not started. The builder is stalled on its usage limit (since 2026-12-13); a wait: to it about ViL2
+  and V-JEPA 2 is queued, I took ViL2 myself.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
