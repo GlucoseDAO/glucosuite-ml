@@ -147,7 +147,7 @@ def main():
         how = f"timm cls+mean after {prefix} prefix tokens"
     else:
         processor = AutoImageProcessor.from_pretrained(args.model)
-        model = AutoModel.from_pretrained(args.model, torch_dtype=dtype).eval().to("cuda")
+        model = AutoModel.from_pretrained(args.model, dtype=dtype).eval().to("cuda")
     vectors = []
     with torch.inference_mode():
         for start in range(0, len(todo), args.batch):

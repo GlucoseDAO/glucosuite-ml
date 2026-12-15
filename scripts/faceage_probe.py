@@ -70,7 +70,7 @@ def features(model_id: str, imgs: list, batch: int, workers: int) -> np.ndarray:
     import faceage_finetune as ft
     # float32 throughout: DINOv3 ViT-L and ViT-H+ overflow in float16 and give NaN features (job 6837058); the
     # 2080 Ti has no bfloat16
-    enc = AutoModel.from_pretrained(model_id, torch_dtype=torch.float32).cuda().eval()
+    enc = AutoModel.from_pretrained(model_id, dtype=torch.float32).cuda().eval()
     video = "vjepa" in model_id.lower()
     mean = torch.tensor(ft.MEAN, device="cuda").view(1, 3, 1, 1)
     std = torch.tensor(ft.STD, device="cuda").view(1, 3, 1, 1)

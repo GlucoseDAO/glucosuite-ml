@@ -101,7 +101,7 @@ def main():
                 "mean": list(cfg["mean"]), "std": list(cfg["std"])}  # what timm's eval transform does
         prefix = encoder.num_prefix_tokens
     else:
-        encoder = AutoModel.from_pretrained(MODEL, torch_dtype=torch.float32).eval()
+        encoder = AutoModel.from_pretrained(MODEL, dtype=torch.float32).eval()
         prep, prefix = DINO_PREP, 1
     emb = pl.read_parquet(args.emb)
     lab = labels(args.food, emb)

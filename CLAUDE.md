@@ -219,6 +219,7 @@ machine and this project that reading the code does not reveal.
   next, and give the owner the full URL to try by hand in case that fails too. The owner, 2026-12-12: "remember
   whenever scripted download is refused use headless browser and also give me full url so I can try manually if
   headless browser fails".
+- transformers renamed `from_pretrained(torch_dtype=...)` to `dtype=` (deprecated by 5.x, which warns); write `dtype=` in scripts pinned to transformers 4.56 or later. Scripts pinned below that (`<5`, from 4.45) keep `torch_dtype` until their pin moves. Found 2026-12-15.
 
 ## Seats
 

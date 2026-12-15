@@ -160,7 +160,7 @@ def main():
     class Net(torch.nn.Module):
         def __init__(self):
             super().__init__()
-            self.enc = AutoModel.from_pretrained(args.model, torch_dtype=torch.float32)
+            self.enc = AutoModel.from_pretrained(args.model, dtype=torch.float32)
             self.head = torch.nn.Linear(2 * self.enc.config.hidden_size, len(TARGETS))
 
         def forward(self, x):  # x already normalised

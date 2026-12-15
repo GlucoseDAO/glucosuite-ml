@@ -1302,3 +1302,22 @@ APPA-REAL (4.61 against 4.53) and held faces (4.29 against 4.12); not scored on 
 published as [face-age-dinov3](https://huggingface.co/GlucoseDao/face-age-dinov3) (Hub commit
 [3f30942](https://huggingface.co/GlucoseDao/face-age-dinov3/commit/3f309420380d3681bcb0a8e002e3107bbfd2b192); APPA-REAL
 4.52 the app's way, crop 0.65, resize_short 345; the reference check passed when downloaded from the Hub).
+
+## Face age: a frozen V-JEPA 2 probe beside the DINOv3 ones (runner, 2026-12-15; Anton's question 649819212)
+
+Job 6881542 (`faceage_probe.py`, a5cdc4e), the same 30,000 train-v3 faces, 6,000 held faces for the ridge strength and
+APPA-REAL at crop 0.8 as the DINOv3 probes of 2026-12-12 (`results/faceage-probe-v1/probe.json`, which skipped them
+as done). [V-JEPA 2 ViT-L](https://huggingface.co/facebook/vjepa2-vitl-fpc64-256) is a video encoder: each photo went
+in as a still clip of two frames at 224 px (it was trained at 256), and its patch tokens were averaged (it has no class
+token). MAE in years, 95 % intervals:
+
+| Frozen encoder | Held | APPA valid | APPA test |
+|---|---|---|---|
+| V-JEPA 2 ViT-L (300M) | 8.72 | 10.03 [9.64, 10.44] | 11.75 [11.36, 12.15] |
+| DINOv3 ViT-L/16 (300M) | 5.52 | 5.95 [5.69, 6.20] | 6.69 [6.46, 6.93] |
+| DINOv3 ViT-H+/16 | 5.41 | 5.84 [5.59, 6.10] | 6.68 [6.44, 6.93] |
+| DINOv3 ConvNeXt-tiny | 6.38 | 7.09 [6.80, 7.37] | 7.88 [7.62, 8.16] |
+
+Read: frozen, V-JEPA 2 knows much less about age in a still face than DINOv3 of the same size, 5 years worse on
+APPA-REAL test, behind even the small ConvNeXt. Still photos at 224 px are not what it was trained on, so this ranks
+it for our input, not in general. Fine-tuning it is not worth a GPU-day while the DINOv3 teacher stands at 4.41.
