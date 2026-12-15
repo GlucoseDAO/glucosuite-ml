@@ -32,7 +32,7 @@ MODELS = (
     ("food-photo-nutrition-dinov2-small", "food", "phone-camera",
      "Food | carbs, fat, protein, kcal and grams from a meal photo. Passed the emulator."),
     ("food-photo-nutrition-dinov2", "food", "phone-camera",
-     "Food | the larger food-photo model, same outputs; too large for the phone app (347 MB)."),
+     "Food | the larger food-photo model, same outputs; 166 MiB, weights stored in float16."),
     ("food-photo-nutrition-finetuned", "food", "phone-camera",
      "Food | fine-tuned end to end; beats Qwen4 on a food set it never saw, loses to guessing on ordinary people's photos. Passed the emulator."),
     ("finger-heart-rate-camera", "heart", "phone-camera",
@@ -165,7 +165,7 @@ def with_title(card_text: str, title: str) -> str | None:
 SUMMARY_MAX = 100
 SUMMARY = {
     "food-photo-nutrition-dinov2-small": "Carbs, fat, protein, kcal and grams from a photo of a meal.",
-    "food-photo-nutrition-dinov2": "The larger food-photo model, same outputs; too big for the phone app.",
+    "food-photo-nutrition-dinov2": "The larger food-photo model, same outputs; 166 MiB for the phone.",
     "food-photo-nutrition-finetuned": "Carbs, fat, protein, kcal and grams from a meal photo; our best on photos it never saw.",
     "finger-heart-rate-camera": "Heart rate from a fingertip on the phone's rear camera, with a quality check.",
     "face-heart-rate-selfie": "Heart rate from a 30-second selfie video, with a quality check.",
@@ -205,8 +205,8 @@ APP = "https://github.com/GlucoseDAO/glucowatch"
 IN_APP = {
     "food-photo-nutrition-dinov2-small": "runs in the phone app (checked in the Android emulator)",
     "food-photo-nutrition-finetuned": "runs in the phone app (checked in the Android emulator)",
-    "food-photo-nutrition-dinov2": ("too large for the phone app as published (347 MB; the app takes up to 128 MB per model); "
-                                    "use the small or fine-tuned food model on a phone"),
+    "food-photo-nutrition-dinov2": ("made for the phone app since its weights are stored in float16 (166 MiB, under the "
+                                    "app's 200 MiB cap); its check in the app is queued"),
     "finger-heart-rate-camera": "runs in the phone app, from the camera or an uploaded video (checked in the emulator)",
     "face-heart-rate-selfie": "not yet runnable in the app: it waits for the app's face_video input (glucowatch RM27)",
     "kron-ppg-age": "not yet checked in the app",

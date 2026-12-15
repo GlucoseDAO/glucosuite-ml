@@ -1321,3 +1321,15 @@ token). MAE in years, 95 % intervals:
 Read: frozen, V-JEPA 2 knows much less about age in a still face than DINOv3 of the same size, 5 years worse on
 APPA-REAL test, behind even the small ConvNeXt. Still photos at 224 px are not what it was trained on, so this ranks
 it for our input, not in general. Fine-tuning it is not worth a GPU-day while the DINOv3 teacher stands at 4.41.
+
+## The large DINOv2 food model made to fit the phone app (glucowatch's picker, 2026-12-15)
+
+[food-photo-nutrition-dinov2](https://huggingface.co/GlucoseDao/food-photo-nutrition-dinov2) was 330.5 MiB against the
+app's 200 MiB cap. `scripts/onnx_fp16.py` stores its 87 large weights in float16, each read through a Cast back to
+float32, so the arithmetic stays float32 (166.5 MiB on disk, 165.6 MiB on the Hub). Converting the arithmetic too
+(`--mode all`, onnxconverter-common) failed: the graph already casts to float32 in its patch embedding. Checked
+(`benchmark/food-dinov2-fp16-v1/`): on the reference photo and four random inputs the five outputs moved by at most
+0.10; on Nutrition5k's 60 test dishes prepared as the app does (`food_onnx_app_check.py`), mean errors fp32 against
+fp16: mass 28.65 / 28.64 g, kcal 56.51 / 56.53, carbs 5.747 / 5.748 g, protein 4.524 / 4.522 g, fat 5.199 / 5.197 g;
+the fp32 run reproduces the published `app_check.json`. Republished under the same name (Hub commit 0a062dd), the new
+`reference.json` from the float16 file, the card and the collection note updated by `hf_collection.py --apply`.

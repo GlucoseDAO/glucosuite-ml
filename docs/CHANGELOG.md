@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/onnx_fp16.py`: an ONNX model's large weights stored in float16 (arithmetic float32, or `--mode all`), checked against the original; two tests. The DINOv2 food model is 166 MiB on the Hub, under the app's 200 MiB cap; `hf_collection.py` says so.
 - faceage_probe: a V-JEPA 2 model id probes the video encoder, each photo as a still clip of two frames, its patch tokens averaged.
 - faceage_finetune: `--model vil2-tiny` (or another Vision-LSTM torch.hub name) fine-tunes NX-AI's ImageNet Vision-LSTM, pinned at a commit, with an age head; its head norms get constant head counts before the ONNX export, which the tracer otherwise refuses (checked: the same outputs, ONNX within 4.2e-5 years).
 - `kronvit_latency.py`/`kronvit_distill.py --scan axial-rev`: the axial directions in reverse order (bottom to top first, left to right last), to test whether the last layer's direction or its position matters; one test.
