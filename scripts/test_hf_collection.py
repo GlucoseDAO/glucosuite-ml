@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import pytest  # noqa: E402
 
 from hf_collection import (  # noqa: E402
-    APP_SECTION, CATEGORIES, DESCRIPTION, INPUTS, NOTE_MAX, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY_MAX, TITLE_MAX,
+    APP_SECTION, LINE_MAX, CATEGORIES, DESCRIPTION, INPUTS, NOTE_MAX, OUTPUT_TAGS, PIPELINE_TAGS, SUMMARY_MAX, TITLE_MAX,
     SHOT_SECTION, TITLE, app_section, card_title, collection_order, entry_problems, library_problems, missing_tags,
     pipeline_fix, wanted_tags, with_app_section, with_shot_section, with_title, wrong_output_tags, not_a_forecaster,
 )
@@ -58,6 +58,12 @@ def test_values_outside_their_lists_and_a_note_off_its_category_are_refused():
     assert [p.split(" ")[1] for p in bad] == ["glucosuite.category", "glucosuite.input", "glucosuite.output",
                                                "glucosuite.position", "glucosuite.note"]
     assert entry_problems("gait", meta(note="Movement | " + "x" * NOTE_MAX), CARD)[0].endswith(f"within {NOTE_MAX} characters")
+
+
+def test_optional_backbone_and_accuracy_are_one_short_line_when_present():
+    assert entry_problems("gait", meta(backbone="a small CNN", accuracy="4.5 years off"), CARD) == []
+    bad = entry_problems("gait", meta(backbone="two\nlines", accuracy="x" * (LINE_MAX + 1)), CARD)
+    assert [p.split(" ")[1] for p in bad] == ["glucosuite.backbone", "glucosuite.accuracy"]
 
 
 def test_library_cards_need_a_one_line_summary_and_a_short_title():
