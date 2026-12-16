@@ -6,14 +6,29 @@
 
     uv run --script scripts/hf_collection.py [--shots DIR] [--apply]
 
-Without `--apply` it prints what it would change and changes nothing. With it, it creates the collection when none of
-its id exists in GlucoseDao (else reuses it, setting its title and description to the ones below), adds any model missing from it, sets each item's note to the one
-below, adds the shared tags to each model card that lacks them, and replaces a pipeline tag the Hub does not know with
-`other` (other card metadata is kept as it is). Each card gets a "Use it in GlucoWatch" section from IN_APP, rewritten
-when its line changes. With
-`--shots`, a picture `<repo>.png` in DIR (the app running that model in the emulator, from the glucowatch builder) is
-uploaded to the model as `app-screenshot.png`, and the card gets a short "In the app" section showing it, once. Run
-again after a model is added to MODELS. Needs a Hub login with write access to GlucoseDao.
+Facts about a model live in its own card, never here (the owner, 2026-12-16: "I thought we extract stuff from model
+cards"; CLAUDE.md §8). A model is in the collection when its card's YAML front matter carries a `glucosuite:` block:
+
+    summary: one line, at most 100 characters (the app's model library shows it)
+    glucosuite:
+      collection: true
+      position: 3            # its place in the collection, unique; the collection is grouped by category
+      category: heart        # one of CATEGORIES
+      input: phone-camera    # one of INPUTS, the card tag of what the model reads
+      output: heart-rate     # one of OUTPUT_TAGS, the library section
+      note: "Heart | ..."    # the collection item's note, opening with the category
+      in_app: "runs in ..."  # the "Use it in GlucoWatch" section's status line
+
+and its title is the card's first `# ` heading, at most 30 characters. The script reads every public card of the
+GlucoseDao listing and refuses (exit 1, every problem listed, nothing changed) a collection card missing a field or
+holding a value outside its list, and a card with a library section tag but no summary or title within the limits.
+Then, without `--apply`, it prints what it would change; with it, it reuses the collection by its id (setting its title
+and description), adds each model missing from it, sets each item's note and position from the card, adds the shared
+and the card's own tags where missing, drops a stray section tag, replaces a pipeline tag the Hub does not know with
+`other`, and writes the card's "Use it in GlucoWatch" section from its `in_app` line. With `--shots`, a picture
+`<repo>.png` in DIR (the app running that model in the emulator) is uploaded as `app-screenshot.png`, and the card gets
+a short "In the app" section showing it, once. To add a model: give its card the block, then run this. Needs a Hub
+login with write access to GlucoseDao.
 """
 from __future__ import annotations
 
@@ -27,33 +42,11 @@ COLLECTION_ID = "6b1c64c5caea133f02c683b3"
 COLLECTION_SLUG = "glucosuite-models-that-run-on-the-phone-or-watch-" + COLLECTION_ID
 DESCRIPTION = "Small ONNX models the GlucoSuite phone and Wear OS apps download and run offline, each with a reference input and output."  # Hub limit: 150
 SHARED = ("glucosuite", "glucosedao", "on-device", "onnx")
-# (repo, category, input tag, note): the order is the collection's order, grouped by category.
-MODELS = (
-    ("food-photo-nutrition-dinov2-small", "food", "phone-camera",
-     "Food | carbs, fat, protein, kcal and grams from a meal photo. Passed the emulator."),
-    ("food-photo-nutrition-dinov2", "food", "phone-camera",
-     "Food | the larger food-photo model, same outputs; 166 MiB, weights stored in float16."),
-    ("food-photo-nutrition-finetuned", "food", "phone-camera",
-     "Food | fine-tuned end to end; beats Qwen4 on a food set it never saw, loses to guessing on ordinary people's photos. Passed the emulator."),
-    ("finger-heart-rate-camera", "heart", "phone-camera",
-     "Heart | heart rate from a fingertip on the rear camera, with a quality check. Passed the emulator."),
-    ("face-heart-rate-selfie", "heart", "phone-camera",
-     "Heart | heart rate from a 30-second selfie video, with a quality check. Waits for the app's face_video input."),
-    ("kron-ppg-age", "heart", "wear-os",
-     "Heart | vascular age from a pulse wave (PPG)."),
-    ("watch-activity-wisdm", "movement", "wear-os",
-     "Movement | activity (and an eating guess) from a Wear OS watch's motion sensors. Not yet runnable in the app."),
-    ("watch-exercise-mmfit", "movement", "wear-os",
-     "Movement | which of ten gym exercises, or rest, from a Wear OS watch; 95 % right on people it never saw. Not yet runnable in the app."),
-    ("gait-steps-phone-pocket", "movement", "phone-sensors",
-     "Movement | steps and how even they are, phone in a trouser pocket. Passed the emulator."),
-    ("face-age-mivolo", "face", "phone-camera",
-     "Face | how old a face looks, from one selfie; compare it with your real age."),
-    ("face-age-dinov3", "face", "phone-camera",
-     "Face | how old a face looks; our DINOv3 fine-tune on open face sets, tied with MiVOLO and steadier under beauty filters."),
-    ("face-expression-emotiefflib", "face", "phone-camera",
-     "Face | facial expression from a selfie (reads expressions, not feelings). Passed the emulator."),
-)
+# The closed lists a card's glucosuite block is checked against (the collection's contract, not facts about a model).
+CATEGORIES = ("food", "heart", "movement", "face")
+INPUTS = ("phone-camera", "phone-sensors", "wear-os")
+NOTE_MAX = 500          # the Hub refuses a longer collection item note
+FIELDS = ("position", "category", "input", "output", "note", "in_app")
 
 
 # The Hub's official pipeline tags, as its metadata check listed them on 2026-12-12; a card with another one shows a
@@ -77,64 +70,8 @@ PIPELINE_TAGS = frozenset((
 # them with the `input-*` tags, and this script only checks and repairs. The finer kind is anymodel.json's `task`.
 OUTPUT_TAGS = ("glucose-forecasting", "food-from-photo", "age-from-face", "expression-from-face", "heart-rate",
                "activity-recognition", "gait", "age-from-heart")
-OUTPUT = {
-    "food-photo-nutrition-dinov2-small": "food-from-photo",
-    "food-photo-nutrition-dinov2": "food-from-photo",
-    "food-photo-nutrition-finetuned": "food-from-photo",
-    "finger-heart-rate-camera": "heart-rate",
-    "face-heart-rate-selfie": "heart-rate",
-    "kron-ppg-age": "age-from-heart",
-    "watch-activity-wisdm": "activity-recognition",
-    "watch-exercise-mmfit": "activity-recognition",
-    "gait-steps-phone-pocket": "gait",
-    "face-age-mivolo": "age-from-face",
-    "face-age-dinov3": "age-from-face",
-    "face-expression-emotiefflib": "expression-from-face",
-}
 # The library's title of each model: the card's first `# ` heading, at most about 30 characters (the lead's contract).
 TITLE_MAX = 30
-TITLES = {
-    "food-photo-nutrition-dinov2-small": "Food nutrition (small)",
-    "food-photo-nutrition-dinov2": "Food nutrition (large)",
-    "food-photo-nutrition-finetuned": "Food nutrition (fine-tuned)",
-    "finger-heart-rate-camera": "Fingertip heart rate",
-    "face-heart-rate-selfie": "Selfie heart rate",
-    "kron-ppg-age": "Vascular age from the pulse",
-    "watch-activity-wisdm": "Watch activity and eating",
-    "watch-exercise-mmfit": "Gym exercise from a watch",
-    "gait-steps-phone-pocket": "Steps from a pocket phone",
-    "face-age-mivolo": "How old does my face look",
-    "face-age-dinov3": "Face age, DINOv3 fine-tune",
-    "face-expression-emotiefflib": "Face expression",
-}
-
-# The glucose forecasters (the runner's arms, tagged `glucose-forecasting`, and the upper bound, which carries no
-# section tag since 2026-12-12; not in the collection, which holds models
-# the app downloads by manifest): only their library title and summary are set here. Private ones are skipped by the
-# app's listing but carry the same fields, ready for when they go public.
-FORECASTERS = {
-    "glumind-global-h12": ("GluMind 1-hour forecast",
-                           "Forecasts glucose an hour ahead from CGM readings, heart rate and steps."),
-    "WHAT_IF_FORECAST-KronLSTM-R.80-10h-planned_bolus-physio_consistency": (
-        "KronLSTM what-if, 10 hours", "Forecasts glucose 10 hours ahead; shows how a planned meal or extra insulin changes it."),
-    "WHAT_IF_FORECAST-Timestral_28M-R.81-2h-announced_meals-physio_consistency": (
-        "Timestral what-if, 2 hours", "Forecasts glucose 2 hours ahead from CGM, insulin and carbs; shows how a meal changes it."),
-    "FORECAST-SugarOne-W5.3-10.7h-mard_loss-mv1-s42": (
-        "SugarOne 2-hour forecast", "Forecasts glucose 2 hours ahead from 10.7 hours of CGM, insulin and carbs."),
-    "NF-TFT-lossmard-ctx576-futurecarbs-fdrop0-refit-mv1-s42": (
-        "NF-TFT 2-hour forecast", "Forecasts glucose 2 hours ahead from 48 hours of CGM, insulin and carbs, plus announced carbs."),
-    "DUAL_MODE-SugarOne-R.28-72h_past-4h_post-jointmask-carbgrams-threesource-s42": (
-        "SugarOne gap-filler, R.28", "Fills a gap in glucose readings, or forecasts past their end, from 72 hours of CGM, insulin, carbs."),
-    "DUAL_MODE-CITRAS-FM-W34.2-120h_past-116h_post-jointmask-carbgrams-s42": (
-        "CITRAS-FM dual-mode W34.2", "Forecasts glucose or fills a gap in it from 5 days of CGM, insulin and carbs; MetaboNet only."),
-    "DUAL_MODE-CITRAS-FM-W38.2-120h_past-116h_post-threemodes-threesource-ilet3-s42": (
-        "CITRAS-FM dual-mode W38.2", "Forecasts glucose or fills a gap in it from 5 days of CGM, insulin and carbs; three data sources."),
-    "DUAL_MODE-CITRAS-FM-W38.7-120h_past-116h_post-threemodes-hybridrefiner-ilet10-s43": (
-        "CITRAS-FM dual-mode W38.7", "Like W38.2, with a refiner head and more iLet pump data in training."),
-    "CITRAS-full-1e-4-cov-lossmard-ctx864-futureallchannels-fdrop0-upperbound-mv1-s42": (
-        "CITRAS upper bound, test only", "A test model that sees future insulin and carbs: an upper bound, not for real forecasts."),
-}
-
 
 
 def not_a_forecaster(repo: str) -> bool:
@@ -142,6 +79,55 @@ def not_a_forecaster(repo: str) -> bool:
     an inpaint-only model (it fills gaps, it does not forecast). Read from the name, as the runner's arms are named."""
     name = repo.split("/")[-1].lower()
     return "upperbound" in name or name.startswith("inpaint-")
+
+
+def card_title(card_text: str) -> str | None:
+    """The card's first `# ` heading, without the marker, or None when it has none (the YAML front matter skipped)."""
+    body = card_text
+    if card_text.startswith("---\n"):
+        body = card_text[card_text.index("\n---\n", 4) + 5:]
+    return next((line[2:].strip() for line in body.split("\n") if line.startswith("# ")), None)
+
+
+def library_problems(repo: str, meta: dict, text: str) -> list[str]:
+    """What a card shown in GlucoWatch's model library lacks: a one-line summary and a short title."""
+    out = []
+    summary, title = meta.get("summary"), card_title(text)
+    if not isinstance(summary, str) or not summary.strip() or "\n" in summary or len(summary) > SUMMARY_MAX:
+        out.append(f"{repo}: summary missing, multi-line or over {SUMMARY_MAX} characters: {summary!r}")
+    if not title or len(title) > TITLE_MAX:
+        out.append(f"{repo}: first heading missing or over {TITLE_MAX} characters: {title!r}")
+    return out
+
+
+def entry_problems(repo: str, meta: dict, text: str) -> list[str]:
+    """What a collection card's glucosuite block lacks or holds outside its list, with library_problems; empty when
+    the card is complete."""
+    g = meta.get("glucosuite") or {}
+    out = [f"{repo}: glucosuite.{f} missing" for f in FIELDS if g.get(f) in (None, "")]
+    checks = (("category", CATEGORIES), ("input", INPUTS), ("output", OUTPUT_TAGS))
+    out += [f"{repo}: glucosuite.{f} {g[f]!r} is not one of {', '.join(allowed)}" for f, allowed in checks
+            if g.get(f) not in (None, "") and g[f] not in allowed]
+    if g.get("position") not in (None, "") and (not isinstance(g["position"], int) or isinstance(g["position"], bool)):
+        out.append(f"{repo}: glucosuite.position {g['position']!r} is not a whole number")
+    note = g.get("note")
+    if isinstance(note, str) and note and (len(note) > NOTE_MAX or g.get("category")
+                                            and note.split(" | ")[0].lower() != str(g["category"])):
+        out.append(f"{repo}: glucosuite.note must open with its category and stay within {NOTE_MAX} characters")
+    return out + library_problems(repo, meta, text)
+
+
+def collection_order(entries: list[tuple[str, dict]]) -> list[str]:
+    """``(repo, glucosuite block)`` pairs -> the repos in collection order; refuses a shared position or a category
+    split in two by another."""
+    ordered = sorted(entries, key=lambda e: e[1]["position"])
+    pos = [g["position"] for _, g in ordered]
+    if len(set(pos)) != len(pos):
+        raise SystemExit(f"refused: two cards share a glucosuite.position: {sorted(set(p for p in pos if pos.count(p) > 1))}")
+    cats = [g["category"] for _, g in ordered]
+    if any(cats.index(c) != i and cats[i - 1] != c for i, c in enumerate(cats)):
+        raise SystemExit(f"refused: the collection's categories are not grouped by position: {cats}")
+    return [r for r, _ in ordered]
 
 
 def with_title(card_text: str, title: str) -> str | None:
@@ -161,22 +147,8 @@ def with_title(card_text: str, title: str) -> str | None:
     return front + f"\n# {title}\n" + body
 
 
-# The library's one-line description of each model: the card's `summary:` field, read from the Hub's cardData.
+# The library's one-line description of each model: the card's `summary:` field.
 SUMMARY_MAX = 100
-SUMMARY = {
-    "food-photo-nutrition-dinov2-small": "Carbs, fat, protein, kcal and grams from a photo of a meal.",
-    "food-photo-nutrition-dinov2": "The larger food-photo model, same outputs; 166 MiB for the phone.",
-    "food-photo-nutrition-finetuned": "Carbs, fat, protein, kcal and grams from a meal photo; our best on photos it never saw.",
-    "finger-heart-rate-camera": "Heart rate from a fingertip on the phone's rear camera, with a quality check.",
-    "face-heart-rate-selfie": "Heart rate from a 30-second selfie video, with a quality check.",
-    "kron-ppg-age": "Vascular age from a watch's pulse wave (PPG).",
-    "watch-activity-wisdm": "What you are doing (walking, sitting, eating, ...) from a Wear OS watch's motion sensors.",
-    "watch-exercise-mmfit": "Which of ten gym exercises you are doing, or rest, from a Wear OS watch.",
-    "gait-steps-phone-pocket": "Steps and how even your walk is, with the phone in a trouser pocket.",
-    "face-age-mivolo": "How old a face looks, from one selfie.",
-    "face-age-dinov3": "How old a face looks, from one selfie; steady under beauty filters.",
-    "face-expression-emotiefflib": "Facial expression from a selfie (it reads expressions, not feelings).",
-}
 
 
 def wrong_output_tags(have: list[str] | None, want: str) -> list[str]:
@@ -199,31 +171,15 @@ def missing_tags(have: list[str] | None, want: list[str]) -> list[str]:
     return [t for t in want if t not in have]
 
 
-# Where each model stands in the GlucoWatch app, for its card's "Use it in GlucoWatch" section. Change a line when the
-# app check of that model changes; the next --apply rewrites the section.
+# Where a model stands in the GlucoWatch app is its card's glucosuite.in_app line; change it there when its app check
+# changes, and the next --apply rewrites the section.
 APP = "https://github.com/GlucoseDAO/glucowatch"
-IN_APP = {
-    "food-photo-nutrition-dinov2-small": "runs in the phone app (checked in the Android emulator)",
-    "food-photo-nutrition-finetuned": "runs in the phone app (checked in the Android emulator)",
-    "food-photo-nutrition-dinov2": ("made for the phone app since its weights are stored in float16 (166 MiB, under the "
-                                    "app's 200 MiB cap); its check in the app is queued"),
-    "finger-heart-rate-camera": "runs in the phone app, from the camera or an uploaded video (checked in the emulator)",
-    "face-heart-rate-selfie": "not yet runnable in the app: it waits for the app's face_video input (glucowatch RM27)",
-    "kron-ppg-age": ("not yet runnable in the app: it needs a PPG input that keeps state between windows "
-                     "(see anymodel.draft.json); it reads finger PPG, so on a Galaxy Watch use kron-ppg-wrist-age"),
-    "watch-activity-wisdm": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
-    "watch-exercise-mmfit": "not yet runnable in the app: it has no input for a window of watch motion sensors yet",
-    "gait-steps-phone-pocket": "runs in the phone app (checked in the emulator)",
-    "face-age-mivolo": "made for the phone app; its check in the app is queued",
-    "face-age-dinov3": "made for the phone app; its check in the app is queued",
-    "face-expression-emotiefflib": "runs in the phone app (checked in the emulator)",
-}
 APP_SECTION = "## Use it in GlucoWatch"
 
 
-def app_section(repo: str) -> str:
+def app_section(in_app: str) -> str:
     return (f"{APP_SECTION}\n\nThis model is made for [GlucoWatch]({APP}), GlucoseDAO's open-source app for Android phones "
-            f"and Wear OS watches. In the app: **{IN_APP[repo]}**. Install the phone app from the "
+            f"and Wear OS watches. In the app: **{in_app}**. Install the phone app from the "
             f"[latest release]({APP}/releases/latest) with [these steps]({APP}/blob/main/docs/install-phone.md); then "
             "**Any model → Add a model → On this phone → Choose one of GlucoseDao's models**. More models for the phone "
             f"and the watch: the [GlucoSuite collection](https://huggingface.co/collections/{ORG}/{COLLECTION_SLUG}). "
@@ -276,22 +232,6 @@ def with_shot_section(card_text: str) -> str | None:
     return "\n".join(lines[:nxt] + [section] + lines[nxt:])
 
 
-def library_text(api, rid: str, title: str, summary: str, apply: bool) -> None:
-    """Set the card's first heading to TITLE and its `summary:` to SUMMARY, where they differ."""
-    from huggingface_hub import ModelCard, metadata_update
-    text = with_title(ModelCard.load(rid).content, title)
-    if text is not None:
-        print(f"{'retitling' if apply else 'would retitle'} {rid}: {title}")
-        if apply:
-            api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
-                            commit_message="Card: a short title for the GlucoWatch model library")
-    if ModelCard.load(rid).data.to_dict().get("summary") != summary:
-        print(f"{'summarising' if apply else 'would summarise'} {rid}: {summary}")
-        if apply:
-            metadata_update(rid, {"summary": summary}, overwrite=True,
-                            commit_message="Card: one-line summary for the GlucoWatch model library")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--apply", action="store_true", help="change the Hub; without it, only print")
@@ -315,12 +255,33 @@ def main() -> None:
         coll = None
         print(f"would create collection {TITLE!r} in {ORG}")
     present = {i.item_id: i for i in coll.items} if coll else {}
-    known = {f"{ORG}/{m[0]}" for m in MODELS}
-    for extra in sorted(set(present) - known):
-        print(f"note: {extra} is in the collection but not in MODELS; left as it is")
 
-    for repo, category, input_tag, note in MODELS:
-        rid = f"{ORG}/{repo}"
+    cards, problems = {}, []
+    for m in api.list_models(author=ORG, full=True):
+        if m.private:
+            continue
+        repo = m.id.split("/")[-1]
+        try:
+            card = ModelCard.load(m.id)
+        except Exception as err:  # a repo with no README: nothing of ours to read
+            print(f"note: {m.id} has no card ({type(err).__name__}); skipped")
+            continue
+        meta = card.data.to_dict()
+        if (meta.get("glucosuite") or {}).get("collection"):
+            problems += entry_problems(repo, meta, card.content)
+            cards[repo] = (meta, card.content)
+        elif set(meta.get("tags") or []) & set(OUTPUT_TAGS):
+            problems += library_problems(repo, meta, card.content)
+    if problems:
+        raise SystemExit("refused, nothing changed: fix these cards first\n  " + "\n  ".join(problems))
+    order = collection_order([(r, meta["glucosuite"]) for r, (meta, _) in cards.items()])
+    for extra in sorted(set(present) - {f"{ORG}/{r}" for r in order}):
+        print(f"note: {extra} is in the collection but its card has no glucosuite block; left as it is")
+
+    for repo in order:
+        meta, content = cards[repo]
+        g = meta["glucosuite"]
+        rid, note = f"{ORG}/{repo}", g["note"]
         if rid not in present:
             print(f"{'adding' if args.apply else 'would add'} {rid}: {note}")
             if args.apply:
@@ -329,25 +290,24 @@ def main() -> None:
             print(f"{'noting' if args.apply else 'would note'} {rid}: {note}")
             if args.apply:
                 api.update_collection_item(coll.slug, present[rid].item_object_id, note=note)
-        have = ModelCard.load(rid).data.tags or []
-        add = missing_tags(have, wanted_tags(category, input_tag, OUTPUT[repo]))
-        drop = wrong_output_tags(have, OUTPUT[repo])
+        have = meta.get("tags") or []
+        add = missing_tags(have, wanted_tags(g["category"], g["input"], g["output"]))
+        drop = wrong_output_tags(have, g["output"])
         if add or drop:
             print(f"{'tagging' if args.apply else 'would tag'} {rid}: + {', '.join(add) or '-'}; - {', '.join(drop) or '-'}")
             if args.apply:
                 metadata_update(rid, {"tags": [*(t for t in have if t not in drop), *add]}, overwrite=True,
                                 commit_message=f"Card tags: + {', '.join(add) or 'none'}, - {', '.join(drop) or 'none'}")
-        library_text(api, rid, TITLES[repo], SUMMARY[repo], args.apply)
-        tag = ModelCard.load(rid).data.to_dict().get("pipeline_tag")
+        tag = meta.get("pipeline_tag")
         fix = pipeline_fix(tag)
         if fix:
             print(f"{'retagging' if args.apply else 'would retag'} {rid}: pipeline {tag!r} is not one of the Hub's; {fix!r}")
             if args.apply:
                 metadata_update(rid, {"pipeline_tag": fix}, overwrite=True,
                                 commit_message=f"Card: pipeline tag {fix} (the Hub does not know {tag})")
-        text = with_app_section(ModelCard.load(rid).content, app_section(repo))
+        text = with_app_section(ModelCard.load(rid).content, app_section(g["in_app"]))
         if text is not None:
-            print(f"{'writing' if args.apply else 'would write'} the GlucoWatch section of {rid}: {IN_APP[repo]}")
+            print(f"{'writing' if args.apply else 'would write'} the GlucoWatch section of {rid}: {g['in_app']}")
             if args.apply:
                 api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
                                 commit_message="Card: Use it in GlucoWatch")
@@ -366,17 +326,15 @@ def main() -> None:
                                     commit_message="App screenshot from the emulator check")
                     api.upload_file(path_or_fileobj=text.encode(), path_in_repo="README.md", repo_id=rid,
                                     commit_message="Card: In the app, with the emulator screenshot")
-    for repo, (title, summary) in FORECASTERS.items():
-        library_text(api, f"{ORG}/{repo}", title, summary, args.apply)
     wrong = [m.id for m in api.list_models(author=ORG, full=True)
              if not_a_forecaster(m.id) and set(m.tags or []) & set(OUTPUT_TAGS)]
     if wrong:  # the runner's tags; reported, never fixed here
         raise SystemExit(f"refused: a library section tag on {', '.join(sorted(wrong))}, which is an upper bound or "
                          "inpaint-only; take the tag off (the runner's tags)")
-    if coll and args.apply:  # put the items in MODELS' order (a new item lands at the end)
+    if coll and args.apply:  # put the items in the cards' order (a new item lands at the end)
         items = {i.item_id: i for i in api.get_collection(coll.slug).items}
-        for pos, m in enumerate(MODELS):
-            it = items.get(f"{ORG}/{m[0]}")
+        for pos, repo in enumerate(order):
+            it = items.get(f"{ORG}/{repo}")
             if it is not None and it.position != pos:
                 api.update_collection_item(coll.slug, it.item_object_id, position=pos)
 

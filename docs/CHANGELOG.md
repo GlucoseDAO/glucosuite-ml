@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `hf_collection.py` reads each model's facts from its own card: a `glucosuite:` block in the YAML (position, category, input, output, note, in_app) with `summary` and the first heading; it lists the GlucoseDao cards and refuses one missing a field or holding a value outside its list. The per-model tables (MODELS, OUTPUT, TITLES, SUMMARY, IN_APP, FORECASTERS) are gone; the twelve collection cards carry the block on the Hub.
 - `hf_origin.py` no longer keeps a table of origins: it reads each GlucoseDao card's own `**Origin:**` line and derives the `origin-*` tag and, for a fine-tune, the Hub's `base_model` (the model after "from") with `base_model_relation: finetune`; a card without the line is listed and the run exits 1. It found two: face-age-dinov3 (its line lost in the 2026-12-15 re-upload) and kron-ppg-wrist-age (published without one); both now have it. Seven fine-tunes got `base_model` (CITRAS, Timestral R.81, food-photo-nutrition-finetuned, face-age-dinov3).
 - `hf_collection.py`: kron-ppg-age's card says it waits for a stateful PPG input in the app and reads finger PPG (kron-fm/ppg-trainer, 2026-12-15).
 - The face models' manifests say `"camera": "front"` (glucowatch's image input, default `rear`): `faceage_package_dinov3.py`, `faceage_export_mivolo.py`, and on the Hub for face-age-dinov3, face-age-mivolo and face-expression-emotiefflib (its manifest has no script here).

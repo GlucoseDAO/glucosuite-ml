@@ -46,6 +46,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   (Hub) and the two face-age packagers (91d5a60); food needs nothing (default `rear`). glucowatch/builder builds the
   in-app capture with a flip button.
 
+- Model facts live in the cards (the owner, 2026-12-16; CLAUDE.md §8): a model's collection entry, tags, in-app line and
+  summary are its card's `glucosuite:` block and `summary`; to change one, edit the card (`metadata_update`), then run
+  `scripts/hf_collection.py --apply`. After any card upload run `uv run --script scripts/hf_origin.py`, and keep the
+  card's `**Origin:**` line.
+
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
   fingertip heart rate, face age, food scoring on unseen sets, Hub tags. Builder: selfie heart rate (ME-rPPG), cards
