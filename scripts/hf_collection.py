@@ -18,8 +18,8 @@ cards"; CLAUDE.md §8). A model is in the collection when its card's YAML front 
       output: heart-rate     # one of OUTPUT_TAGS, the library section
       note: "Heart | ..."    # the collection item's note, opening with the category
       in_app: "runs in ..."  # the "Use it in GlucoWatch" section's status line
-      backbone: "..."        # optional: the network in plain words, for the app's model list
-      accuracy: "..."        # optional: one plain line, the headline number and the test it was measured on
+      backbone: "..."        # the network in plain words, for the app's model list
+      accuracy: "..."        # one plain line: the headline number and the test it was measured on
 
 and its title is the card's first `# ` heading, at most 30 characters. The script reads every public card of the
 GlucoseDao listing and refuses (exit 1, every problem listed, nothing changed) a collection card missing a field or
@@ -48,8 +48,8 @@ SHARED = ("glucosuite", "glucosedao", "on-device", "onnx")
 CATEGORIES = ("food", "heart", "movement", "face")
 INPUTS = ("phone-camera", "phone-sensors", "wear-os")
 NOTE_MAX = 500          # the Hub refuses a longer collection item note
-FIELDS = ("position", "category", "input", "output", "note", "in_app")
-OPTIONAL = ("backbone", "accuracy")     # shown in GlucoWatch's model list when present (glucowatch/builder, 2026-12-16)
+FIELDS = ("position", "category", "input", "output", "note", "in_app", "backbone", "accuracy")
+LINES = ("backbone", "accuracy")        # GlucoWatch's model list shows them (glucowatch/builder, 2026-12-16)
 LINE_MAX = 200
 
 
@@ -118,8 +118,8 @@ def entry_problems(repo: str, meta: dict, text: str) -> list[str]:
     if isinstance(note, str) and note and (len(note) > NOTE_MAX or g.get("category")
                                             and note.split(" | ")[0].lower() != str(g["category"])):
         out.append(f"{repo}: glucosuite.note must open with its category and stay within {NOTE_MAX} characters")
-    out += [f"{repo}: glucosuite.{f} must be one line of at most {LINE_MAX} characters" for f in OPTIONAL
-            if f in g and (not isinstance(g[f], str) or not g[f].strip() or "\n" in g[f] or len(g[f]) > LINE_MAX)]
+    out += [f"{repo}: glucosuite.{f} must be one line of at most {LINE_MAX} characters" for f in LINES
+            if g.get(f) not in (None, "") and (not isinstance(g[f], str) or not g[f].strip() or "\n" in g[f] or len(g[f]) > LINE_MAX)]
     return out + library_problems(repo, meta, text)
 
 

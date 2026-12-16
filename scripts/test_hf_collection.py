@@ -16,7 +16,8 @@ CARD = "---\nsummary: Steps and how even your walk is.\n---\n\n# Steps from a po
 
 def meta(**block):
     g = {"collection": True, "position": 8, "category": "movement", "input": "phone-sensors", "output": "gait",
-         "note": "Movement | steps from a pocket phone.", "in_app": "runs in the phone app"}
+         "note": "Movement | steps from a pocket phone.", "in_app": "runs in the phone app",
+         "backbone": "a small 1-D CNN", "accuracy": "finds steps with F1 0.89"}
     g.update(block)
     return {"summary": "Steps and how even your walk is.", "glucosuite": {k: v for k, v in g.items() if v is not None}}
 
@@ -47,7 +48,7 @@ def test_a_complete_card_has_no_problems_and_its_title_is_read_from_the_first_he
     assert entry_problems("gait", meta(), CARD) == []
 
 
-@pytest.mark.parametrize("field", ["position", "category", "input", "output", "note", "in_app"])
+@pytest.mark.parametrize("field", ["position", "category", "input", "output", "note", "in_app", "backbone", "accuracy"])
 def test_a_missing_field_is_named(field):
     assert entry_problems("gait", meta(**{field: None}), CARD) == [f"gait: glucosuite.{field} missing"]
 
@@ -60,7 +61,7 @@ def test_values_outside_their_lists_and_a_note_off_its_category_are_refused():
     assert entry_problems("gait", meta(note="Movement | " + "x" * NOTE_MAX), CARD)[0].endswith(f"within {NOTE_MAX} characters")
 
 
-def test_optional_backbone_and_accuracy_are_one_short_line_when_present():
+def test_backbone_and_accuracy_are_one_short_line():
     assert entry_problems("gait", meta(backbone="a small CNN", accuracy="4.5 years off"), CARD) == []
     bad = entry_problems("gait", meta(backbone="two\nlines", accuracy="x" * (LINE_MAX + 1)), CARD)
     assert [p.split(" ")[1] for p in bad] == ["glucosuite.backbone", "glucosuite.accuracy"]
