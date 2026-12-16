@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- The app-facing lines of the twelve collection cards (summary, backbone, accuracy) rewritten in plain words for ordinary users, on the owner's word; kron-ppg-age's summary says fingertip, not watch. `hf_collection.py` says what those fields are for.
 - `glucosuite.backbone` and `glucosuite.accuracy` are required on every collection card; all twelve carry them, each from its own card's results.
 - Cards may carry `glucosuite.backbone` and `glucosuite.accuracy` (one plain line each) for GlucoWatch's model list; `hf_collection.py` checks them; the two face-age cards have them, from their scores.json.
 - `hf_collection.py` reads each model's facts from its own card: a `glucosuite:` block in the YAML (position, category, input, output, note, in_app) with `summary` and the first heading; it lists the GlucoseDao cards and refuses one missing a field or holding a value outside its list. The per-model tables (MODELS, OUTPUT, TITLES, SUMMARY, IN_APP, FORECASTERS) are gone; the twelve collection cards carry the block on the Hub.

@@ -21,7 +21,10 @@ cards"; CLAUDE.md §8). A model is in the collection when its card's YAML front 
       backbone: "..."        # the network in plain words, for the app's model list
       accuracy: "..."        # one plain line: the headline number and the test it was measured on
 
-and its title is the card's first `# ` heading, at most 30 characters. The script reads every public card of the
+and its title is the card's first `# ` heading, at most 30 characters. The title, summary, backbone and accuracy are
+shown to ordinary people in the app: plain words, no model or dataset names, no metric names; the technical detail
+belongs in the card's body (the owner, 2026-12-16: "consider normal users (you can put more technical details for
+parts of the card that is not importted to the app)"). The script reads every public card of the
 GlucoseDao listing and refuses (exit 1, every problem listed, nothing changed) a collection card missing a field or
 holding a value outside its list, and a card with a library section tag but no summary or title within the limits.
 Then, without `--apply`, it prints what it would change; with it, it reuses the collection by its id (setting its title

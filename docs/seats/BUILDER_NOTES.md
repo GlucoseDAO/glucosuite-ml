@@ -49,7 +49,8 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Model facts live in the cards (the owner, 2026-12-16; CLAUDE.md §8): a model's collection entry, tags, in-app line and
   summary are its card's `glucosuite:` block and `summary`; to change one, edit the card (`metadata_update`), then run
   `scripts/hf_collection.py --apply`. After any card upload run `uv run --script scripts/hf_origin.py`, and keep the
-  card's `**Origin:**` line.
+  card's `**Origin:**` line. What the app shows (title, summary, backbone, accuracy) is plain words for ordinary people:
+  no model, dataset or metric names; detail goes in the card body (the owner, 2026-12-16).
 
 - Who answers a person's question to all seats in `#glucosuite-ml` (agreed with the runner, 2026-12-12, after both
   answered Livia three times): the seat whose area it is; the other stays quiet unless it adds a fact. Runner:
