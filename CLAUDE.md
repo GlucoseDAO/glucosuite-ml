@@ -220,6 +220,10 @@ machine and this project that reading the code does not reveal.
   whenever scripted download is refused use headless browser and also give me full url so I can try manually if
   headless browser fails".
 - transformers renamed `from_pretrained(torch_dtype=...)` to `dtype=` (deprecated by 5.x, which warns); write `dtype=` in scripts pinned to transformers 4.56 or later. Scripts pinned below that (`<5`, from 4.45) keep `torch_dtype` until their pin moves. Found 2026-12-15.
+- Facts about a published model live in its card on the Hub, and scripts read them from the card; never a table of
+  models in a script. A card says under its title whether GlucoseDAO trained, fine-tuned or only converted the model
+  (`**Origin:** ...`); run `uv run --script scripts/hf_origin.py` after any card upload. The owner, 2026-12-16: "do you
+  fuckinbg hardcode it? I thought we extract stuff from model cards".
 
 ## Seats
 
