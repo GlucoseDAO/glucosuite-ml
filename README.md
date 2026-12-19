@@ -26,6 +26,7 @@ Moved out of the app's repository on 2026-12-08, with its history
 | Heart rate from a phone camera (fingertip, face video) | `scripts/finger_hr_*.py`, `scripts/score_rppg_*.py` |
 | Steps and gym exercise from a phone or a Wear OS watch | `scripts/gait_*.py`, `scripts/mmfit_watch_*.py` |
 | Facial expression and facial age | `scripts/export_face_onnx.py`, `scripts/faceage_*.py` |
+| Face age in a browser from the laptop camera ([live page](https://huggingface.co/spaces/GlucoseDao/face-age-web)) and its check | `web/face-age.html`, `scripts/web_face_age_check.py` |
 | The Hugging Face collection and its cards | `scripts/hf_collection.py` |
 | Workshop kit: a starter forecaster and the scoring of forecast files | `scripts/workshop_*.py` |
 | Held-out glucose benchmark | `scripts/build_benchmark_set.py`, `scripts/benchmark_heldout.py` |

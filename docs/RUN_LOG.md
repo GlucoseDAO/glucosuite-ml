@@ -1333,3 +1333,22 @@ float32, so the arithmetic stays float32 (165.6 MiB). Converting the arithmetic 
 fp16: mass 28.65 / 28.64 g, kcal 56.51 / 56.53, carbs 5.747 / 5.748 g, protein 4.524 / 4.522 g, fat 5.199 / 5.197 g;
 the fp32 run reproduces the published `app_check.json`. Republished under the same name (Hub commit 0a062dd), the new
 `reference.json` from the float16 file, the card and the collection note updated by `hf_collection.py --apply`.
+
+## Face age in a browser: the page against the Python path (builder, 2026-12-19; Anton's request 652932773)
+
+`scripts/web_face_age_check.py` served `web/face-age.html` from localhost to a headless Chromium (Playwright 1.57.0,
+onnxruntime-web 1.31.1 on WebAssembly; no WebGPU there), which found both face-age models on the Hub and loaded each at
+its commit. Twelve APPA-REAL test face crops went through the page's preparation and through Python's
+(`app_pixels`, Pillow bilinear), each model run by its own onnxruntime on the same file:
+
+| Model | Commit | Mean difference (years) | Largest |
+|---|---|---|---|
+| [face-age-dinov3](https://huggingface.co/GlucoseDao/face-age-dinov3) | 2293c657 | 0.19 | 0.77 |
+| [face-age-mivolo](https://huggingface.co/GlucoseDao/face-age-mivolo) | f4eb6faf | 0.10 | 0.31 |
+
+The difference is the two resizers (canvas against Pillow). Camera path: one full APPA-REAL photo (real age 19) played
+as the browser's camera, found by the page's face finder and cut with 40 % margin: median 20.5 years (DINOv3; Python on
+the dataset's own crop 20.6) and 24.3 (MiVOLO; 22.3). The finder found no face while it searched the whole 16:9 frame;
+it searches the frame's centre square first since. Break check: red and blue swapped in a copy of the page, refused at
+11.6 and 4.1 years. The page answered the same way at
+[the Space](https://huggingface.co/spaces/GlucoseDao/face-age-web) (inside the Space's frame and at its own address).

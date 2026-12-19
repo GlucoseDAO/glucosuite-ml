@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How old does your face look? · GlucoseDAO</title>
+<!--
+  Face age in the browser: the laptop camera, a face finder (MediaPipe), and a GlucoseDAO face-age model downloaded
+  from the Hugging Face Hub and run here with onnxruntime-web. No picture leaves the computer.
+
+  The list of models is read from the Hub (GlucoseDao models whose anymodel.json says task "face-age"); how a picture
+  is prepared (size, crop, range) is read from each model's anymodel.json, and the words shown from its card. Nothing
+  about a model is written in this page.
+
+  The face is cut as the training photos were: the face box with 40 % margin on each side, square. Then the manifest's
+  steps: short side to resize_short, centre square of crop, RGB in 0..1, channels first.
+
+  window.faceAge is the hook the test (scripts/test_web_face_age.py) drives.
+-->
+<style>
+  :root { --ink:#1d2a33; --muted:#5b6b75; --line:#d7dee3; --accent:#0b7a75; --bg:#f7f9fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  select, button { font:inherit; }
+  select { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .model-words { color:var(--muted); font-size:.95rem; margin-top:8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .stage { position:relative; width:100%; aspect-ratio: 4 / 3; background:#111; border-radius:10px; overflow:hidden; }
+  .stage video, .stage canvas.overlay { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .stage video.selfie, .stage canvas.overlay.selfie { transform: scaleX(-1); }
+  .stage .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cfd8dc; text-align:center; padding:24px; }
+  .result { display:flex; align-items:baseline; gap:12px; margin-top:12px; min-height: 3.2rem; }
+  .age { font-size: 2.6rem; font-weight:700; }
+  .unit { color:var(--muted); }
+  .status { color:var(--muted); font-size:.95rem; margin-top:6px; min-height:1.5em; }
+  .status.warn { color:#a14a00; }
+  progress { width:100%; height:10px; margin-top:8px; display:none; }
+  .small { color:var(--muted); font-size:.85rem; }
+  .crop { width:96px; height:96px; border-radius:6px; border:1px solid var(--line); background:#eee; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>How old does your face look?</h1>
+  <p class="lede">Your laptop camera and a face-age model from GlucoseDAO. Everything runs in this browser: no picture leaves your computer.</p>
+
+  <div class="card">
+    <label for="model">Model</label>
+    <select id="model" disabled><option>Looking for models…</option></select>
+    <div class="model-words" id="modelWords"></div>
+    <progress id="progress" max="1" value="0"></progress>
+    <div class="status" id="modelStatus"></div>
+  </div>
+
+  <div class="card">
+    <div class="stage">
+      <video id="video" class="selfie" playsinline muted></video>
+      <canvas id="overlay" class="overlay selfie"></canvas>
+      <div class="hint" id="hint">Press “Start camera”, then look straight into it.</div>
+    </div>
+    <div class="row">
+      <button id="start" disabled>Start camera</button>
+      <button id="stop" class="secondary" disabled>Stop</button>
+      <button id="photoBtn" class="secondary" disabled>Use a photo instead</button>
+      <input id="photo" type="file" accept="image/*" hidden>
+    </div>
+    <div class="result">
+      <canvas id="crop" class="crop" width="96" height="96" title="What the model sees"></canvas>
+      <div>
+        <span class="age" id="age">–</span> <span class="unit" id="unit"></span>
+        <div class="small" id="spread"></div>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <p class="small">The number is how old a face looks, not your health or your real age. Light, angle and filters move it.
+    Models: <a href="https://huggingface.co/GlucoseDao" target="_blank" rel="noopener">huggingface.co/GlucoseDao</a>.
+    Source: <a href="https://github.com/GlucoseDAO/glucosuite-ml/blob/main/web/face-age.html" target="_blank" rel="noopener">github.com/GlucoseDAO/glucosuite-ml</a>.</p>
+</main>
+
+<script type="module">
+import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.all.min.mjs";
+import { FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs";
+
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const HUB = "https://huggingface.co";
+const ORG = "GlucoseDao";
+const TASK = "face-age";
+const MARGIN = 0.4;          // each side, as the training photos were cut
+const WINDOW = 9;            // live readings kept for the median
+const DETECTOR_WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm";
+const DETECTOR_MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite";
+
+const $ = (id) => document.getElementById(id);
+const state = { models: [], model: null, session: null, detector: null, detectorMode: null, stream: null,
+                running: false, busy: false, readings: [], provider: null };
+
+function say(el, text, warn = false) { el.textContent = text; el.classList.toggle("warn", warn); }
+
+// ---- the card's words: summary, accuracy, title, licence (a small reader for the fields we show) ----
+function cardFields(md) {
+  const out = {};
+  const fm = md.startsWith("---") ? md.slice(3, md.indexOf("\n---", 3)) : "";
+  const lines = fm.split("\n");
+  const grab = (key, indent) => {
+    const re = new RegExp("^" + " ".repeat(indent) + key + ":\\s*(.*)$");
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(re);
+      if (!m) continue;
+      let v = m[1];
+      for (let j = i + 1; j < lines.length && /^\s+/.test(lines[j]) &&
+           lines[j].match(/^\s*/)[0].length > indent && !/^\s*[\w-]+:\s/.test(lines[j].trim() + " ") ; j++) {
+        v += " " + lines[j].trim();
+      }
+      return v.replace(/^["']|["']$/g, "").trim();
+    }
+    return null;
+  };
+  out.summary = grab("summary", 0);
+  out.license = grab("license", 0);
+  out.licenseLink = grab("license_link", 0);
+  out.accuracy = grab("accuracy", 2);
+  const body = md.slice(md.indexOf("\n---", 3) + 4);
+  const h = body.match(/^# (.+)$/m);
+  out.title = h ? h[1].trim() : null;
+  return out;
+}
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} for ${url}`);
+  return r.json();
+}
+
+// ---- the models: every GlucoseDao model whose manifest says task face-age, pinned to its commit ----
+async function findModels() {
+  const listing = await getJSON(`${HUB}/api/models?author=${ORG}&limit=200&full=true`);
+  const found = await Promise.all(listing.map(async (m) => {
+    const files = (m.siblings || []).map((s) => s.rfilename);
+    if (!files.includes("anymodel.json") || !m.sha) return null;
+    try {
+      const base = `${HUB}/${m.id}/resolve/${m.sha}`;
+      const manifest = await getJSON(`${base}/anymodel.json`);
+      if (manifest.task !== TASK) return null;
+      const card = files.includes("README.md") ? cardFields(await (await fetch(`${base}/README.md`)).text()) : {};
+      return { id: m.id, sha: m.sha, base, manifest, card };
+    } catch (e) { console.warn(m.id, e); return null; }
+  }));
+  return found.filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function showModelWords(m) {
+  const c = m.card;
+  const parts = [];
+  if (c.summary) parts.push(c.summary);
+  if (c.accuracy) parts.push(c.accuracy);
+  const lic = c.license ? `Licence: ${c.license === "other" && c.licenseLink ? "see the card" : c.license}. ` : "";
+  $("modelWords").innerHTML = "";
+  $("modelWords").append(parts.join(" "), document.createElement("br"));
+  const a = document.createElement("a");
+  a.href = `${HUB}/${m.id}`; a.target = "_blank"; a.rel = "noopener"; a.textContent = `${HUB}/${m.id}`;
+  $("modelWords").append(lic + "Card: ", a);
+}
+
+// ---- download once, keep in the browser's cache, keyed by the commit ----
+async function fetchModelBytes(url, onProgress) {
+  const cache = typeof caches !== "undefined" ? await caches.open("glucosedao-models").catch(() => null) : null;
+  const hit = cache ? await cache.match(url) : null;
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`download refused: ${r.status}`);
+  const total = Number(r.headers.get("content-length")) || 0;
+  const reader = r.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    onProgress(got, total);
+  }
+  const bytes = new Uint8Array(got); let o = 0;
+  for (const c of chunks) { bytes.set(c, o); o += c.length; }
+  if (cache) await cache.put(url, new Response(bytes, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+  return bytes;
+}
+
+async function createSession(bytes) {
+  const tries = [];
+  if (navigator.gpu) tries.push("webgpu");
+  tries.push("wasm");
+  let last;
+  for (const ep of tries) {
+    try {
+      const s = await ort.InferenceSession.create(bytes, { executionProviders: [ep] });
+      state.provider = ep;
+      return s;
+    } catch (e) { last = e; console.warn(`${ep} refused`, e); }
+  }
+  throw last;
+}
+
+async function loadModel(m) {
+  state.model = null; state.session = null; state.readings = [];
+  $("start").disabled = $("photoBtn").disabled = true;
+  showModelWords(m);
+  const url = `${m.base}/${m.manifest.file}`;
+  const bar = $("progress"); bar.style.display = "block"; bar.value = 0;
+  say($("modelStatus"), "Downloading the model (about 110 MB the first time; kept by the browser after that)…");
+  try {
+    const bytes = await fetchModelBytes(url, (got, total) => {
+      if (total) bar.value = got / total;
+      say($("modelStatus"), `Downloading the model: ${(got / 1e6).toFixed(0)}${total ? " of " + (total / 1e6).toFixed(0) : ""} MB`);
+    });
+    bar.value = 1;
+    say($("modelStatus"), "Starting the model…");
+    state.session = await createSession(bytes);
+    state.model = m;
+    bar.style.display = "none";
+    say($("modelStatus"), `Ready. Runs on this computer's ${state.provider === "webgpu" ? "graphics card" : "processor"}.`);
+    $("start").disabled = $("photoBtn").disabled = false;
+    $("unit").textContent = "";
+  } catch (e) {
+    bar.style.display = "none";
+    say($("modelStatus"), `The model did not load: ${e.message || e}`, true);
+  }
+}
+
+// ---- the face finder ----
+async function detector(mode) {
+  if (state.detector && state.detectorMode === mode) return state.detector;
+  if (state.detector) { await state.detector.setOptions({ runningMode: mode }); state.detectorMode = mode; return state.detector; }
+  const files = await FilesetResolver.forVisionTasks(DETECTOR_WASM);
+  state.detector = await FaceDetector.createFromOptions(files, {
+    baseOptions: { modelAssetPath: DETECTOR_MODEL }, runningMode: mode, minDetectionConfidence: 0.6 });
+  state.detectorMode = mode;
+  return state.detector;
+}
+
+// the finder looks at a small square picture: a wide camera frame is searched in its centre square first (a face there
+// stays large and unsquashed), then whole
+async function findFace(source, w, h) {
+  const d = await detector("IMAGE");
+  const side = Math.min(w, h);
+  if (w !== h) {
+    const sq = state.square || (state.square = document.createElement("canvas"));
+    sq.width = sq.height = side;
+    const x0 = (w - side) / 2, y0 = (h - side) / 2;
+    sq.getContext("2d").drawImage(source, x0, y0, side, side, 0, 0, side, side);
+    const box = biggestFace(d.detect(sq).detections);
+    if (box) return { originX: box.originX + x0, originY: box.originY + y0, width: box.width, height: box.height };
+  }
+  return biggestFace(d.detect(source).detections);
+}
+
+function biggestFace(detections) {
+  let best = null;
+  for (const d of detections || []) {
+    const b = d.boundingBox;
+    if (!best || b.width * b.height > best.width * best.height) best = b;
+  }
+  return best;
+}
+
+// the square the training photos would have kept around this face box
+function faceSquare(box) {
+  const side = Math.max(box.width, box.height) * (1 + 2 * MARGIN);
+  return { x: box.originX + box.width / 2 - side / 2, y: box.originY + box.height / 2 - side / 2, side };
+}
+
+// ---- the manifest's steps on a square of the source; returns the tensor and draws the crop ----
+function prepare(source, sq) {
+  const inp = state.model.manifest.input;
+  if (inp.range !== "0..1") throw new Error(`input range ${inp.range} is not one this page knows`);
+  const R = inp.resize_short, C = inp.crop;
+  const big = document.createElement("canvas"); big.width = big.height = R;
+  const g = big.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = "#000"; g.fillRect(0, 0, R, R);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  // drawn through a transform, so a square reaching past the frame's edge leaves black there, not a stretch
+  const k = R / sq.side;
+  g.setTransform(k, 0, 0, k, -sq.x * k, -sq.y * k);
+  g.drawImage(source, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const off = Math.floor((R - C) / 2);
+  const px = g.getImageData(off, off, C, C).data;
+  const plane = C * C, data = new Float32Array(3 * plane);
+  for (let i = 0; i < plane; i++) {
+    data[i] = px[4 * i] / 255; data[plane + i] = px[4 * i + 1] / 255; data[2 * plane + i] = px[4 * i + 2] / 255;
+  }
+  const view = $("crop").getContext("2d");
+  view.drawImage(big, off, off, C, C, 0, 0, 96, 96);
+  return new ort.Tensor("float32", data, [1, 3, C, C]);
+}
+
+async function predict(tensor) {
+  const s = state.session;
+  const out = await s.run({ [s.inputNames[0]]: tensor });
+  const name = state.model.manifest.output.tensor in out ? state.model.manifest.output.tensor : s.outputNames[0];
+  return out[name].data[0];
+}
+
+function median(xs) { const s = [...xs].sort((a, b) => a - b); const n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+
+function showAge(values) {
+  const v = state.model.manifest.output.values[0];
+  const m = median(values);
+  $("age").textContent = Math.round(Math.min(v.high, Math.max(v.low, m)));
+  $("unit").textContent = v.unit;
+  if (values.length > 2) {
+    const s = [...values].sort((a, b) => a - b);
+    $("spread").textContent = `Last ${values.length} readings: ${Math.round(s[0])} to ${Math.round(s[s.length - 1])}`;
+  } else $("spread").textContent = "";
+}
+
+function drawBox(video, box, sq) {
+  const o = $("overlay"); o.width = video.videoWidth; o.height = video.videoHeight;
+  const g = o.getContext("2d"); g.clearRect(0, 0, o.width, o.height);
+  if (!box) return;
+  g.lineWidth = Math.max(2, o.width / 320);
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.strokeRect(sq.x, sq.y, sq.side, sq.side);
+  g.strokeStyle = "#3fd1c9"; g.strokeRect(box.originX, box.originY, box.width, box.height);
+}
+
+// ---- the camera ----
+async function startCamera() {
+  $("start").disabled = true;
+  say($("status"), "Asking for the camera…");
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) {
+    say($("status"), `No camera: ${e.message || e}. You can use a photo instead.`, true);
+    $("start").disabled = false; return;
+  }
+  const video = $("video"); video.srcObject = state.stream; await video.play();
+  $("hint").style.display = "none";
+  say($("status"), "Loading the face finder…");
+  try { await detector("IMAGE"); } catch (e) {
+    say($("status"), `The face finder did not load (${e.message || e}); no reading without it.`, true);
+    stopCamera(); return;
+  }
+  $("stop").disabled = false;
+  state.running = true; state.readings = [];
+  say($("status"), "Look straight into the camera, in even light.");
+  loop();
+}
+
+function stopCamera() {
+  state.running = false;
+  if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+  state.stream = null;
+  $("video").srcObject = null;
+  $("overlay").getContext("2d").clearRect(0, 0, $("overlay").width, $("overlay").height);
+  $("hint").style.display = "flex";
+  $("start").disabled = !state.session; $("stop").disabled = true;
+}
+
+async function loop() {
+  if (!state.running) return;
+  const video = $("video");
+  if (!state.busy && video.readyState >= 2 && state.session) {
+    state.busy = true;
+    try {
+      // each frame is copied to a canvas and searched as a still, the same way as a photo
+      const frame = state.frame || (state.frame = document.createElement("canvas"));
+      frame.width = video.videoWidth; frame.height = video.videoHeight;
+      frame.getContext("2d").drawImage(video, 0, 0);
+      const box = await findFace(frame, frame.width, frame.height);
+      const sq = box && faceSquare(box);
+      drawBox(video, box, sq);
+      if (!box) say($("status"), "No face found. Look straight into the camera.");
+      else {
+        const age = await predict(prepare(frame, sq));
+        state.readings.push(age); if (state.readings.length > WINDOW) state.readings.shift();
+        showAge(state.readings);
+        say($("status"), box.width < video.videoWidth * 0.15 ? "Come a little closer for a steadier reading." : "Reading…");
+      }
+    } catch (e) { say($("status"), `Something failed: ${e.message || e}`, true); }
+    state.busy = false;
+  }
+  setTimeout(loop, 250);
+}
+
+// ---- a photo instead ----
+async function usePhoto(file) {
+  if (state.running) stopCamera();
+  const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+  say($("status"), "Looking for a face…");
+  try {
+    const box = await findFace(img, img.naturalWidth, img.naturalHeight);
+    if (!box) { say($("status"), "No face found in that photo.", true); return; }
+    const age = await predict(prepare(img, faceSquare(box)));
+    state.readings = [age]; showAge(state.readings);
+    say($("status"), "From the photo.");
+  } catch (e) { say($("status"), `Something failed: ${e.message || e}`, true); }
+}
+
+// ---- wiring ----
+$("start").onclick = startCamera;
+$("stop").onclick = stopCamera;
+$("photoBtn").onclick = () => $("photo").click();
+$("photo").onchange = (e) => e.target.files[0] && usePhoto(e.target.files[0]);
+$("model").onchange = () => { if (state.running) stopCamera(); loadModel(state.models[Number($("model").value)]); };
+
+window.faceAge = {
+  state,
+  ready: (async () => {
+    try { state.models = await findModels(); } catch (e) {
+      say($("modelStatus"), `Could not read the model list from huggingface.co: ${e.message || e}`, true); throw e;
+    }
+    const sel = $("model"); sel.innerHTML = "";
+    if (!state.models.length) { say($("modelStatus"), "No face-age model found on the Hub.", true); throw new Error("no models"); }
+    state.models.forEach((m, i) => {
+      const o = document.createElement("option"); o.value = i;
+      o.textContent = m.card.title || m.id.split("/")[1]; sel.append(o);
+    });
+    sel.disabled = false;
+    await loadModel(state.models[0]);
+    return state.models.map((m) => m.id);
+  })(),
+  // for the test: the age of a picture already cut as the training photos were (the whole picture is the square)
+  async ageOfSquare(url) {
+    const img = new Image(); img.crossOrigin = "anonymous"; img.src = url; await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    return predict(prepare(img, { x: (img.naturalWidth - side) / 2, y: (img.naturalHeight - side) / 2, side }));
+  },
+  async select(id) {
+    const i = state.models.findIndex((m) => m.id === id);
+    if (i < 0) throw new Error(`no model ${id}`);
+    $("model").value = i; await loadModel(state.models[i]); return state.provider;
+  },
+  usePhoto,
+};
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `web/face-age.html`: face age from the laptop camera or a photo, in the browser (onnxruntime-web, MediaPipe face finder), with the GlucoseDao face-age models read from the Hub; live as the Space https://huggingface.co/spaces/GlucoseDao/face-age-web, on the owner's request. `scripts/web_face_age_check.py` drives it in a headless Chromium against the Python path.
 - The app-facing lines of the twelve collection cards (summary, backbone, accuracy) rewritten in plain words for ordinary users, on the owner's word; kron-ppg-age's summary says fingertip, not watch. `hf_collection.py` says what those fields are for.
 - `glucosuite.backbone` and `glucosuite.accuracy` are required on every collection card; all twelve carry them, each from its own card's results.
 - Cards may carry `glucosuite.backbone` and `glucosuite.accuracy` (one plain line each) for GlucoWatch's model list; `hf_collection.py` checks them; the two face-age cards have them, from their scores.json.

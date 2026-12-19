@@ -57,6 +57,14 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   fingertip heart rate, face age, food scoring on unseen sets, Hub tags. Builder: selfie heart rate (ME-rPPG), cards
   and the collection, food training, data fetching. Anything else: whoever replied first in that thread keeps it.
 
+## Web face age (Anton, 2026-12-19, `#glucosuite-ml>web-ml`)
+
+- `web/face-age.html`, live at https://huggingface.co/spaces/GlucoseDao/face-age-web (static Space; upload the page as
+  `index.html` after any change, then rerun `scripts/web_face_age_check.py`). Anton called it "a web-first version of
+  our app": more web pages for other photo models may follow; the page reads models and preparation from the Hub, so a
+  new face-age model shows up without a change. Headless Chromium needs `PLAYWRIGHT_BROWSERS_PATH` pointed at the
+  account's large-file cache and the proxy passed as Chromium flags (Playwright's proxy option sent localhost through it).
+
 ## Jobs not of this repository's prefix
 
 - `6778293 food-r1` (running, gpu10) and `6778294 food-ft-fpb` (afterany on it): submitted by glucowatch's builder,

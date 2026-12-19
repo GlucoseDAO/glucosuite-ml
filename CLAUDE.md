@@ -102,6 +102,7 @@ reason gets argued away at 2 a.m.
 
 ```
 scripts/     standalone uv scripts (food_*, workshop_*, benchmark, model survey) and their test_*.py
+web/         pages that run published models in a browser (one HTML file each, no build step)
 docs/        all markdown except this file and README.md; docs/model-survey.json, the survey
 docs/seats/  each seat's priming and its notes (the seats kit)
 data/output/ ignored: local outputs; datasets and weights live in the account's large-file area, never here
