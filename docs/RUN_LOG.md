@@ -1357,3 +1357,9 @@ Second version (same day, on Anton's feedback 652953387): every model reads each
 their average beside the video. The check's camera run: 20.5 (DINOv3) and 24.3 (MiVOLO), shown average 22, the models'
 average 22.37; parity on the 12 faces unchanged (0.19 and 0.10 years mean). Break check: the shown number made the
 first model's alone, refused ("shows 20 as the average; the models' medians average 22.37").
+
+Third version (2026-12-20, Anton's report 652967408: face found, both models "ready", no age). Reproduced in headless
+Chromium with a software WebGPU adapter: DINOv3 answered a grey picture in 12 s, MiVOLO never answered, and the page
+waited on it; with both models and the processor's copies the tab crashed. The page now uses the processor only, and
+each answer has a 20 s limit, so one stuck model stops alone. With WebGPU on offer, both ran on the processor: ten
+readings of both models in 47 s on the login node (single-threaded WebAssembly, niced). The check passes unchanged.

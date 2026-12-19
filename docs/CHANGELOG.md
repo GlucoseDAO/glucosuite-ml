@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `web/face-age.html` runs the models on the processor only: on the owner's laptop the graphics card path (WebGPU) left one model unanswered and the page showed no age. Each model's answer has a time limit, so one stuck model no longer holds up the other; the "ready" label is gone (a dash until a number comes) and the status line sits under the big number.
 - `web/face-age.html` runs every face-age model on each frame and shows each one's number, their average and the average over time beside the video (sized so nothing needs scrolling while looking into the camera), with a plain explanation of aging clocks; on the owner's feedback. The check also refuses a shown average that is not the models' average.
 - `web/face-age.html`: face age from the laptop camera or a photo, in the browser (onnxruntime-web, MediaPipe face finder), with the GlucoseDao face-age models read from the Hub; live as the Space https://huggingface.co/spaces/GlucoseDao/face-age-web, on the owner's request. `scripts/web_face_age_check.py` drives it in a headless Chromium against the Python path.
 - The app-facing lines of the twelve collection cards (summary, backbone, accuracy) rewritten in plain words for ordinary users, on the owner's word; kron-ppg-age's summary says fingertip, not watch. `hf_collection.py` says what those fields are for.
