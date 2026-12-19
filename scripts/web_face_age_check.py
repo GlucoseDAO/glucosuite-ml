@@ -13,8 +13,10 @@ a headless browser). For each face-age model the page finds:
 - the same face crops through the page's preparation (canvas resize, centre crop) and through Python's
   (`faceage_package_dinov3.app_pixels`: Pillow bilinear, centre crop), each run by its own onnxruntime on the same
   ONNX file at the same commit; the largest difference in years is reported, and refused above --tol;
-- the whole camera path once per model: a full APPA-REAL photo (not a face crop) played as the browser's camera, the
-  page's face finder and median of readings; reported beside the face crop's Python age, refused if no reading comes.
+- the whole camera path once: a full APPA-REAL photo (not a face crop) played as the browser's camera, the page's face
+  finder, every model reading each frame; each model's median reported beside its Python age of the dataset's face
+  crop; refused if a model gives no reading, if the big number is not the average of the models' medians, or if the
+  line over time stays empty.
 
 Writes OUT_DIR/web_check.json. Exit 1 on a refusal, with every reason printed.
 """
@@ -137,15 +139,16 @@ def main() -> int:
             if not models:
                 problems.append("the page found no face-age model on the Hub")
             for mid in models:
-                provider = page.evaluate("(id) => window.faceAge.select(id)", mid)
-                m = page.evaluate("(id) => window.faceAge.state.models.find(m => m.id === id)", mid)
+                provider = page.evaluate("(id) => window.faceAge.provider(id)", mid)
+                m = page.evaluate("(id) => { const m = window.faceAge.state.models.find(m => m.id === id);"
+                                  " return {sha: m.sha, manifest: m.manifest}; }", mid)
                 inp = m["manifest"]["input"]
                 onnx = hf_hub_download(mid, m["manifest"]["file"], revision=m["sha"])
                 sess = ort.InferenceSession(onnx, providers=["CPUExecutionProvider"])
                 per = []
                 for r in rows:
                     name = f"{r['file_name']}_face.jpg"
-                    web = page.evaluate("(u) => window.faceAge.ageOfSquare(u)", f".check/{name}")
+                    web = page.evaluate("([u, id]) => window.faceAge.ageOfSquare(u, id)", [f".check/{name}", mid])
                     x = app_pixels(Image.open(test / name), inp["resize_short"], inp["crop"])
                     py = float(sess.run(None, {sess.get_inputs()[0].name: x})[0].ravel()[0])
                     per.append({"file": r["file_name"], "real_age": float(r["real_age"]), "python": round(py, 2),
@@ -153,27 +156,41 @@ def main() -> int:
                 worst = max(abs(q["diff"]) for q in per)
                 if worst > a.tol:
                     problems.append(f"{mid}: page and Python differ by {worst:.2f} years on one face (tol {a.tol})")
-                # the camera: start, wait for readings, read the median the page shows
-                page.click("#start")
-                try:
-                    page.wait_for_function("() => window.faceAge.state.readings.length >= 5", timeout=120_000)
-                except Exception:
-                    problems.append(f"{mid}: fewer than 5 camera readings in 2 min; status: "
-                                    f"{page.text_content('#status')!r}; console: {logs[-5:]}")
-                shown = page.text_content("#age")
-                readings = page.evaluate("() => window.faceAge.state.readings")
-                status = page.text_content("#status")
-                page.click("#stop")
+                report["models"][mid] = {
+                    "sha": m["sha"], "provider": provider, "worst_diff_years": worst,
+                    "mean_abs_diff_years": round(float(np.mean([abs(q["diff"]) for q in per])), 3), "faces": per}
+            # the camera: every model reads each frame; wait for 5 readings of each, then read what the page shows
+            page.click("#start")
+            try:
+                page.wait_for_function("(ids) => ids.every(id => window.faceAge.readings(id).length >= 5)",
+                                       arg=models, timeout=180_000)
+            except Exception:
+                problems.append(f"fewer than 5 camera readings of each model in 3 min; status: "
+                                f"{page.text_content('#status')!r}; console: {logs[-5:]}")
+            shown = page.text_content("#age")
+            status = page.text_content("#status")
+            trend = page.evaluate("() => window.faceAge.state.trend.length")
+            each = {}
+            for mid in models:
+                readings = page.evaluate("(id) => window.faceAge.readings(id)", mid)
                 cam_age = float(np.median(readings)) if readings else None
                 if cam_age is None:
                     problems.append(f"{mid}: no camera reading ({status})")
-                report["models"][mid] = {
-                    "sha": m["sha"], "provider": provider, "worst_diff_years": worst,
-                    "mean_abs_diff_years": round(float(np.mean([abs(q["diff"]) for q in per])), 3),
-                    "faces": per,
-                    "camera": {"photo": rows[0]["file_name"], "real_age": float(rows[0]["real_age"]),
-                               "python_on_face_crop": per[0]["python"], "page_median": cam_age, "shown": shown,
-                               "readings": [round(v, 2) for v in readings], "status": status}}
+                each[mid] = cam_age
+                report["models"][mid]["camera"] = {
+                    "photo": rows[0]["file_name"], "real_age": float(rows[0]["real_age"]),
+                    "python_on_face_crop": report["models"][mid]["faces"][0]["python"], "page_median": cam_age,
+                    "readings": [round(v, 2) for v in readings]}
+            page.click("#stop")
+            known = [v for v in each.values() if v is not None]
+            avg = float(np.mean(known)) if known else None
+            # the big number is the average of the models' medians, rounded
+            if avg is not None and shown != str(round(avg)) and abs(float(shown) - avg) > 1:
+                problems.append(f"the page shows {shown} as the average; the models' medians average {avg:.2f}")
+            if trend < 2:
+                problems.append(f"the line over time has {trend} points after the readings")
+            report["camera"] = {"shown_average": shown, "models_average": avg, "trend_points": trend,
+                                "status": status}
             report["console_errors"] = [l for l in logs if l.startswith("error")]
             browser.close()
     finally:
@@ -185,8 +202,9 @@ def main() -> int:
     report["problems"] = problems
     (a.out / "web_check.json").write_text(json.dumps(report, indent=1))
     summary = {mid: {k: v[k] for k in ("provider", "worst_diff_years", "mean_abs_diff_years")} |
-               {"camera": v["camera"]["page_median"], "crop_python": v["camera"]["python_on_face_crop"]}
-               for mid, v in report["models"].items()}
+               {"camera": v.get("camera", {}).get("page_median"),
+                "crop_python": v.get("camera", {}).get("python_on_face_crop")}
+               for mid, v in report["models"].items()} | {"camera": report.get("camera")}
     print(json.dumps(summary, indent=1))
     for pr in problems:
         print("refused:", pr, file=sys.stderr)

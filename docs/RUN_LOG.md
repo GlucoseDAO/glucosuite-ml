@@ -1352,3 +1352,8 @@ the dataset's own crop 20.6) and 24.3 (MiVOLO; 22.3). The finder found no face w
 it searches the frame's centre square first since. Break check: red and blue swapped in a copy of the page, refused at
 11.6 and 4.1 years. The page answered the same way at
 [the Space](https://huggingface.co/spaces/GlucoseDao/face-age-web) (inside the Space's frame and at its own address).
+
+Second version (same day, on Anton's feedback 652953387): every model reads each frame, the page shows each median and
+their average beside the video. The check's camera run: 20.5 (DINOv3) and 24.3 (MiVOLO), shown average 22, the models'
+average 22.37; parity on the 12 faces unchanged (0.19 and 0.10 years mean). Break check: the shown number made the
+first model's alone, refused ("shows 20 as the average; the models' medians average 22.37").
