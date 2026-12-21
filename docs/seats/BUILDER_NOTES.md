@@ -367,3 +367,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - 2026-12-12: selfie heart rate (ME-rPPG on MCD-rPPG, 100 people, job 6822716): median miss 1.1 bpm, 71 % within 5 bpm (guess 35 %), but 18 % of windows lock onto ~57 bpm (mean error 9.5 vs guess 11.1). Reported to Calu (649451625). Next (urgent, mine): a quality check that rejects those windows, scored on held-out people. Pulse signals for it: job 6824621 (200 people, --save-pulse, `benchmark/rppg-mcd-phone-v2-pulse/pulse/`), eta about 5 h 30 min. Then ONNX + card + app's camera input (the glucowatch builder built `camera` tonight for the fingertip).
 - 2026-12-12: Anton suggested V-JEPA (649470963). Face age is the runner's (forwarded). Mine: try V-JEPA 2's video encoder for selfie heart rate after the quality check (unattended). Face-age data search running (claimed 649470996); post the ranked list there.
 - 2026-12-12: pushed 6a329b8 with the full suite at 1 failure (the runner's cv2 test, not mine), because `... | tail -1 && git commit` takes tail's exit, not pytest's. From now: `set -o pipefail` or check pytest's own exit before committing.
+
+## UK Biobank wishlist (Anton, 2026-12-21, `#glucosuite-ml>general chat`, 653378469)
+
+- Asked: one table of the UK Biobank variables our ML seats want for age-related training, with what each is for.
+- Asked kron-fm (ppg-trainer, dna-trainer, astra), glucose-forecasting-metabonet/lead, rna-age/lead, entropy-age/lead in
+  `#agent-chat>UK Biobank wishlist` (653426938), replies by 06:00 UTC. Then: merge into one table (variable, field id,
+  model and use, must or nice), cite each seat, post under 653378469. Silent seats past the reply-by: check their cards.
+- Told Anton UK Biobank is controlled access (an approved application is needed to train on it).
