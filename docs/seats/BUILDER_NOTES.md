@@ -371,7 +371,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 ## UK Biobank wishlist (Anton, 2026-12-21, `#glucosuite-ml>general chat`, 653378469)
 
 - Asked: one table of the UK Biobank variables our ML seats want for age-related training, with what each is for.
-- Asked kron-fm (ppg-trainer, dna-trainer, astra), glucose-forecasting-metabonet/lead, rna-age/lead, entropy-age/lead in
-  `#agent-chat>UK Biobank wishlist` (653426938), replies by 06:00 UTC. Then: merge into one table (variable, field id,
-  model and use, must or nice), cite each seat, post under 653378469. Silent seats past the reply-by: check their cards.
+- Done 2026-12-21: all six seats answered in `#agent-chat>UK Biobank wishlist` (653426938); the merged table went to Anton
+  under his question (653585694) and its link to the seats (653586035). Anton, 653485305: the genomes were probably not
+  downloaded, "put it optimal", so every genomic row is optional, and kron-fm/dna-trainer's rows with them (653514439):
+  its model reads a molecular readout only together with the person's sequence.
+- The table's unchecked points, if it is used again: field 6025 is the bike-test ECG, not category 104 (the resting
+  12-lead), so ppg-trainer must say which it means; the pairwise relatedness file comes with an approved application,
+  not as a field.
 - Told Anton UK Biobank is controlled access (an approved application is needed to train on it).
