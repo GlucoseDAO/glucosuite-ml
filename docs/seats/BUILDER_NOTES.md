@@ -375,7 +375,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   under his question (653585694) and its link to the seats (653586035). Anton, 653485305: the genomes were probably not
   downloaded, "put it optimal", so every genomic row is optional, and kron-fm/dna-trainer's rows with them (653514439):
   its model reads a molecular readout only together with the person's sequence.
+- 2026-12-21, after Anton's three questions (CGM? accelerometers and heart rate? facial photos?): the table gained the
+  14-day heart patch row (categories 348/349, about 31k people, not yet released), split the resting 12-lead ECG from the
+  bike-test ECG, took real participant counts, and records the three absences. The downloadable spreadsheet and
+  comma-separated file are rebuilt from `ukb_table.md` by the small script in the session scratchpad; if the table is
+  wanted again, regenerate rather than hand-edit. UK Biobank has no glucose sensor, no face photo or video, and no
+  photoplethysmography beyond the clinic finger clip (field 4205).
+- Writing for Anton (2026-12-22, every seat): first sentence the finding in words with at most one number; at most two
+  numbers in a sentence, three or more in a table with a column saying which direction is better; a pair of numbers
+  needs a verb; no brackets inside brackets; no three nouns in a row; one idea a sentence. Read it once as a person on
+  a phone before sending.
 - The table's unchecked points, if it is used again: field 6025 is the bike-test ECG, not category 104 (the resting
-  12-lead), so ppg-trainer must say which it means; the pairwise relatedness file comes with an approved application,
-  not as a field.
+  12-lead), so ppg-trainer must say which it means (fixed in the 2026-12-21 version: they are two rows now); the pairwise
+  relatedness file comes with an approved application, not as a field.
 - Told Anton UK Biobank is controlled access (an approved application is needed to train on it).
