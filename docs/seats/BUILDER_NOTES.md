@@ -411,3 +411,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   before anything reaches the log, which looks like an instant failure with an empty log (job 7001438); use `set -eo
   pipefail` only. And sklearn takes every core: a heads run on the login node hit 477 % CPU with load already at 42,
   so these go to `--partition=compute` with the thread exports, never to the shared login node.
+- 2026-12-23 afternoon, the food results, all four jobs done and reported to Anton.
+  - Ingredient-correction screen: settled against, for carbs. The two encoders disagree on the sign (DINOv2 5.71
+    direct against 5.38 corrected, PE-Core-L 5.51 against 6.24), so the gain is not there. Worth it only for
+    calories and fat. Reported 654290489, corrected 654292292.
+  - Mass calibration (job 7001504): five weighed plates from an unseen kitchen cut Nutrition5k from 125 to 88 g and
+    OmniFood from 98 to 65. A hundred plates add almost nothing, so it is a setup step. Reported 654291768.
+  - Carbs calibration: the head is far worse than guessing the kitchen's average (44.0 g against 12.8 on
+    Nutrition5k), and calibration only restores it to level with that guess. No honest carbs claim on unseen food.
+  - **The check that mattered most, and that I nearly missed.** I called NutritionVerse a bright spot because the
+    head beats that set's own mean there. Guessing a set's mean misses by that set's own spread, so the comparison
+    is only as hard as the set is varied. NutritionVerse's dishes vary four times as widely as the cafeteria's, and
+    the head's own error is 44.5 g there against 44.0 on Nutrition5k. It is equally wrong everywhere and only wins
+    against a weaker baseline. Always divide the error by the set's own spread before calling a cross-dataset
+    number good; the run log now carries those ratios. Corrected to Anton in 654293199, run log f4472b9.
