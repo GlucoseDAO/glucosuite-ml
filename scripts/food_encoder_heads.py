@@ -5,8 +5,14 @@
 """Heads on frozen encoder embeddings that score a food photo's mass, macros and ingredients (RM13).
 
     uv run --script scripts/food_encoder_heads.py --food FOOD_DIR --emb EMB_DIR/embeddings.parquet --out OUT_DIR
+        [--emb SECOND_DIR/embeddings.parquet] [--extra TRUTHS.csv]
 
-The embeddings are a `food_encoder_embed.py` build. Labels, from the datasets' own tables:
+The embeddings are a `food_encoder_embed.py` build. `--emb` may be given more than once, to read a set embedded
+later beside the first build; the manifests must agree on the model, its revision, the pooling and the width, and
+no photo may be in two of the files. `--extra` gives truths for sets the tables below do not cover (`set`, `id`
+and a column per target, an empty cell meaning that set does not give it), and each such set is scored like a
+test. That is how a set prepared elsewhere, such as the reference-object views of `food_reference_pairs.py`, is
+read by the heads trained here. Labels, from the datasets' own tables:
 
 - Nutrition5k training dishes (`nutrition5k/meta/dish_metadata_cafe*.csv`): mass, kcal, carbs, protein, fat and each
   ingredient with its grams;
@@ -24,7 +30,8 @@ row carrying that label). Composition, on Nutrition5k: each ingredient seen in a
 logistic presence head (present at p >= 0.5) and a ridge for its grams on the dishes that hold it; `carbs_from_parts`
 prices the predicted ingredients with Nutrition5k's per-gram table. A mean guess (the training mean) sits beside each.
 
-Written to OUT_DIR (new): `predictions.csv` (pool, test, dish, target, pred, truth), `summary.csv` (MAE with a
+Written to OUT_DIR (new): `predictions.csv` (pool, test, dish, target, pred, truth), the same rows again as
+`views/<pool>/<test>/predictions.csv` in the shape `food_paired_compare.py` reads, `summary.csv` (MAE with a
 95 % interval over dishes, n, and the mean guess), `composition.csv` (precision, recall, grams error of matched
 ingredients on the Nutrition5k test) and `manifest.json`.
 """
@@ -63,44 +70,132 @@ def n5k_meta(food: Path) -> dict[str, dict]:
     return out
 
 
-def labels(food: Path, sets: pl.DataFrame) -> pl.DataFrame:
-    """One row per embedded photo with its group and whatever labels its dataset gives (null where none)."""
-    n5k = n5k_meta(food)
-    nv = {int(r["dish_id"]): {"mass": float(r["total_food_weight"]), "kcal": float(r["total_calories"]),
-                              "fat": float(r["total_fats"]), "carbs": float(r["total_carbohydrates"]),
-                              "protein": float(r["total_protein"])}
-          for r in csv.DictReader((food / "nutritionverse-real/data/nutritionverse_dish_metadata3.csv").open())}
-    fpb = {}
-    for line in (food / "nutrition5k/finetune/train_fpb.jsonl").open():
-        r = json.loads(line)
-        fpb[r["dish"]] = {"mass": sum(float(i["grams"]) for i in json.loads(r["answer"])["ingredients"])}
-    truth = {}
-    for name, folder in TESTS.items():
-        for r in csv.DictReader((food / folder / "estimates.csv").open()):
-            truth[(name, r["dish"])] = {t: _num(r[f"true_{'mass_g' if t == 'mass' else t if t == 'kcal' else t + '_g'}"]) for t in TARGETS}
-    plates: dict[str, float] = {}
-    for r in csv.DictReader((food / "fpb/test60/truth_items.csv").open()):
-        plates[r["plate"]] = plates.get(r["plate"], 0.0) + float(r["grams"])
-    omni = None
-    if sets["set"].str.starts_with("omni").any():
-        from food_encoder_embed import omni_labels
-        omni = omni_labels(food)
+def extra_truths(path: Path) -> dict[tuple[str, str], dict[str, float]]:
+    """Truths for sets the built-in tables do not cover: a CSV with `set`, `id` and a column per target it knows.
+
+    An empty cell is a target that set does not give, and stays null, so a dish weighed but not counted still
+    scores on mass. A set ending `_train` is refused: these rows are scored, never trained on.
+    """
+    out: dict[tuple[str, str], dict[str, float]] = {}
+    rows = list(csv.DictReader(path.open()))
+    if not rows:
+        raise SystemExit(f"{path} is empty")
+    for c in ("set", "id"):
+        if c not in rows[0]:
+            raise SystemExit(f"{path} has no column {c!r}")
+    known = [t for t in TARGETS if t in rows[0]]
+    if not known:
+        raise SystemExit(f"{path} names no target of {TARGETS}")
+    for r in rows:
+        if r["set"].endswith("_train"):
+            raise SystemExit(f"{path}: set {r['set']!r} ends in _train; extra sets are scored, never trained on")
+        key = (r["set"], r["id"])
+        if key in out:
+            raise SystemExit(f"{path}: {r['set']}/{r['id']} listed twice")
+        out[key] = {t: _num(r[t]) for t in known}
+    return out
+
+
+def read_embeddings(paths: list[Path]) -> pl.DataFrame:
+    """Several embedding files as one table, refusing builds that were not made the same way.
+
+    Two builds may be read together only where their manifests agree on the model, its revision, the pooling and
+    the width, since the heads standardise and fit across all the rows at once.
+    """
+    frames, how = [], None
+    for path in paths:
+        manifest = path.parent / "manifest.json"
+        if manifest.exists():
+            m = json.loads(manifest.read_text())
+            mine = {k: m.get(k) for k in ("model", "revision", "pooling", "dim", "precision")}
+            if how is None:
+                how = mine
+            elif mine != how:
+                raise SystemExit(f"{path} was built as {mine}, the first as {how}: do not mix builds")
+        frames.append(pl.read_parquet(path))
+    widths = {f.width for f in frames}
+    if len(widths) != 1:
+        raise SystemExit(f"the embedding files have different widths: {sorted(widths)}")
+    table = pl.concat(frames, how="vertical")
+    doubled = table.group_by("set", "id").len().filter(pl.col("len") > 1)
+    if len(doubled):
+        raise SystemExit(f"{len(doubled)} photos are in more than one of the embedding files, "
+                         f"first {doubled.head(3).to_dicts()}")
+    return table
+
+
+def labels(food: Path, sets: pl.DataFrame, extra: dict[tuple[str, str], dict[str, float]] | None = None) -> pl.DataFrame:
+    """One row per embedded photo with its group and whatever labels its dataset gives (null where none).
+
+    Each dataset's table is read the first time a photo needs it, so a run over sets whose truths come from
+    `extra` does not need the other datasets on disk.
+    """
+    table: dict[str, dict] = {}
+
+    def nv_table():
+        if "nv" not in table:
+            table["nv"] = {int(r["dish_id"]): {"mass": float(r["total_food_weight"]), "kcal": float(r["total_calories"]),
+                                               "fat": float(r["total_fats"]), "carbs": float(r["total_carbohydrates"]),
+                                               "protein": float(r["total_protein"])}
+                           for r in csv.DictReader((food / "nutritionverse-real/data/nutritionverse_dish_metadata3.csv").open())}
+        return table["nv"]
+
+    def fpb_table():
+        if "fpb" not in table:
+            got = {}
+            for line in (food / "nutrition5k/finetune/train_fpb.jsonl").open():
+                r = json.loads(line)
+                got[r["dish"]] = {"mass": sum(float(i["grams"]) for i in json.loads(r["answer"])["ingredients"])}
+            table["fpb"] = got
+        return table["fpb"]
+
+    def test_truths():
+        if "truth" not in table:
+            got = {}
+            for name, folder in TESTS.items():
+                for r in csv.DictReader((food / folder / "estimates.csv").open()):
+                    got[(name, r["dish"])] = {t: _num(r[f"true_{'mass_g' if t == 'mass' else t if t == 'kcal' else t + '_g'}"]) for t in TARGETS}
+            table["truth"] = got
+        return table["truth"]
+
+    def plate_grams():
+        if "plates" not in table:
+            got: dict[str, float] = {}
+            for r in csv.DictReader((food / "fpb/test60/truth_items.csv").open()):
+                got[r["plate"]] = got.get(r["plate"], 0.0) + float(r["grams"])
+            table["plates"] = got
+        return table["plates"]
+
+    def omni_table():
+        if "omni" not in table:
+            from food_encoder_embed import omni_labels
+            table["omni"] = omni_labels(food)
+        return table["omni"]
+
+    def n5k_table():
+        if "n5k" not in table:
+            table["n5k"] = n5k_meta(food)
+        return table["n5k"]
+
     rows = []
+    extra = extra or {}
     for s, i in sets.select("set", "id").iter_rows():
-        if s.startswith("omni"):
+        if (s, i) in extra:
+            lab, group = dict(extra[(s, i)]), i
+        elif s.startswith("omni"):
             group = i.split("/")[0]
-            lab = omni[int(group)]
+            lab = omni_table()[int(group)]
         elif s == "n5k_train":
-            lab, group = n5k[i], i
+            lab, group = n5k_table()[i], i
         elif s == "nv_train":
             group = i.rsplit("-", 1)[0]
-            lab = nv[int(group.split("_")[1])]
+            lab = nv_table()[int(group.split("_")[1])]
         elif s == "fpb_train":
-            lab, group = fpb[i], i
+            lab, group = fpb_table()[i], i
         else:
-            lab, group = dict(truth[(s, i)]), i
+            lab, group = dict(test_truths()[(s, i)]), i
             if s == "fpb_test":
-                lab = {"mass": plates[i]}
+                lab = {"mass": plate_grams()[i]}
         rows.append({"set": s, "id": i, "group": group, **{t: lab.get(t) for t in TARGETS}})
     return pl.DataFrame(rows, schema_overrides={t: pl.Float64 for t in TARGETS})
 
@@ -128,18 +223,55 @@ def interval(errors: np.ndarray, draws: int = 2000, seed: int = 7) -> tuple[floa
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
+def write_views(preds: list[dict], out: Path) -> list[Path]:
+    """Each pool and test as its own `predictions.csv`, one row per dish, as `score_food_onnx_unseen.py` writes it.
+
+    That is the shape `food_paired_compare.py` reads, so two tests of one run (the two views of a dish, say) can
+    be compared meal by meal without anything in between. `carbs_from_parts` is left out: it is another way to
+    the same target, not a target of its own.
+    """
+    wide: dict[tuple[str, str], dict[str, dict[str, float]]] = {}
+    for r in preds:
+        if r["target"] not in TARGETS:
+            continue
+        row = wide.setdefault((r["pool"], r["test"]), {}).setdefault(r["dish"], {})
+        row[r["target"]] = r["truth"]
+        row[f"pred_{r['target']}"] = r["pred"]
+    written = []
+    for (pool, test), rows in sorted(wide.items()):
+        folder = out / pool / test
+        folder.mkdir(parents=True, exist_ok=True)
+        fields = ["id"] + [c for t in TARGETS for c in (t, f"pred_{t}")
+                           if any(c in r for r in rows.values())]
+        with (folder / "predictions.csv").open("w", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fields)
+            writer.writeheader()
+            for dish in sorted(rows):
+                writer.writerow({"id": dish, **{k: v for k, v in rows[dish].items() if k in fields}})
+        written.append(folder / "predictions.csv")
+    return written
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--food", type=Path, required=True)
-    parser.add_argument("--emb", type=Path, required=True)
+    parser.add_argument("--emb", type=Path, required=True, action="append",
+                        help="an embeddings.parquet; repeat to read a second build of the same model beside it")
+    parser.add_argument("--extra", type=Path,
+                        help="truths for sets the built-in tables do not cover: set, id and a column per target")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     from sklearn.linear_model import LogisticRegression, Ridge
     from sklearn.preprocessing import StandardScaler
-    emb = pl.read_parquet(args.emb)
-    lab = labels(args.food, emb)
+    emb = read_embeddings(args.emb)
+    extra = extra_truths(args.extra) if args.extra else {}
+    missing = sorted({s for (s, _) in extra} - set(emb["set"].unique()))
+    if missing:
+        raise SystemExit(f"{args.extra} names sets no embedding file holds: {missing}")
+    lab = labels(args.food, emb, extra)
+    scored = SCORED + sorted({s for (s, _) in extra})
     x_all = emb.select(pl.selectors.starts_with("emb_")).to_numpy().astype(np.float64)
     train_mask = lab["set"].str.ends_with("_train").to_numpy()
     scaler = StandardScaler().fit(x_all[train_mask])
@@ -150,7 +282,7 @@ def main():
             ok = train_mask & lab[t].is_not_null().to_numpy() & ((lab["set"] == "n5k_train").to_numpy() if pool == "n5k" else True)
             y = lab[t].to_numpy()[ok].astype(float)
             model, alphas[f"{pool}/{t}"] = fit_ridge(x_all[ok], y, lab["group"].to_numpy()[ok])
-            for test in SCORED:
+            for test in scored:
                 te = (lab["set"] == test).to_numpy() & lab[t].is_not_null().to_numpy()
                 if not te.any():
                     continue
@@ -204,10 +336,12 @@ def main():
                    "true_ingredients_outside_the_modelled": sum(1 for d in te_ids for n in meta[d]["parts"] if n not in kept)}
     args.out.mkdir(parents=True, exist_ok=True)
     pl.DataFrame(preds).write_csv(args.out / "predictions.csv")
+    write_views(preds, args.out / "views")
     pl.DataFrame(summary).write_csv(args.out / "summary.csv")
     pl.DataFrame([composition]).write_csv(args.out / "composition.csv")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
-    (args.out / "manifest.json").write_text(json.dumps({"emb": str(args.emb), "food": str(args.food), "alphas": alphas,
+    (args.out / "manifest.json").write_text(json.dumps({"emb": [str(e) for e in args.emb], "extra": str(args.extra) if args.extra else None,
+        "scored": scored, "food": str(args.food), "alphas": alphas,
         "composition": composition, "code": f"scripts/food_encoder_heads.py at {commit}"}, indent=1) + "\n")
     print(pl.DataFrame(summary).filter(pl.col("target").is_in(["carbs", "mass", "carbs_from_parts"])))
     print(composition)

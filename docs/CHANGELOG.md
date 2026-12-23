@@ -4,6 +4,15 @@ Newest first.
 
 ## Unreleased
 
+- `food_encoder_embed.py --photos FILE` embeds the photos a CSV names (`set`, `id`, `path`), and `--skip-builtin`
+  embeds only those, so a set can be added to a build already done instead of embedding thousands of photos
+  again. A set name ending `_train` is refused in such a list: it would join the training pool unseen.
+- `food_encoder_heads.py` takes `--emb` more than once, reading a later build of the same model beside the first
+  (the manifests must agree, and no photo may be in both), and `--extra TRUTHS.csv` scores sets the built-in
+  tables do not cover. It also writes each pool and test again as `views/<pool>/<test>/predictions.csv`, the
+  shape `food_paired_compare.py` reads, so two tests of one run can be compared meal by meal. Its label tables
+  are now read only when a photo needs them.
+
 - `food_ingredient_model.py` (embed, train, score): which ingredients are in a food photo, with the usually hidden ones (fat, sauce, sweetener) marked; one vocabulary, Nutrition5k's names plus 12 more, with FoodSeg103, Food Recognition 2022 and ACETADA labels mapped onto it in the data file `food_ingredient_vocab.toml`. Trains on FoodSeg103, Food Recognition 2022 and Nutrition5k; ACETADA is the never-seen test. `scikit-learn` joins the dev group.
 - `food_reference_pairs.py` with `food_reference_pairs.toml`: the pair manifest for a set photographed twice, the
   same dish plain and again with a reference object in frame. It reads where the photos, the spreadsheet and its

@@ -256,9 +256,31 @@ def build(shot: Shot, root: Path, out: Path, convert: bool) -> dict:
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
+    write_views(shot.id, rows, out)
     report["rows"] = len(rows)
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     return report
+
+
+def write_views(set_id: str, rows: list[dict], out: Path) -> tuple[Path, Path]:
+    """The manifest again as the two files the encoder and the heads read: one view is one set of photos.
+
+    `photos.csv` is `set,id,path` for `food_encoder_embed.py --photos`, and `truths.csv` is `set,id,carbs,mass`
+    for `food_encoder_heads.py --extra`. The same dish keeps one id in both views, so the two can be paired.
+    """
+    photos, truths = [], []
+    for r in rows:
+        for view in ("plain", "ref"):
+            name = f"{set_id}_{view}"
+            photos.append({"set": name, "id": r["id"], "path": r[view]})
+            truths.append({"set": name, "id": r["id"], "carbs": r["carbs_g"], "mass": r["mass_g"]})
+    for path, fields, body in ((out / "photos.csv", ["set", "id", "path"], photos),
+                               (out / "truths.csv", ["set", "id", "carbs", "mass"], truths)):
+        with path.open("w", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(body)
+    return out / "photos.csv", out / "truths.csv"
 
 
 def main() -> int:

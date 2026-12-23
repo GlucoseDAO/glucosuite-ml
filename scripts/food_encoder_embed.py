@@ -28,6 +28,11 @@ take pixels in [0, 1] with no normalisation, square: TIPSv2 at 448 px (its card)
 resolution; the embedding is the class (TIPSv2) or summary (RADIO) token and the mean of the patch features.
 `--precision float32` for a model that overflows half precision.
 
+`--photos FILE` embeds the photos a CSV names as well (columns `set`, `id`, `path`), and `--skip-builtin` embeds
+only those: that is how a set is added to a build already done, with the same model and the same settings, its
+parquet then read beside the first by `food_encoder_heads.py --emb A --emb B`. A set name ending `_train` is
+refused in such a list, since it would silently join the training pool.
+
 Written to OUT_DIR (new): `embeddings.parquet` with `set` (n5k_train, nv_train, fpb_train, n5k_test, nv_test,
 fpb_test), `id` (the jsonl's `dish`, or the test dish) and `emb_*`; `manifest.json` with the counts, the pooling and
 the device. A photo that is missing is refused.
@@ -73,10 +78,41 @@ def omni_split(food: Path) -> tuple[list[int], list[int]]:
 TESTS = {"n5k_test": "nutrition5k", "nv_test": "nutritionverse-real/test60", "fpb_test": "fpb/test60"}
 
 
-def photos(food: Path, omni: bool = False) -> list[tuple[str, str, Path]]:
+def listed(path: Path) -> list[tuple[str, str, Path]]:
+    """(set, id, path) read from a photo list: a CSV with the columns `set`, `id` and `path`, in its own order.
+
+    A set name ending `_train` would join the training pool, so it is refused here; a list is photos to score.
+    """
+    out, seen = [], set()
+    rows = list(csv.DictReader(path.open()))
+    missing = [c for c in ("set", "id", "path") if not rows or c not in rows[0]]
+    if missing:
+        raise SystemExit(f"{path} has no column {missing}")
+    for r in rows:
+        key = (r["set"], r["id"])
+        if r["set"].endswith("_train"):
+            raise SystemExit(f"{path}: set {r['set']!r} ends in _train, which would make it training data")
+        if key in seen:
+            raise SystemExit(f"{path}: {r['set']}/{r['id']} listed twice")
+        seen.add(key)
+        out.append((r["set"], r["id"], Path(r["path"])))
+    return out
+
+
+def photos(food: Path, omni: bool = False, listing: Path | None = None,
+           builtin: bool = True) -> list[tuple[str, str, Path]]:
     """(set, id, path) of every training and test photo, in a fixed order; refuses a missing one. With omni, OmniFood8K
-    too: two views of each training dish (id `<dish>/<view>`), one view of each of its 60 test dishes."""
+    too: two views of each training dish (id `<dish>/<view>`), one view of each of its 60 test dishes. With a
+    listing, the photos that file names as well, or alone where builtin is false."""
     out = []
+    if not builtin:
+        if listing is None:
+            raise SystemExit("--skip-builtin needs --photos: there would be nothing to embed")
+        out = listed(listing)
+        missing = [str(p) for _, _, p in out if not p.is_file()]
+        if missing:
+            raise SystemExit(f"{len(missing)} photos missing, first {missing[:3]}")
+        return out
     base = food / "nutrition5k"
     for name, jsonl in TRAIN.items():
         for line in (base / "finetune" / jsonl).open():
@@ -90,6 +126,8 @@ def photos(food: Path, omni: bool = False) -> list[tuple[str, str, Path]]:
         base = food / OMNI / "8036"
         out += [("omni_train", f"{d}/{v}", base / str(d) / f"{v}.jpg") for d in train for v in OMNI_TRAIN_VIEWS]
         out += [("omni_test", str(d), base / str(d) / f"{OMNI_TEST_VIEW}.jpg") for d in test]
+    if listing is not None:
+        out += listed(listing)
     missing = [str(p) for _, _, p in out if not p.is_file()]
     if missing:
         raise SystemExit(f"{len(missing)} photos missing, first {missing[:3]}")
@@ -112,6 +150,9 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--omnifood", action="store_true", help="add OmniFood8K (training views and a 60-dish test)")
+    parser.add_argument("--photos", type=Path, help="a CSV of photos to embed as well: columns set, id, path")
+    parser.add_argument("--skip-builtin", action="store_true",
+                        help="embed only what --photos names, for adding a set to a build that is already done")
     parser.add_argument("--precision", choices=["float16", "float32"], default="float16",
                         help="float32 for a model whose activations overflow half precision (DINOv3 ViT-L)")
     parser.add_argument("--revision", help="a pinned commit; required with --trust-remote-code")
@@ -122,7 +163,7 @@ def main():
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     if args.trust_remote_code and not args.revision:
         raise SystemExit("--trust-remote-code needs --revision: the commit whose code was read")
-    todo = photos(args.food, args.omnifood)
+    todo = photos(args.food, args.omnifood, args.photos, builtin=not args.skip_builtin)
     import torch
     from PIL import Image
     from transformers import AutoImageProcessor, AutoModel
@@ -186,7 +227,8 @@ def main():
     table.write_parquet(args.out / "embeddings.parquet")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
     (args.out / "manifest.json").write_text(json.dumps({
-        "model": args.model, "revision": args.revision, "remote_code": bool(remote), "pooling": how,
+        "model": args.model, "revision": args.revision, "photos": str(args.photos) if args.photos else None,
+        "builtin_sets": not args.skip_builtin, "remote_code": bool(remote), "pooling": how,
         "dim": int(emb.shape[1]), "precision": args.precision, "batch": args.batch,
         "counts": table.group_by("set").len().sort("set").to_dicts(), "food": str(args.food),
         "code": f"scripts/food_encoder_embed.py at {commit}", "torch": torch.__version__,

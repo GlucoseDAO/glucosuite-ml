@@ -54,3 +54,60 @@ def test_remote_code_needs_a_pinned_revision(tmp_path, monkeypatch):
                                       "--model", "google/tipsv2-l14", "--trust-remote-code"])
     with pytest.raises(SystemExit, match="needs --revision"):
         main()
+
+
+def photo_list(root: Path, rows: list[tuple[str, str, str]]) -> Path:
+    path = root / "photos.csv"
+    path.write_text("set,id,path\n" + "".join(f"{s},{i},{p}\n" for s, i, p in rows))
+    return path
+
+
+def test_a_listed_set_is_embedded_beside_the_built_in_ones(tmp_path):
+    from food_encoder_embed import photos
+    root = food(tmp_path)
+    extra = tmp_path / "a.jpg"
+    extra.write_bytes(b"")
+    got = photos(root, listing=photo_list(tmp_path, [("danish_plain", "d/1", str(extra))]))
+    assert [(s, i) for s, i, _ in got][-1] == ("danish_plain", "d/1")
+    assert sum(1 for s, _, _ in got if s == "n5k_train") == 1
+
+
+def test_only_the_listed_photos_are_embedded_when_the_built_in_sets_are_skipped(tmp_path):
+    from food_encoder_embed import photos
+    extra = tmp_path / "a.jpg"
+    extra.write_bytes(b"")
+    got = photos(tmp_path, listing=photo_list(tmp_path, [("danish_ref", "d/1", str(extra))]), builtin=False)
+    assert [(s, i) for s, i, _ in got] == [("danish_ref", "d/1")]
+
+
+def test_skipping_the_built_in_sets_with_no_list_is_refused(tmp_path):
+    from food_encoder_embed import photos
+    with pytest.raises(SystemExit, match="nothing to embed"):
+        photos(tmp_path, builtin=False)
+
+
+def test_a_listed_photo_that_is_not_there_is_refused(tmp_path):
+    from food_encoder_embed import photos
+    with pytest.raises(SystemExit, match="1 photos missing"):
+        photos(tmp_path, listing=photo_list(tmp_path, [("danish_ref", "d/1", str(tmp_path / "gone.jpg"))]),
+               builtin=False)
+
+
+def test_a_listed_set_may_not_call_itself_training(tmp_path):
+    from food_encoder_embed import listed
+    with pytest.raises(SystemExit, match="would make it training data"):
+        listed(photo_list(tmp_path, [("danish_train", "d/1", "a.jpg")]))
+
+
+def test_the_same_photo_listed_twice_is_refused(tmp_path):
+    from food_encoder_embed import listed
+    with pytest.raises(SystemExit, match="listed twice"):
+        listed(photo_list(tmp_path, [("danish_ref", "d/1", "a.jpg"), ("danish_ref", "d/1", "b.jpg")]))
+
+
+def test_a_list_without_the_columns_is_refused(tmp_path):
+    from food_encoder_embed import listed
+    path = tmp_path / "bad.csv"
+    path.write_text("set,id\nd,1\n")
+    with pytest.raises(SystemExit, match="no column"):
+        listed(path)
