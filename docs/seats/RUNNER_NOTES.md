@@ -97,3 +97,6 @@ None.
   `benchmark/food-ingredient-emb-{dinov2,dinov3}-base-v1`, heads `benchmark/food-ingredient-*-base-v1`; ACETADA mAP
   0.31 vs guess 0.09, hidden AUROC 0.70; posted (654415034, RUN_LOG 7ec69e1). Next, offered to Anton: fine-tune the
   encoder on ingredients (first), then feed the list into the carbs model. No food jobs running.
+  Controls from an unseated session (RUN_LOG add468e, 6ad50e2; `rm13_vlm_unseen.py`, 3202dfc): Qwen4 and DeepSeek
+  on ACETADA carbs MAE about 21 g, their average 18.4, against fine-tuned DINOv3-small 28.4 and the guess 35.5; on
+  the Danish set nothing beats the within-part guess. Results `results/{acetada,danish}-vlm-v1`, `danish-onnx-v1`.
