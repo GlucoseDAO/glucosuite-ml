@@ -1748,3 +1748,44 @@ Mean absolute error, and the difference from our best model meal by meal (95 % i
 
 Data: `results/acetada-vlm-v1/` in the data area (answers cached under `food/acetada/answers/`), the comparison in
 `results/acetada-vlm-v1/paired_vs_ft_dinov3.csv`.
+
+## Food: the same models on the Danish carbs set (session for Anton, 2026-12-23)
+
+On the Danish home meals no model, open or ours, measurably beats guessing the average meal. Every model seems to
+beat the guess over the whole set, but only because it tells a mixed meal from a single fruit. The guess that knows
+which of the two a dish is does as well as any model.
+
+The set: 119 dishes, each with carbs counted by hand. 59 are mixed meals and 60 are single fruits or vegetables (the
+only weighed ones, so mass is scored on those 60). Each dish was shot plain and with a reference object. Jobs
+7005826 (Qwen4 and DeepSeek, 0.31 and 0.46 USD for both views) and 7005830 (our seven models), loaders in a9e645f,
+compared with `food_paired_compare.py` (2,000 resamples, seed 0).
+
+The controls: **guessing the mean** of the dishes compared (for a part, that part's own mean), and **our best model
+on ACETADA**, fine-tuned DINOv3-small (`benchmark/food-finetune-dinov3-small-mm-all-v1`).
+
+Carbs, plain photos, mean absolute error in grams, and the difference from guessing (95 % interval; below 0 is
+better):
+
+| Model | All 119 | vs guess | 59 mixed meals | vs guess | 60 fruits and vegetables | vs guess |
+|---|---|---|---|---|---|---|
+| Guessing the mean | 19.3 | | 19.4 | | 7.2 | |
+| Qwen4-35B-A3B | 12.1 | -7.2 (-10.0 to -4.3) | 17.0 | -2.3 (-6.1 to +1.3) | 7.2 | 0.0 (-2.4 to +2.7) |
+| DeepSeek V4.1 Flash | 13.2 | -6.1 (-9.0 to -3.0) | 18.6 | -0.8 (-4.7 to +2.8) | 7.8 | +0.7 (-2.4 to +4.6) |
+| Our best: fine-tuned DINOv3-small | 13.4 | -5.9 (-8.2 to -3.6) | 19.4 | 0.0 (-3.7 to +3.8) | 7.6 | +0.4 (-1.9 to +2.8) |
+| Our published: fine-tuned DINOv2-small | 14.1 | -5.2 (-7.7 to -2.6) | 21.1 | +1.7 (-2.2 to +5.7) | 7.3 | +0.1 (-1.8 to +1.9) |
+| Frozen PE-Core-L, heads on all sets | 27.9 | +8.6 (+4.1 to +13.1) | 22.5 | +3.2 (-2.2 to +9.1) | 33.1 | +26.0 (+21.4 to +30.8) |
+
+**Reading.**
+
+- Over all 119 dishes Qwen4 is ahead of our best model by 1.4 g, but we could not tell which did better (-3.7 to
+  +0.9). With the reference object in the photo the picture is the same (Qwen4 11.6 g, our best 13.1 g).
+- Within a part, every interval against the guess crosses zero. On mixed meals Qwen4 is closest to a real gain
+  (2.3 g better than guessing), but 59 dishes are too few to tell it from no gain.
+- Mass of the fruits and vegetables: Qwen4 50 g and DeepSeek 56 g, against 51 g for guessing; our fine-tuned
+  DINOv3 is far off at 113 g, and the frozen PE-Core head at 216 g.
+- Together with ACETADA, this says: on hospital trays, where meals differ a lot, the open models read the plate
+  much better than ours (7 g closer on carbs). On home meals, neither kind does better than guessing within a kind
+  of dish, which is what CGMacros showed too. A weighed set of home photos is what would tell a real gain from none.
+
+Data: `results/danish-vlm-v1/` and `results/danish-onnx-v1/` in the data area, both views, with
+`paired_vs_ft_dinov3.csv` in each view's folder.
