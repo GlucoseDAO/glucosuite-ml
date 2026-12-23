@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Run log: the reference-object test on the Danish set. A card beside the plate changes nothing a frozen head
+  can use; where it seems to help, the model was far outside what it knows and the card only shrinks a
+  catastrophe. Two by-products: the carbs head is worse than guessing on real Danish mixed meals, and adding
+  OmniFood8K's Chinese dishes to the training pool made Danish carbs worse.
+
 - `food_paired_compare.py --only TEXT` compares just the meals whose id holds TEXT, for a set whose parts differ
   enough to be read apart (the Danish set's composite meals against its single fruits and vegetables).
 

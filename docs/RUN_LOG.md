@@ -1548,3 +1548,56 @@ The verdict is that DINOv3 is not a clear win, and on carbs it is no better. The
 and DINOv3 is kept as a second encoder in the next experiments. Both models beat guessing each set's own mean on
 carbs, which is the control no model could use: by 6 to 7 g on ACETADA, whose guessing error is 35.5 g, and by 8 to
 10 g on DFood-TJ, whose guessing error is 27.7 g.
+
+## Food: does a reference object beside the plate help? (builder, 2026-12-23; Anton's question 654283013)
+
+Every commercial calorie app solves the size problem with a reference object, a depth sensor, or by asking the
+person (the runner's survey, 654310455). The Danish carbs set photographs every dish twice, once plain and once
+with a plastic card the size of a credit card lying on the table beside the plate, so the two views can be
+compared with food, dish and camera held fixed.
+
+**What was run.** 119 dishes with both views, 59 composite meals and 60 single fruits or vegetables, prepared by
+`scripts/food_reference_pairs.py` (d399711) and embedded with PE-Core-L, the same model, pooling and precision as
+the build the heads train on (job 7005075, 2080 Ti, 238 photos). Ridge heads on the frozen embeddings, as in the
+encoder comparison above, in the two usual pools: `n5k`, trained on Nutrition5k alone, and `all`, trained on every
+training row, OmniFood8K's 15,950 Chinese dishes included (job 7005127). The heads' own numbers on the older tests
+match the earlier PE-Core-L run (`n5k` pool, Nutrition5k carbs 6.42 against 6.43 before), so reading the new
+embeddings beside the old build disturbed nothing. Scored with `scripts/food_paired_compare.py`, paired dish by
+dish; "guessing" is the error of answering this set's own mean for every dish, which nobody could do in advance.
+
+**The reference object changes nothing a frozen head can use.** Lower is better in every column.
+
+| Pool, target | Plain photo, error g | With a card, error g | Card minus plain, g | Guessing, error g |
+|---|---|---|---|---|
+| Nutrition5k pool, carbs | 16.2 | 16.5 | +0.3 [-0.8, +1.4] | 19.3 |
+| Nutrition5k pool, mass | 55.4 | 56.2 | +0.8 [-8.3, +9.8] | 51.4 |
+| All-data pool, carbs | 27.9 | 17.9 | -10.0 [-13.5, -6.4] | 19.3 |
+| All-data pool, mass | 215.6 | 132.9 | -82.8 [-103.8, -63.9] | 51.4 |
+
+The interval is the paired bootstrap over dishes; one that crosses zero means we could not tell the two views
+apart. Mass is the 60 fruits and vegetables, the only ones weighed; carbs is all 119.
+
+**Reading.** For the pool trained on Nutrition5k the card does nothing, and both intervals cross zero. The
+all-data pool looks like a large win for the card, and it is not one: that model is far outside anything it
+knows on these photos, wrong by 216 g of mass where guessing is wrong by 51 g, and the card only pulls a
+catastrophe back to a number still worse than guessing. A difference that large between two photos of the same
+dish is a sign of a model out of its depth, not of a cue being used.
+
+**This does not say reference objects are useless.** It says a frozen general encoder with a ridge head, never
+taught what a card is, does not learn to use one from the photo alone. An app uses the card as geometry: its real
+size is known, so it gives the pixels-per-centimetre of the table. That is a different mechanism and this test
+says nothing about it.
+
+**Two other things the run shows.**
+
+- On real Danish mixed meals the carbs head is worse than guessing: 26.0 g against 19.4 g for the set's own mean
+  (Nutrition5k pool, 59 composite meals). On the single fruits and vegetables it is about even, 6.4 g against
+  7.2 g. Anton's reading that the food models do badly on real use (654283013) holds on this set.
+- Adding OmniFood8K's Chinese dishes to the training pool made the model much worse here, not better: 27.9 g of
+  carbs against 16.2 g for the Nutrition5k-only pool, on the same photos. That is evidence for Anton's own
+  suspicion that Chinese food is far from the food our other sets hold (654284150). The same pool is the better
+  one on OmniFood8K's own test, so this is about the match between training and use, not about how much data
+  there is.
+
+Data: `food/_work/reference_pairs/danish-carbs/` and `benchmark/food-emb-pe-core-l14-danish-v1`,
+`benchmark/food-heads-pe-core-l14-danish-v1` in the data area.

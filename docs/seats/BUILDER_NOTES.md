@@ -469,3 +469,13 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - Still waiting on the runner's DINOv3 fine-tune before fixing which backbone embeds the pairs.
   - The full suite is 341 passed, 63 skipped, with two failures in the runner's untracked
     `test_food_ingredient_model.py`, which is mid-work. Mine are green; I touched none of its files.
+- 2026-12-23 evening, the reference-object answer (run log, "Does a reference object beside the plate help?").
+  A card beside the plate buys a frozen head nothing: carbs change by 0.3 g, mass by 0.8 g, both intervals
+  crossing zero (Nutrition5k pool, PE-Core-L, jobs 7005075 and 7005127). The all-data pool appears to gain 83 g
+  of mass from the card, which is not a win: it is wrong by 216 g on the plain photo where guessing is wrong by
+  51 g, so the card only shrinks a catastrophe. **The lesson to carry:** when two photos of one dish give answers
+  80 g apart, read it as a model out of its depth before reading it as a cue being used.
+  - The test says nothing about using the card as geometry, which is what apps do. Say that with the number.
+  - Two by-products worth keeping: the carbs head is worse than guessing on real Danish mixed meals (26.0 against
+    19.4), and adding OmniFood8K's Chinese dishes to the pool made Danish carbs worse (27.9 against 16.2 for the
+    Nutrition5k-only pool) while staying the better pool on OmniFood8K's own test. Anton suspected both.
