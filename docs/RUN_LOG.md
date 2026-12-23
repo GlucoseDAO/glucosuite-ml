@@ -880,6 +880,25 @@ the head beats that set's mean uncorrected and no correction moves it. Verdict: 
 offering for mass, and for carbs it restores a broken number to no better than guessing, so the photo path has no
 honest carbs claim on unseen food yet.
 
+Does the photo beat the plates the person weighed? (job 7002015, after glucowatch/gluco-astra pointed out that the
+old baseline, the whole left-out set's mean, peeks at plates still to come). The honest baseline is the mean of the
+N revealed plates, read with no photo at all. At five revealed plates, error in grams, lower is better:
+
+| Left out | Mass, photo corrected | Mass, no photo | Carbs, photo corrected | Carbs, no photo |
+|---|---|---|---|---|
+| Nutrition5k | 88 | 128 | 13.9 | 12.9 |
+| OmniFood8K | 65 | 76 | 16.2 | 15.3 |
+| NutritionVerse | 144 | 216 | 44.9 | 51.6 |
+| Food Portion Benchmark | 287 | 357 | n/a | n/a |
+
+Verdict: the camera earns its place for mass on all four kitchens and loses on carbs on two of the three that carry
+it. Raising N to 100 changes neither verdict; on carbs the two stay level throughout. The reading is that a photo
+measures how much food is present well enough to beat anything the person could work out alone, and does not
+measure what fraction of it is carbohydrate. Note also that a carbs correction is fitted on true carbohydrate,
+which no kitchen scale yields, so the carbs column is an upper bound on a thing a user could not actually do, while
+the mass column is a real procedure. Consequence for the app: ship the weight, do not ship a carbs number from a
+photo of unfamiliar food, and reach carbs through a food table once the weight and a dish name are known.
+
 Not shown by this: whether one person's kitchen behaves like one dataset. The factor here is fitted per dataset,
 over many cooks and cameras, so a per-person factor could be better or worse.
 
