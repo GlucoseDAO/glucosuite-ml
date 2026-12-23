@@ -94,6 +94,13 @@ def load_acetada(folder: Path):
             dropped["an item with nothing eaten, so no density"] += 1
             continue
         rows.append({"id": f"{r['participant_id']}/{Path(str(r['before_filepath'])).stem}", "path": path, **tot})
+    # Two meals of the release point at one before photo, with different plates (480 g and 670 g, say). One photo
+    # cannot be both, and nothing says which row is the right one, so both go, counted.
+    shared = {p for p, n in Counter(str(x["path"]) for x in rows).items() if n > 1}
+    if shared:
+        dropped["two meals share one before photo, so one of them is wrong"] += sum(
+            1 for x in rows if str(x["path"]) in shared)
+        rows = [x for x in rows if str(x["path"]) not in shared]
     return rows, {f"meals dropped: {k}": v for k, v in sorted(dropped.items())}
 
 

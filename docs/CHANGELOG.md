@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- ACETADA loader: two pairs of meals point at one before photo with different plates (480 g against 670 g, and
+  853 g against 594 g). One photo cannot be both and nothing says which row is right, so all four are dropped and
+  counted. The set goes from 768 scored meals to 764.
+
 - `score_food_onnx_unseen.py --export-list SET_NAME` writes a dataset it knows as `photos.csv` and `truths.csv`,
   the two files `food_encoder_embed.py --photos` and `food_encoder_heads.py --extra` read, so a never-seen test
   can go through the frozen-head path as well as the ONNX one, with no step in between. `--model` is then

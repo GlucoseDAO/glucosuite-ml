@@ -113,3 +113,33 @@ def test_a_truth_the_table_does_not_give_is_written_as_an_empty_cell(tmp_path):
                 "acetada_before", out)
     row = next(csv.DictReader((out / "truths.csv").open()))
     assert row["carbs"] == "" and float(row["mass"]) == 300.0
+
+
+def test_two_acetada_meals_pointing_at_one_photo_are_both_dropped_and_counted(tmp_path):
+    """One photo cannot be two plates, and the release holds two such pairs; keeping either would score a
+    photo against a truth that is not its own."""
+    import csv
+
+    from PIL import Image
+
+    from score_food_onnx_unseen import load_acetada
+    (tmp_path / "ACETADA/3001").mkdir(parents=True)
+    for name in ("shared", "own"):
+        Image.new("RGB", (8, 8)).save(tmp_path / f"ACETADA/3001/{name}.jpg")
+    rows = []
+    for photo, served in (("shared", 300.0), ("shared", 700.0), ("own", 200.0)):
+        row = {"participant_id": 3001, "before_filepath": f"ACETADA/3001/{photo}.jpg",
+               "food_item_1_before_portion_g": served, "food_item_1_consumed_g": served,
+               "food_item_1_carbs_g": 10.0, "food_item_1_energy_kcal": 100.0,
+               "food_item_1_fat_g": 0.0, "food_item_1_protein_g": 0.0}
+        for i in range(2, 16):
+            for k in ("before_portion_g", "consumed_g", "carbs_g", "energy_kcal", "fat_g", "protein_g"):
+                row[f"food_item_{i}_{k}"] = ""
+        rows.append(row)
+    with open(tmp_path / "ACETADA-HF-dataset.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    kept, counts = load_acetada(tmp_path)
+    assert [r["id"] for r in kept] == ["3001/own"]
+    assert counts == {"meals dropped: two meals share one before photo, so one of them is wrong": 2}
