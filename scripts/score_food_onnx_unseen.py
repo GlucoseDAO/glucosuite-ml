@@ -4,12 +4,22 @@
 # ///
 """Score an exported food model on a whole dataset it never trained on (the owner's major rule, CLAUDE.md §8).
 
-    uv run --script scripts/score_food_onnx_unseen.py --model DIR/food_nutrition_dinov2.onnx --dfood DFOODTJ_F_NUTR_DIR \
-        --out OUT_DIR
+    uv run --script scripts/score_food_onnx_unseen.py --model DIR/food_nutrition_dinov2.onnx \
+        --dataset dfood-tj --data DFOODTJ_F_NUTR_DIR --out OUT_DIR
+    (--dfood DIR is the older spelling of --dataset dfood-tj --data DIR)
 
-DFood-TJ (DFoodTJ-F-Nutr, V3 on Science Data Bank): 3,280 photos of Chinese dishes, `img/NNNNNN.png`, with
-`truth/truth.xls` giving per photo carbohydrate, fat, protein (g) and calories (kcal); no weight. Every photo with a
-truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
+Datasets (`--dataset`), each read by a loader into one row per photo with the truths it has:
+
+- dfood-tj: DFood-TJ (DFoodTJ-F-Nutr, V3 on Science Data Bank), 3,280 photos of Chinese dishes, `img/NNNNNN.png`,
+  with `truth/truth.xls` giving per photo carbohydrate, fat, protein (g) and calories (kcal); no weight.
+- acetada: ACETADA (the unpacked release folder holding `ACETADA-HF-dataset.csv`), 806 meals photographed on a
+  phone before eating, every item weighed. Its nutrients are those of the grams eaten (checked: per food, kcal per
+  eaten gram varies by 0.0003 %, per served gram by 18 %), so the served plate's nutrients are each item's scaled by
+  served over eaten grams. An item with nothing eaten has no density and its meal is dropped, counted. Mass is the
+  served grams of items carrying energy (water and other zero-energy drinks left out: a photo model does not weigh
+  them).
+
+Every photo with a truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
 run through the ONNX file as it is; nothing is fitted on this data. Per output: the mean absolute error with a 95 %
 interval over photos (2,000 draws), the error of guessing this dataset's own mean (a guess that knows the test set,
 so a model beating it has learned something), the bias, and the median ratio of prediction to truth.
@@ -19,13 +29,75 @@ Written to OUT_DIR (new): `scores.json`, `predictions.csv`.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import math
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
 ORDER = ["mass", "kcal", "carbs", "protein", "fat"]  # the model's output order
 DFOOD = {"carbs": "Carbohydrate (g)", "fat": "Fat (g)", "protein": "Protein (g)", "kcal": "Calorie (kcal)"}
+ACETADA_ITEMS = 15
+ACETADA_NUTRIENTS = {"carbs": "carbs_g", "fat": "fat_g", "protein": "protein_g", "kcal": "energy_kcal"}
+
+
+def load_dfood(folder: Path):
+    """DFood-TJ F-Nutr: one row per photo (id, path, carbs, fat, protein, kcal) and the count of truth rows with no
+    photo."""
+    import pandas as pd
+    truth = pd.read_excel(folder / "truth/truth.xls").dropna(subset=["Image ID"])
+    rows, missing = [], 0
+    for _, r in truth.iterrows():
+        path = folder / "img" / f"{int(r['Image ID']):06d}.png"
+        if not path.is_file():
+            missing += 1
+            continue
+        rows.append({"id": int(r["Image ID"]), "path": path, **{t: float(r[c]) for t, c in DFOOD.items()}})
+    return rows, {"truth_rows_without_photo": missing}
+
+
+def number(text: str) -> float:
+    """A cell of the ACETADA table: empty is NaN."""
+    return float(text) if text not in ("", None) else math.nan
+
+
+def load_acetada(folder: Path):
+    """ACETADA: one row per meal's before photo with the served plate's carbs, fat, protein, kcal and mass."""
+    with open(folder / "ACETADA-HF-dataset.csv", newline="") as f:
+        table = list(csv.DictReader(f))
+    rows, dropped = [], Counter()
+    for r in table:
+        path = folder / str(r["before_filepath"])
+        if not path.is_file():
+            dropped["before photo missing"] += 1
+            continue
+        tot = {t: 0.0 for t in ACETADA_NUTRIENTS} | {"mass": 0.0}
+        ok = True
+        for i in range(1, ACETADA_ITEMS + 1):
+            served = number(r.get(f"food_item_{i}_before_portion_g", ""))
+            if math.isnan(served):
+                continue
+            eaten = number(r[f"food_item_{i}_consumed_g"])
+            vals = {t: number(r[f"food_item_{i}_{c}"]) for t, c in ACETADA_NUTRIENTS.items()}
+            if eaten <= 0:
+                if any(v > 0 for v in vals.values()) or served > 0:
+                    ok = False
+                    break
+                continue
+            for t, v in vals.items():
+                tot[t] += v * served / eaten
+            if vals["kcal"] > 0:
+                tot["mass"] += served
+        if not ok:
+            dropped["an item with nothing eaten, so no density"] += 1
+            continue
+        rows.append({"id": f"{r['participant_id']}/{Path(str(r['before_filepath'])).stem}", "path": path, **tot})
+    return rows, {f"meals dropped: {k}": v for k, v in sorted(dropped.items())}
+
+
+LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)")}
 
 
 DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json
@@ -57,38 +129,47 @@ def summarise(pred: np.ndarray, truth: np.ndarray, seed: int = 7) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--dfood", type=Path, required=True, help="the unzipped DFoodTJ-F-Nutr folder")
+    parser.add_argument("--dataset", choices=sorted(LOADERS), default=None)
+    parser.add_argument("--data", type=Path, default=None, help="the dataset's folder (see the list above)")
+    parser.add_argument("--dfood", type=Path, default=None, help="older spelling of --dataset dfood-tj --data DIR")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if args.dfood is not None:
+        if args.dataset not in (None, "dfood-tj") or args.data is not None:
+            parser.error("--dfood cannot be combined with another --dataset or --data")
+        args.dataset, args.data = "dfood-tj", args.dfood
+    if args.dataset is None or args.data is None:
+        parser.error("give --dataset and --data (or --dfood)")
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
     import onnxruntime as ort
-    import pandas as pd
-    truth = pd.read_excel(args.dfood / "truth/truth.xls").dropna(subset=["Image ID"])
-    truth["path"] = truth["Image ID"].astype(int).map(lambda i: args.dfood / "img" / f"{i:06d}.png")
-    missing = int((~truth["path"].map(Path.is_file)).sum())
-    truth = truth[truth["path"].map(Path.is_file)].reset_index(drop=True)
+    loader, label = LOADERS[args.dataset]
+    truth, counts = loader(args.data)
+    if not truth:
+        raise SystemExit(f"no photo with a truth row in {args.data}: {counts}")
     session = ort.InferenceSession(str(args.model))
     sidecar = args.model.parent / "preprocess.json"
     prep = json.loads(sidecar.read_text()) if sidecar.is_file() else DINO_PREP
     print(f"preparation: {prep['resize']} px short side, {prep['crop']} px crop, {prep['interpolation']}"
           f"{'' if sidecar.is_file() else ' (no preprocess.json: DINOv2 v1 default)'}", flush=True)
     preds = []
-    for k, p in enumerate(truth["path"]):
+    for k, p in enumerate(r["path"] for r in truth):
         preds.append(session.run(None, {"pixels": prepare(p, prep)[None]})[0][0])
         if k % 500 == 0:
             print(f"{k}/{len(truth)}", flush=True)
     pred = np.array(preds)
-    scores = {"model": str(args.model), "dataset": "DFood-TJ F-Nutr (V3)", "photos": len(truth), "truth_rows_without_photo": missing}
-    for t, col in DFOOD.items():
-        scores[t] = summarise(pred[:, ORDER.index(t)], truth[col].to_numpy(dtype=float))
+    scores = {"model": str(args.model), "dataset": label, "photos": len(truth), **counts}
+    targets = [t for t in ORDER if t in truth[0]]
+    for t in targets:
+        scores[t] = summarise(pred[:, ORDER.index(t)], np.array([r[t] for r in truth], dtype=float))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
-    out = truth[["Image ID"] + list(DFOOD.values())].copy()
-    for k, t in enumerate(ORDER):
-        out[f"pred_{t}"] = pred[:, k]
-    out.to_csv(args.out / "predictions.csv", index=False)
-    print(json.dumps({t: (round(scores[t]["mae"], 1), round(scores[t]["own_mean_guess_mae"], 1)) for t in DFOOD}))
+    with open(args.out / "predictions.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id"] + targets + [f"pred_{t}" for t in ORDER])
+        for r, p in zip(truth, pred):
+            w.writerow([r["id"]] + [r[t] for t in targets] + [float(v) for v in p])
+    print(json.dumps({t: (round(scores[t]["mae"], 1), round(scores[t]["own_mean_guess_mae"], 1)) for t in targets}))
 
 
 if __name__ == "__main__":

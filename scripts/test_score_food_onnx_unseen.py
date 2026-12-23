@@ -24,3 +24,40 @@ def test_prepare_follows_the_sidecar(tmp_path):
         x = prepare(path, prep)
         assert x.shape == (3, prep["crop"], prep["crop"])
         assert np.allclose(x[:, 0, 0], np.array([200, 100, 50]) / 255.0, atol=1e-6)
+
+
+def _acetada(tmp_path, items):
+    """A one-meal ACETADA table in the release's own column names, with a photo on disk."""
+    import csv
+    from PIL import Image
+    (tmp_path / "ACETADA/3001").mkdir(parents=True)
+    Image.new("RGB", (64, 48)).save(tmp_path / "ACETADA/3001/before.jpg")
+    row = {"participant_id": 3001, "before_filepath": "ACETADA/3001/before.jpg"}
+    for i, (served, eaten, carbs, kcal) in enumerate(items, start=1):
+        row |= {f"food_item_{i}_before_portion_g": served, f"food_item_{i}_consumed_g": eaten,
+                f"food_item_{i}_carbs_g": carbs, f"food_item_{i}_energy_kcal": kcal,
+                f"food_item_{i}_fat_g": 0.0, f"food_item_{i}_protein_g": 0.0}
+    for i in range(len(items) + 1, 16):
+        for k in ("before_portion_g", "consumed_g", "carbs_g", "energy_kcal", "fat_g", "protein_g"):
+            row[f"food_item_{i}_{k}"] = ""
+    with open(tmp_path / "ACETADA-HF-dataset.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(row))
+        w.writeheader()
+        w.writerow(row)
+
+
+def test_acetada_scales_eaten_nutrients_to_the_served_plate_and_leaves_water_out_of_mass(tmp_path):
+    from score_food_onnx_unseen import load_acetada
+    # noodles: 300 g served, 200 g eaten with 30 g carbs -> 45 g carbs served; water: 250 g, no energy
+    _acetada(tmp_path, [(300.0, 200.0, 30.0, 400.0), (250.0, 240.0, 0.0, 0.0)])
+    rows, counts = load_acetada(tmp_path)
+    assert len(rows) == 1 and counts == {}
+    r = rows[0]
+    assert r["carbs"] == pytest.approx(45.0) and r["kcal"] == pytest.approx(600.0) and r["mass"] == pytest.approx(300.0)
+
+
+def test_acetada_drops_a_meal_whose_item_has_nothing_eaten_and_counts_it(tmp_path):
+    from score_food_onnx_unseen import load_acetada
+    _acetada(tmp_path, [(300.0, 0.0, 0.0, 0.0), (100.0, 100.0, 10.0, 50.0)])
+    rows, counts = load_acetada(tmp_path)
+    assert rows == [] and counts == {"meals dropped: an item with nothing eaten, so no density": 1}
