@@ -1396,3 +1396,23 @@ layer's position matters more than its direction. 8 heads of 32 gains half a yea
 the wider crop, and the labels-only KronLSTM at that crop also did better on AgeDB (6.98), so the crop explains part of
 it. Pretraining is what counts: the ImageNet Vision-LSTM, same family and smaller, is 1.3 to 1.5 years better than any
 KronLSTM trained from nothing, and still 0.4 to 0.55 behind the published ConvNeXt student.
+
+## Food: how much of a dish a photo cannot show (runner, 2026-12-23; Anton's question 654282746)
+
+Anton asked whether the food model should list ingredients, flag those a photo cannot show (a sauce) and let the
+user fix them. Before training anything: how much do such ingredients carry? `scripts/food_hidden_ingredients.py`
+marks Nutrition5k ingredients as usually hidden from a fixed list (cooking fats, sauces and dressings, sweeteners,
+seasonings and thickeners mixed in) and sums what they carry over all 5,006 weighed dishes (totals from the weighed
+parts, since the second cafe's 238 lines carry 0 in their header totals). Output `food/nutrition5k/hidden-v1/` of the
+data area: `hidden_labels.csv` (one row per dish and ingredient, with the hidden flag) and `dish_hidden.csv`.
+
+| What | Share from usually hidden ingredients |
+|---|---|
+| all energy (kcal) | 7.5 % (cooking fat 6.6 %, sauces 0.7 %) |
+| all fat | 16.1 % |
+| all carbs | 0.9 % |
+
+1,873 of 5,006 dishes have at least one; in those the median dish gets 12.8 % of its energy and 30 % of its fat from
+them. Only 62 dishes carry 5 g of carbs or more in hidden ingredients, against 668 carrying 5 g of fat or more.
+Read: in this cafeteria a hidden-ingredient flag matters for fat and energy, hardly for carbs; one cafeteria's
+sauces are not a restaurant's, so the carbs share elsewhere is unknown.
