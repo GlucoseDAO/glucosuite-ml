@@ -441,3 +441,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - **The habit worth keeping.** Twice today a number looked good only because its opponent was weak: NutritionVerse
     against its own spread, and the corrected model against a baseline that peeked. Before calling a cross-dataset
     number good, name what a person could have done without the model and beat that.
+- 2026-12-23: the Danish meals set is down, after Anton put it in a Drive folder (654305509) because Cloudflare
+  refused the runner's three attempts. Route worth keeping: a Drive folder shared by link needs no login, so
+  `get_file_metadata` on the folder id, then `parentId = '<id>'` to list it, then `uvx gdown <file id>` on the
+  cluster through the proxy. 529 MB in 18 seconds, size checked against what Drive reports, md5
+  ad75a99cf7558c2f8c5bfbf2c40e769f. Never pull a file that size through the Drive connector: it returns base64 into
+  the session.
+  - At `food/danish-meals/`, zip untouched in `incoming/`, only the spreadsheet unpacked. 60 composite meals with
+    carbohydrate from 3 to 133 g, and 60 fruits and vegetables with weight to the gram and carbohydrate. Carbs are a
+    manual count, so this is a test set and not training truth. Registering it in `food_datasets.toml` is the
+    runner's; I have not touched that file.
+  - **The part worth acting on:** every dish is photographed twice, plain and with a reference object in frame, 119
+    matched pairs. Today's verdict said the photo gets mass and not carbs, and the calorie-app survey said the trade
+    solves size with a reference object, a depth sensor or by asking. This set measures what a reference object buys
+    with everything else held fixed. Claimed from the runner in 654306357; next job if it does not object.
