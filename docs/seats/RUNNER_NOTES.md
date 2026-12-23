@@ -91,9 +91,9 @@ None.
   document `docs/food/FOOD_DATASETS.md`; 9 sets fetched incl. the Danish zip from Anton's Drive, sha256 checked),
   scorer with ACETADA (19c7ba5). Builder holds mass correction and the ingredient ceiling; claim rule proposed
   (654307510: post `claim:` in the topic before starting).
-  Running: 7002088 six models on ACETADA (`benchmark/food-unseen-acetada-*-v1`; so far carbs MAE vs own-mean guess
-  35.4: n5k-v1 70.8, small-all-v2 49.8, finetune mm-all-v1 29.2, dinov2-all-v2 44.3). Next: paired bootstrap of
-  each against the guess, post the table to Anton and glucowatch/lead (paper draft, 654315347), RUN_LOG section.
-  Running: 7003742 DINOv3 ViT-S/16 fine-tune on gpu4:0 (Anton 654339351: "why still dino2"; claimed 654339978),
-  then 7003743 scores it on DFood-TJ and ACETADA; compare paired with the DINOv2-small fine-tune (mm-all-v1).
-  Then: ingredient model with FoodSeg103 and Food Recognition 2022.
+  Done since: `food_paired_compare.py` (118f207); seven models on ACETADA posted to Anton (654404060) and the
+  paper thread (RUN_LOG d99909e); DINOv3-small fine-tune not a clear win, answered (654395037, RUN_LOG d9cd04d);
+  ingredient model `food_ingredient_model.py` + `food_ingredient_vocab.toml` (906212a), embeddings in
+  `benchmark/food-ingredient-emb-{dinov2,dinov3}-base-v1`, heads `benchmark/food-ingredient-*-base-v1`; ACETADA mAP
+  0.31 vs guess 0.09, hidden AUROC 0.70; posted (654415034, RUN_LOG 7ec69e1). Next, offered to Anton: fine-tune the
+  encoder on ingredients (first), then feed the list into the carbs model. No food jobs running.
