@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `rm13_vlm_unseen.py --dataset {dfood-tj,acetada} --root DIR`: an OpenRouter vision model on any dataset `score_food_onnx_unseen.py` loads, with its loader, so the meals and truths are the ones our exported models are scored on; it scores mass where the set gives it and writes `predictions.csv` in the shape `food_paired_compare.py` reads (`--dfood DIR` still works). One test on real ACETADA rows with cached answers.
 - ACETADA loader: two pairs of meals point at one before photo with different plates (480 g against 670 g, and
   853 g against 594 g). One photo cannot be both and nothing says which row is right, so all four are dropped and
   counted. The set goes from 768 scored meals to 764.

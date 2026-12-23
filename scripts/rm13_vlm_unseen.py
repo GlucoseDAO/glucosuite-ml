@@ -2,10 +2,15 @@
 # requires-python = ">=3.11"
 # dependencies = ["python-dotenv>=1.0", "numpy>=2.0", "pandas>=2.2", "xlrd>=2.0"]
 # ///
-"""An OpenRouter vision model on DFood-TJ, a whole food dataset no model of ours trained on (the owner's major rule).
+"""An OpenRouter vision model on a whole food dataset no model of ours trained on (the owner's major rule).
 
-    uv run --script scripts/rm13_vlm_unseen.py --dfood DFOODTJ_F_NUTR_DIR --model qwen/qwen4-35b-a3b --cache DIR \
-        --out OUT_DIR [--parallel 8] [--limit N]
+    uv run --script scripts/rm13_vlm_unseen.py --dataset {dfood-tj,acetada} --root DIR --model qwen/qwen4-35b-a3b \
+        --cache DIR --out OUT_DIR [--parallel 8] [--limit N]
+
+`--dfood DIR` is the older spelling of `--dataset dfood-tj --root DIR`. The dataset is read by
+`score_food_onnx_unseen.py`'s own loader, so the photos kept and the truths are the ones the exported models are
+scored on, and `predictions.csv` (id, one truth column per target, `pred_<target>`) goes straight into
+`food_paired_compare.py`. Mass is scored where the dataset gives it (ACETADA does, DFood-TJ does not).
 
 The same prompt, call and parsing as `food_photo_eval.py`'s `or:` estimator (the key from OPENROUTER_API_KEY or the
 clone's git-ignored `.env`, never printed). Each answer is cached as `CACHE/<image id>.or_<model>.txt` with its USAGE
@@ -18,6 +23,7 @@ counted. The spend is the sum of the USAGE costs. Written to OUT_DIR: `scores.js
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -27,9 +33,10 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from food_photo_eval import answer, openrouter, openrouter_key, safe  # noqa: E402
+from score_food_onnx_unseen import LOADERS  # noqa: E402
 
-FIELDS = {"carbs": ("carbs_g", "Carbohydrate (g)"), "protein": ("protein_g", "Protein (g)"),
-          "fat": ("fat_g", "Fat (g)"), "kcal": ("kcal", "Calorie (kcal)")}
+# target -> the key in the model's JSON answer
+FIELDS = {"mass": "mass_g", "kcal": "kcal", "carbs": "carbs_g", "protein": "protein_g", "fat": "fat_g"}
 
 
 def summarise(pred: np.ndarray, truth: np.ndarray, draws: int = 2000, seed: int = 7) -> dict:
@@ -54,30 +61,35 @@ def cost(text: str) -> float:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--dfood", type=Path, required=True)
+    parser.add_argument("--dataset", choices=sorted(LOADERS))
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--dfood", type=Path, help="the older spelling of --dataset dfood-tj --root DIR")
     parser.add_argument("--model", required=True)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--parallel", type=int, default=8)
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
-    import pandas as pd
-
-    truth = pd.read_excel(args.dfood / "truth/truth.xls").dropna(subset=["Image ID"])
-    truth["id"] = truth["Image ID"].astype(int).map(lambda i: f"{i:06d}")
-    truth = truth[truth["id"].map(lambda i: (args.dfood / "img" / f"{i}.png").is_file())].reset_index(drop=True)
+    if args.dfood:
+        args.dataset, args.root = "dfood-tj", args.dfood
+    if not (args.dataset and args.root):
+        parser.error("give --dataset and --root (or --dfood)")
+    load, label = LOADERS[args.dataset]
+    rows, notes = load(args.root)
     if args.limit:
-        truth = truth.iloc[: args.limit]
+        rows = rows[: args.limit]
+    targets = [t for t in FIELDS if all(t in r for r in rows)]
     args.cache.mkdir(parents=True, exist_ok=True)
     name = safe(f"or:{args.model}")
-    path = {i: args.cache / f"{i}.{name}.txt" for i in truth["id"]}
+    path = {str(r["id"]): args.cache / f"{safe(str(r['id']))}.{name}.txt" for r in rows}
+    photo = {str(r["id"]): r["path"] for r in rows}
     todo = [i for i, p in path.items() if not p.exists()]
     key = openrouter_key() if todo else ""
     failed = []
 
     def call(i):
         try:
-            path[i].write_text(openrouter(args.model, args.dfood / "img" / f"{i}.png", key))
+            path[i].write_text(openrouter(args.model, photo[i], key))
         except Exception as error:  # left uncached, so a rerun asks again
             failed.append((i, type(error).__name__))
 
@@ -85,19 +97,27 @@ def main():
         list(pool.map(call, todo))
     texts = {i: p.read_text() for i, p in path.items() if p.exists()}
     got = {i: answer(t) or {} for i, t in texts.items()}
-    scores = {"model": args.model, "dataset": "DFood-TJ F-Nutr (V3)", "photos": len(truth), "answered": len(texts),
-              "failed_calls": len(failed), "spend_usd": round(sum(cost(t) for t in texts.values()), 4)}
-    rows = []
-    for t, (field, col) in FIELDS.items():
-        keep = [k for k, i in enumerate(truth["id"]) if isinstance(got.get(i, {}).get(field), (int, float))]
-        pred = np.array([float(got[truth["id"][k]][field]) for k in keep])
-        tr = truth[col].to_numpy(dtype=float)[keep]
-        scores[t] = summarise(pred, tr) | {"no_number": len(truth) - len(keep)} if keep else {"photos": 0}
-    for i in truth["id"]:
-        rows.append({"id": i, **{t: got.get(i, {}).get(f) for t, (f, _) in FIELDS.items()}})
+    scores = {"model": args.model, "dataset": label, "photos": len(rows), "answered": len(texts),
+              "failed_calls": len(failed), "failed_by_kind": dict(sorted(
+                  {k: sum(1 for _, e in failed if e == k) for _, k in failed}.items())),
+              "spend_usd": round(sum(cost(t) for t in texts.values()), 4), **notes}
+    for t in targets:
+        keep = [r for r in rows if isinstance(got.get(str(r["id"]), {}).get(FIELDS[t]), (int, float))]
+        pred = np.array([float(got[str(r["id"])][FIELDS[t]]) for r in keep])
+        tr = np.array([float(r[t]) for r in keep])
+        scores[t] = summarise(pred, tr) | {"no_number": len(rows) - len(keep)} if keep else {"photos": 0}
+    out = []
+    for r in rows:
+        g = got.get(str(r["id"]), {})
+        out.append({"id": r["id"], **{t: r[t] for t in targets},
+                    **{f"pred_{t}": g.get(FIELDS[t]) if isinstance(g.get(FIELDS[t]), (int, float)) else None
+                       for t in targets}})
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "scores.json").write_text(json.dumps(scores, indent=2) + "\n")
-    pd.DataFrame(rows).to_csv(args.out / "predictions.csv", index=False)
+    with open(args.out / "predictions.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["id", *targets, *(f"pred_{t}" for t in targets)])
+        w.writeheader()
+        w.writerows(out)
     print(json.dumps(scores, indent=2))
 
 
