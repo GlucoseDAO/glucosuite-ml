@@ -493,3 +493,18 @@ roles `trainer` and `runner`. First seated 2026-12-09.
     Told glucowatch/lead for the next paper round (654415334).
   - gluco-astra has the per-meal file for its per-person test:
     `benchmark/food-heads-pe-core-l14-acetada-v1/views/all/acetada_before/predictions.csv`.
+- 2026-12-23 night: the browser page Anton asked for (63363a8), `web/run-model.html` with
+  `scripts/web_run_model_check.py`.
+  - **The manifest already existed.** Our models carry `anymodel.json`, written by the packaging scripts and read
+    by `web/face-age.html`. I nearly invented a second one. Before designing a file format here, grep the Hub
+    packaging scripts first.
+  - **The browser does not shrink a photo the way Pillow does**, and on frozen DINOv2 that moved plate weight by
+    14 g against the path the model was scored on. The page now does Pillow's own resampling, a separable filter
+    whose support grows with the scale. Five of six models then agreed with Python within half a percent.
+  - **A relative difference on a near-zero value is noise**: 0.15 g of fat is 9 %. The check now refuses only when
+    the difference is both a larger share than the tolerance and larger than a floor in the value's own unit.
+  - **Looking at the screenshot found what the check could not:** a hint painted over the photo (`display:flex`
+    beats the `hidden` attribute), raw column names like `mass_g` shown to people, and bars comparing grams with
+    calories on one scale.
+  - Still owed: each model's measured error beside its answer, which needs a field in `anymodel.json` and a
+    change to the packaging scripts; and deployment as a Space, which waits on Anton's word.
