@@ -814,6 +814,35 @@ model's data plus 101,012 Food.com and 36,759 datahive photos, 217,942 to fit. S
 Reading: 0.9 g worse on carbs and within 0.2 g on the rest; recipe photos with per-serving labels do not help on
 plated photos from elsewhere. Not published; the CGMacros check is the runner's (job 6827461).
 
+### How many weighed plates from a new kitchen fix the gram scale
+
+`scripts/food_calibration_curve.py` (af04d01, job 7001504, PE-Core-L/14 with OmniFood,
+`benchmark/food-calibration-pe-core-l14-mass-v1/`). The owner asked on 2026-12-23 whether a model should correct
+mass estimation, after our food models did badly on real meals. A correction reading only the same photo cannot
+help, being fitted on what the head already saw; a scale fitted on a few weighed plates of the new kitchen can,
+since `food_heads_lodo.py` showed the cross-kitchen error is close to a constant factor. Each dataset is left out,
+ridge heads are trained on the others, N of the left-out dishes are revealed with their true mass, a correction is
+fitted on those N alone and scored on the rest. Median over 20 draws of which N dishes are revealed. Mass error in
+grams, lower is better:
+
+| Left out | No correction | 5 plates | 10 | 20 | 100 | Best way | Guess its own mean |
+|---|---|---|---|---|---|---|---|
+| Nutrition5k | 125 | 88 | 85 | 82 | 80 | one factor, then affine | 124 |
+| OmniFood8K | 98 | 65 | 61 | 58 | 57 | affine | 70 |
+| NutritionVerse | 144 | 144 | 144 | 142 | 147 | none helps | 217 |
+| Food Portion Benchmark | 336 | 287 | 266 | 260 | 255 | affine | 319 |
+
+Reading: on three of the four kitchens the uncorrected head is no better than guessing that kitchen's own mean
+mass, which is the measured form of the owner's complaint about real use cases. Five weighed plates recover most of
+what a correction can recover, and going to a hundred adds little, so this is a setup step and not a data-collection
+problem. NutritionVerse is the control that matters: there the head already beats that set's mean by a wide margin,
+and no correction changes it either way, so offering the step is safe where it is not needed. A fresh head refitted
+on the revealed plates alone is worse than a one-parameter scale everywhere until about 100 plates. The Food
+Portion Benchmark stays far above the others even corrected: some plates are beyond a scale fix.
+
+Not shown by this: whether one person's kitchen behaves like one dataset. The factor here is fitted per dataset,
+over many cooks and cameras, so a per-person factor could be better or worse.
+
 ## RM13: heart rate from a fingertip on the phone camera (BUT PPG)
 
 `scripts/finger_hr_butppg.py` at 6e27592, job 6822286, `results/finger-hr-butppg-v2/` (v1 is void: its reader
