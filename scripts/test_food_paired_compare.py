@@ -74,3 +74,19 @@ def test_real_acetada() -> None:
     rows = compare(folders[0], {p.name: p for p in folders[1:]}, ("carbs", "mass", "kcal"), draws=300, seed=0)
     assert {r["target"] for r in rows} == {"carbs", "mass", "kcal"}
     _check_relations(rows)
+
+
+def test_only_keeps_the_meals_whose_id_holds_the_text(tmp_path):
+    """A set with two parts in one file is read a part at a time."""
+    for name, preds in (("a", {"fruit/1": 10.0, "fruit/2": 10.0, "meal/1": 10.0}),
+                        ("b", {"fruit/1": 20.0, "fruit/2": 20.0, "meal/1": 11.0})):
+        folder = tmp_path / name
+        folder.mkdir()
+        rows = "".join(f"{i},20,{p}\n" for i, p in preds.items())
+        (folder / "predictions.csv").write_text("id,carbs,pred_carbs\n" + rows)
+    whole = {r["model"]: r for r in compare(tmp_path / "a", {"b": tmp_path / "b"}, ("carbs",), 200, 0)}
+    fruit = {r["model"]: r for r in compare(tmp_path / "a", {"b": tmp_path / "b"}, ("carbs",), 200, 0,
+                                            only="fruit/")}
+    assert whole["b"]["n"] == 3 and fruit["b"]["n"] == 2
+    # on the fruit alone b is exactly right and a is 10 g out; the meal it nearly gets right is left out
+    assert fruit["b"]["mae"] == 0.0 and fruit["<ref>"]["mae"] == 10.0

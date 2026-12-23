@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `food_paired_compare.py --only TEXT` compares just the meals whose id holds TEXT, for a set whose parts differ
+  enough to be read apart (the Danish set's composite meals against its single fruits and vegetables).
+
 - `food_encoder_embed.py --photos FILE` embeds the photos a CSV names (`set`, `id`, `path`), and `--skip-builtin`
   embeds only those, so a set can be added to a build already done instead of embedding thousands of photos
   again. A set name ending `_train` is refused in such a list: it would join the training pool unseen.

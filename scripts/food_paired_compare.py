@@ -20,6 +20,8 @@ For each target and each model, over the meals every model and the reference sha
   meals; below 0 means the model did better. An interval that crosses 0 means we could not tell which did better;
 - `diff_vs_guess` the same against the guess.
 
+`--only TEXT` keeps just the meals whose id holds TEXT, for a set whose parts differ enough to be read apart.
+
 A meal missing from one file, or with an empty or non-numeric value, is left out of that target for every model, and
 the count of meals kept is printed and written.
 """
@@ -86,10 +88,14 @@ def paired_interval(diffs: list[float], draws: int, seed: int) -> tuple[float, f
     return means[int(0.025 * (draws - 1))], means[int(0.975 * (draws - 1))]
 
 
-def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws: int, seed: int) -> list[dict]:
+def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws: int, seed: int,
+            only: str = "") -> list[dict]:
     loaded = {"<ref>": load(ref / "predictions.csv", targets)}
     for name, folder in models.items():
         loaded[name] = load(folder / "predictions.csv", targets)
+    if only:
+        loaded = {name: {t: {i: v for i, v in meals.items() if only in i} for t, meals in data.items()}
+                  for name, data in loaded.items()}
     rows = []
     for target in targets:
         if any(target not in data for data in loaded.values()):
@@ -136,6 +142,8 @@ def main() -> None:
     parser.add_argument("--targets", default=",".join(TARGETS))
     parser.add_argument("--draws", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--only", default="", help="keep only the meals whose id holds this text, to compare one "
+                                                   "part of a set on its own")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     models = {}
@@ -144,7 +152,7 @@ def main() -> None:
         if not sep:
             raise SystemExit(f"--model {spec!r}: give NAME=DIR")
         models[name] = Path(folder)
-    rows = compare(args.ref, models, tuple(args.targets.split(",")), args.draws, args.seed)
+    rows = compare(args.ref, models, tuple(args.targets.split(",")), args.draws, args.seed, args.only)
     for row in rows:
         if row["model"] == "<ref>":
             row["model"] = args.ref_name
