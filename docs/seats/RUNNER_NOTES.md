@@ -76,12 +76,9 @@ None.
   weight 0.5, `results/faceage-student-cnt-v1`) published as face-age-dinov3 (Hub 3f30942, APPA 4.52 app's way, AgeDB
   5.45; glucowatch/lead told of the new reference 26.563, 650350935). Weight 1.0 arm worse (APPA 4.61). Visual
   KronLSTM: distilled 6.37/7.38, labels only 6.68/6.98 (RUN_LOG 556d89e). Anton answered 650355227 (thread
-  agent-chat > general chat): numbers go there as runs finish. Running, all `jobs/tmp/gml-run-kronvit-distill.sh` with
-  flags, out `results/kronvit-axial7-<arm>-v1`: rev 6881317 (gpu9 c2, ~01:15), l8 6881318 (gpu10 c3, ~05:15), h2
-  6881174 (gpu10 c1, ~04:30), h8 6881175 (gpu10 c2, ~23:30); ViL2-T labels only 6881316 (gpu9 c1, batch 32, fp32,
-  `results/faceage-vil2t-labels-v1`, ~00:30). gpu7 ran these at 80-100 faces/s, avoid it. Each done: AgeDB like
-  `jobs/tmp/gml-run-faceage-agedb-kronvit-axial7-v1.sh` at its crop, pair with
-  scratchpad-style joins (APPA appa_test.csv; AgeDB faces.csv), RUN_LOG, post. V-JEPA 2 frozen probe done: APPA 11.75
+  agent-chat > general chat): numbers go there as runs finish. Layout arms and ViL2-T finished and reported 2026-12-23 (RUN_LOG b3ac430, posted
+  654113754): no layout change helps; pretrained ViL2-T 5.08/5.84, ConvNeXt still best. Open: Anton may want a
+  pretrained KronLSTM; wait for his word. V-JEPA 2 frozen probe done: APPA 11.75
   against DINOv3 ViT-L 6.69 (d5ad195, posted 650367786); no fine-tune unless Anton asks. The builder is stalled on its usage limit (since 2026-12-13); a wait: to it about ViL2
   and V-JEPA 2 is queued, I took ViL2 myself.
 - Fingertip HR on Calu's S22 (2026-12-12): app runs of 10 s or more say low quality. Calu's 3.7 s camera clip is
