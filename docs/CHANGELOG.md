@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- `score_food_onnx_unseen.py --export-list SET_NAME` writes a dataset it knows as `photos.csv` and `truths.csv`,
+  the two files `food_encoder_embed.py --photos` and `food_encoder_heads.py --extra` read, so a never-seen test
+  can go through the frozen-head path as well as the ONNX one, with no step in between. `--model` is then
+  not needed.
+
 - Run log: the reference-object test on the Danish set. A card beside the plate changes nothing a frozen head
   can use; where it seems to help, the model was far outside what it knows and the card only shrinks a
   catastrophe. Two by-products: the carbs head is worse than guessing on real Danish mixed meals, and adding

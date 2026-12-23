@@ -61,3 +61,55 @@ def test_acetada_drops_a_meal_whose_item_has_nothing_eaten_and_counts_it(tmp_pat
     _acetada(tmp_path, [(300.0, 0.0, 0.0, 0.0), (100.0, 100.0, 10.0, 50.0)])
     rows, counts = load_acetada(tmp_path)
     assert rows == [] and counts == {"meals dropped: an item with nothing eaten, so no density": 1}
+
+
+def test_a_dataset_is_exported_as_the_two_files_the_frozen_head_path_reads(tmp_path):
+    import csv
+
+    from score_food_onnx_unseen import export_list, load_acetada
+    _acetada(tmp_path, [(300.0, 200.0, 30.0, 400.0)])
+    rows, _ = load_acetada(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    export_list(rows, "acetada_before", out)
+    photos = list(csv.DictReader((out / "photos.csv").open()))
+    truths = list(csv.DictReader((out / "truths.csv").open()))
+    assert photos == [{"set": "acetada_before", "id": "3001/before",
+                       "path": str(tmp_path / "ACETADA/3001/before.jpg")}]
+    assert truths[0]["set"] == "acetada_before" and truths[0]["id"] == "3001/before"
+    assert float(truths[0]["carbs"]) == pytest.approx(45.0) and float(truths[0]["mass"]) == pytest.approx(300.0)
+
+
+def test_an_exported_set_may_not_call_itself_training(tmp_path):
+    from score_food_onnx_unseen import export_list
+    with pytest.raises(SystemExit, match="would make it training data"):
+        export_list([], "acetada_train", tmp_path)
+
+
+def test_the_exported_photos_and_truths_share_their_ids(tmp_path):
+    """The heads match a photo to its truth by (set, id); a mismatch would silently drop every row."""
+    import csv
+
+    from score_food_onnx_unseen import export_list, load_acetada
+    _acetada(tmp_path, [(300.0, 200.0, 30.0, 400.0)])
+    rows, _ = load_acetada(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    export_list(rows, "acetada_before", out)
+    ids = [{(r["set"], r["id"]) for r in csv.DictReader((out / name).open())}
+           for name in ("photos.csv", "truths.csv")]
+    assert ids[0] == ids[1] and ids[0]
+
+
+def test_a_truth_the_table_does_not_give_is_written_as_an_empty_cell(tmp_path):
+    """A loader yields NaN where a nutrient is missing; written as "nan" it would read as a number to some tools."""
+    import csv
+    import math
+
+    from score_food_onnx_unseen import export_list
+    out = tmp_path / "out"
+    out.mkdir()
+    export_list([{"id": "p/1", "path": tmp_path / "a.jpg", "mass": 300.0, "carbs": math.nan}],
+                "acetada_before", out)
+    row = next(csv.DictReader((out / "truths.csv").open()))
+    assert row["carbs"] == "" and float(row["mass"]) == 300.0

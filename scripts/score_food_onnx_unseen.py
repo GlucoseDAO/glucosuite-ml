@@ -126,9 +126,38 @@ def summarise(pred: np.ndarray, truth: np.ndarray, seed: int = 7) -> dict:
             "bias": float(err.mean()), "median_ratio": float(np.median(pred[ok] / truth[ok])) if ok.any() else None}
 
 
+def export_list(truth: list[dict], set_name: str, out: Path) -> list[Path]:
+    """One of these datasets as the two files the frozen-head path reads: the photos, and their truths.
+
+    `photos.csv` is `set,id,path` and `truths.csv` is `set,id` with a column per target the loader gives, so a
+    dataset this scorer knows can also be read by heads trained on frozen embeddings, with no step in between.
+    A set name ending `_train` is refused: these rows are scored, never trained on.
+    """
+    if set_name.endswith("_train"):
+        raise SystemExit(f"set {set_name!r} ends in _train, which would make it training data")
+    targets = [t for t in ("mass", "carbs", "kcal", "protein", "fat") if any(t in r for r in truth)]
+    with (out / "photos.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["set", "id", "path"])
+        w.writeheader()
+        for r in truth:
+            w.writerow({"set": set_name, "id": r["id"], "path": str(r["path"])})
+    with (out / "truths.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["set", "id", *targets])
+        w.writeheader()
+        for r in truth:
+            w.writerow({"set": set_name, "id": r["id"],
+                        **{t: ("" if r.get(t) is None or (isinstance(r.get(t), float) and math.isnan(r[t]))
+                               else r[t]) for t in targets}})
+    return [out / "photos.csv", out / "truths.csv"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--model", type=Path, help="the ONNX model to score; not needed with --export-list")
+    parser.add_argument("--export-list", metavar="SET_NAME",
+                        help="write the dataset as photos.csv and truths.csv under --out for "
+                             "food_encoder_embed.py --photos and food_encoder_heads.py --extra, under this set "
+                             "name, and score nothing")
     parser.add_argument("--dataset", choices=sorted(LOADERS), default=None)
     parser.add_argument("--data", type=Path, default=None, help="the dataset's folder (see the list above)")
     parser.add_argument("--dfood", type=Path, default=None, help="older spelling of --dataset dfood-tj --data DIR")
@@ -145,6 +174,14 @@ def main():
     import onnxruntime as ort
     loader, label = LOADERS[args.dataset]
     truth, counts = loader(args.data)
+    if args.export_list:
+        args.out.mkdir(parents=True, exist_ok=True)
+        written = export_list(truth, args.export_list, args.out)
+        print(json.dumps({"dataset": label, "set": args.export_list, "photos": len(truth),
+                          "files": [str(w) for w in written], **counts}, indent=1))
+        return
+    if args.model is None:
+        raise SystemExit("--model is required unless --export-list is given")
     if not truth:
         raise SystemExit(f"no photo with a truth row in {args.data}: {counts}")
     session = ort.InferenceSession(str(args.model))
