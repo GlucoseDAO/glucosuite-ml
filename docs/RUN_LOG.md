@@ -1601,3 +1601,7 @@ says nothing about it.
 
 Data: `food/_work/reference_pairs/danish-carbs/` and `benchmark/food-emb-pe-core-l14-danish-v1`,
 `benchmark/food-heads-pe-core-l14-danish-v1` in the data area.
+
+The builder found that two pairs of ACETADA meals share one before photo with different plates (23f1f2a). All four
+are now left out, which leaves 764 meals. On those 764 the differences above barely move: carbs is -0.9 g (-2.3 to
+0.6), mass is -27.8 g (-34.1 to -21.6) and kcal is -13.9 (-24.2 to -3.7). No verdict changes.
