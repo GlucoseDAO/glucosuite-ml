@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `food_paired_compare.py`: food models compared meal by meal on one test set, each against a reference model and against guessing the set's own mean, with a paired bootstrap interval over meals; reads the older DFood-TJ headers too.
 - `finetune_food_encoder.py` takes DINOv3 (`--model facebook/dinov3-vits16-pretrain-lvd1689m`): the patch mean leaves out DINOv3's register tokens; DINOv2 runs are unchanged. On the owner's question why the food model is still DINOv2.
 - `food_datasets.py`: a `gdrive` route (a shared Google Drive folder) and an optional `sha256` per file in the list, checked after any fetch, so a copy the owner fetched by hand is verified against the source's hash. The Danish carbs set now comes from the owner's Drive folder.
 - `food_calibration_curve.py` gains the baseline that decides whether the camera earns its place: predict the
