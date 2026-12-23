@@ -814,6 +814,25 @@ model's data plus 101,012 Food.com and 36,759 datahive photos, 217,942 to fit. S
 Reading: 0.9 g worse on carbs and within 0.2 g on the rest; recipe photos with per-serving labels do not help on
 plated photos from elsewhere. Not published; the CGMacros check is the runner's (job 6827461).
 
+### What a person fixing the ingredient list is worth (Nutrition5k, 60 weighed test dishes)
+
+`scripts/food_corrected_ingredients.py` (a6687d9, job 7001452). Carbs error in grams with a 95 % bootstrap over
+dishes, lower is better:
+
+| Way to the carbs | DINOv2-base | PE-Core-L (published) |
+|---|---|---|
+| the carbs head, what we ship | 5.71 [4.62, 6.98] | 5.51 [4.38, 6.84] |
+| the model's own ingredient list, priced | 7.14 [4.93, 9.72] | 8.89 [6.16, 12.15] |
+| the person corrects the list, grams still guessed | 5.38 [3.82, 7.18] | 6.24 [4.66, 7.90] |
+| only the ingredients a photo cannot show corrected | 7.15 | 8.88 |
+| guess the training mean | 13.28 [11.32, 15.36] | 13.28 |
+
+Reading: routing carbs through an ingredient list costs accuracy on both encoders. Letting the person correct the
+list wins that loss back on DINOv2 but not on PE-Core-L, where it stays worse than simply asking for carbs. The two
+encoders disagree on the sign, so the gain is not there. Correcting only the hidden ingredients changes nothing,
+which agrees with the hidden-ingredient shares (under 1 % of carbs). Verdict: no ingredient-correction screen for
+carbs; the case for one is calories and fat, where hidden fat carries 16 %.
+
 ### How many weighed plates from a new kitchen fix the gram scale
 
 `scripts/food_calibration_curve.py` (af04d01, job 7001504, PE-Core-L/14 with OmniFood,
@@ -839,6 +858,22 @@ problem. NutritionVerse is the control that matters: there the head already beat
 and no correction changes it either way, so offering the step is safe where it is not needed. A fresh head refitted
 on the revealed plates alone is worse than a one-parameter scale everywhere until about 100 plates. The Food
 Portion Benchmark stays far above the others even corrected: some plates are beyond a scale fix.
+
+Carbs, the same run (`benchmark/food-calibration-pe-core-l14-carbs-v1/`), error in grams, lower is better:
+
+| Left out | No correction | 5 plates | 10 | 20 | 100 | Guess its own mean |
+|---|---|---|---|---|---|---|
+| Nutrition5k | 44.0 | 13.9 | 12.6 | 12.3 | 12.3 | 12.8 |
+| OmniFood8K | 27.5 | 16.2 | 15.6 | 14.5 | 14.1 | 14.6 |
+| NutritionVerse | 44.5 | 44.9 | 44.9 | 44.4 | 45.1 | 56.6 |
+
+Reading: on a kitchen it never saw, the carbs head is far worse than guessing that kitchen's average meal, by 31 g
+on Nutrition5k and 13 g on OmniFood. A correction fitted on a few weighed plates removes most of that gap but does
+not pass the guess: the best numbers sit level with it. Only a fresh head refitted on the revealed plates got
+clearly below, 10.9 g on Nutrition5k, and that took 100 weighed plates. NutritionVerse is again the exception where
+the head beats that set's mean uncorrected and no correction moves it. Verdict: the calibration step is worth
+offering for mass, and for carbs it restores a broken number to no better than guessing, so the photo path has no
+honest carbs claim on unseen food yet.
 
 Not shown by this: whether one person's kitchen behaves like one dataset. The factor here is fitted per dataset,
 over many cooks and cameras, so a per-person factor could be better or worse.
