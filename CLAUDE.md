@@ -225,6 +225,10 @@ machine and this project that reading the code does not reveal.
   models in a script. A card says under its title whether GlucoseDAO trained, fine-tuned or only converted the model
   (`**Origin:** ...`); run `uv run --script scripts/hf_origin.py` after any card upload. The owner, 2026-12-16: "do you
   fuckinbg hardcode it? I thought we extract stuff from model cards".
+- Code is written to be kept: a reusable tool with tests, its inputs in a data file it reads, run again rather than
+  rewritten, never a one-off script for one fetch or one count. Facts about datasets live in one list that the tools
+  read and the docs are made from. The owner, 2026-12-23: "try to make more or less production-based code and avoid
+  throw-away scripting".
 
 ## Seats
 
