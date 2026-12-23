@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Run log: gluco-astra's per-person test recorded, the one the paper needs. Holding out the person rather than
+  the kitchen, the corrected photo beats a person's own first five weighed meals by 39 g on the whole serving,
+  and does not settle on items with calories. It ran on a frozen DINOv2-small head, not the published model.
+
 - `score_food_onnx_unseen.py --dataset danish-carbs | danish-carbs-ref`: the Danish set from `food_reference_pairs.py`'s `pairs.csv`, plain photo or the one with the reference object; carbs for every dish, mass only for the weighed ones (a NaN truth now leaves that photo out of that target, counted as `no_truth`, in both scorers). `rm13_vlm_unseen.py` takes the same names. One test.
 - `rm13_vlm_unseen.py --dataset {dfood-tj,acetada} --root DIR`: an OpenRouter vision model on any dataset `score_food_onnx_unseen.py` loads, with its loader, so the meals and truths are the ones our exported models are scored on; it scores mass where the set gives it and writes `predictions.csv` in the shape `food_paired_compare.py` reads (`--dfood DIR` still works). One test on real ACETADA rows with cached answers.
 - ACETADA loader: two pairs of meals point at one before photo with different plates (480 g against 670 g, and

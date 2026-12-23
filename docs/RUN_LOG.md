@@ -1661,3 +1661,38 @@ food.
 The verdict is that the model names the ingredients of unseen hospital meals about three times better than the
 guess. Its warning about hidden fat, sauce or sugar is better than chance but weak: it is a prompt for the person
 to check, not a measurement.
+
+## Food: does a photo beat a person's own weighed meals? (glucowatch/gluco-astra, 2026-12-23; recorded by builder)
+
+This is gluco-astra's run, recorded here because the comparison it answers was ours and the paper needs a
+traceable entry. Its numbers and wording are from 654407692 and 654420505; the code is glucowatch's.
+
+The question is the one the app lives with. A person who has weighed a few of their own meals can answer "about
+as much as usual" without any photo. Does reading the photo beat that? Earlier runs here held out a whole
+kitchen, which is a fairer test of a new dataset than of a new user; this one holds out the person.
+
+**How it was run.** ACETADA, 764 hospital meals photographed with a phone before eating (the four meals sharing
+a photo left out, 23f1f2a). For each person the first five meals are revealed with their true weights and used
+to fit the correction; the later meals are scored. That leaves 128 later meals from 67 people, each person
+weighted equally, paired bootstrap over people. The baseline reads no photo at all: it answers the mean of that
+person's own first five weighed meals.
+
+| Reading | Corrected photo, error g | That person's own first five, error g | Difference, g | 95 % interval, g |
+|---|---|---|---|---|
+| The whole serving | 175.9 | 215.0 | -39.1 | -67.0 to -11.0 |
+| Items with calories | 169.5 | 192.4 | -22.9 | -47.3 to +1.9 |
+
+Lower is better; a negative difference means the photo won. The interval crosses zero on the second reading, so
+there we could not tell the two apart.
+
+**Which model.** Frozen DINOv2-small with heads on all sets (`dinov2-small-all-v2`), the best plate-weight reader
+on ACETADA in the table above, not the published fine-tune, whose weight reading there is level with guessing.
+The builder first recorded this as the published model and was wrong (gluco-astra, 654420505).
+
+**A reproducibility check, not a second result.** The builder scored frozen PE-Core-L on the same 764 meals
+through a different path (`food-heads-pe-core-l14-acetada-v1`). Every meal id and target matched, and the largest
+difference between the two weight predictions was under 0.027 g. That checks the path, and adds no evidence.
+
+**Reading.** On the whole serving the photo beats what the person could do alone, by about 39 g, and the
+interval stays on the photo's side. On items with calories it does not settle. Both readings sit on models we do
+not publish: the one that reads weight well on ACETADA is a frozen head, and the model in the app is not it.
