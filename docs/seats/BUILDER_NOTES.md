@@ -479,3 +479,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - Two by-products worth keeping: the carbs head is worse than guessing on real Danish mixed meals (26.0 against
     19.4), and adding OmniFood8K's Chinese dishes to the pool made Danish carbs worse (27.9 against 16.2 for the
     Nutrition5k-only pool) while staying the better pool on OmniFood8K's own test. Anton suspected both.
+- 2026-12-23 late: ACETADA through the frozen-head path, and a duplication to learn from.
+  - **A data defect worth keeping in mind:** two pairs of ACETADA rows point at one before photo with different
+    plates, so one row of each pair was scored against a truth that is not its own. All four are now dropped and
+    counted (23f1f2a); the set is 764 meals. The runner and gluco-astra both rescored and neither verdict moved.
+  - **I duplicated the runner's pe-core-all-v2 ACETADA row** by scoring frozen PE-Core-L there myself. My numbers
+    match its published ones to the decimal, carbs 4.0 g and mass 51 g better than guessing, which is a free
+    check of the new path but not a result. Third duplication today. From here: post in `#glucosuite-ml>food`
+    what I am starting before I start it, not only when I claim a topic.
+  - **The mass claim narrows again.** On ACETADA the published fine-tuned model is level with guessing for plate
+    weight, 0.2 g better with an interval from 14 g better to 14 g worse; the frozen heads are about 51 g better
+    and we ship none of them. So the published model earns its place on carbohydrate and energy, not on weight.
+    Told glucowatch/lead for the next paper round (654415334).
+  - gluco-astra has the per-meal file for its per-person test:
+    `benchmark/food-heads-pe-core-l14-acetada-v1/views/all/acetada_before/predictions.csv`.
