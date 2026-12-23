@@ -27,7 +27,8 @@ Photos, under FOOD_DIR (the data area's `food/`):
 mean of the patch tokens after any register tokens, side by side; short side 256, centre 224) and writes
 `embeddings.npy`, `index.csv` (row, set, id) and `manifest.json`.
 
-`train` fits a small head (one hidden layer) on the training rows with a binary cross-entropy per name. A name counts
+`train` fits a small head (one hidden layer) on the training rows with a binary cross-entropy per name, and keeps
+the epoch with the lowest loss on a held-back tenth of the training photos (seed 7). A name counts
 for a photo only where that photo's set can name it at all (a name no label of FoodSeg103 maps to is unknown, not
 absent, on a FoodSeg103 photo). Writes `head.pt`, `vocab.json` (names and which are hidden), `history.json`.
 
@@ -234,18 +235,32 @@ def embed(args) -> None:
 
 
 def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
-    """The photos and their embeddings. Nutrition5k entries that name no ingredient are dropped from the labels, and
-    a dish left with none is dropped, so an index written before that rule reads the same as one written after."""
-    rows, keep = [], []
+    """The photos and their embeddings, cleaned as they are read, so an index written before a rule reads the same as
+    one written after:
+
+    - Nutrition5k entries that name no ingredient are dropped from the labels, and a dish left with none is dropped;
+    - a training photo whose image id is also a test photo's of the same set is dropped (the Hub copy of Food
+      Recognition 2022 holds every one of its validation photos in its training split too). The count is printed.
+    """
     with open(emb / "index.csv", newline="") as f:
-        for r in csv.DictReader(f):
-            labels = r["labels"].split("|") if r["labels"] else []
-            if source(r["set"]) == "n5k":
-                labels = [lab for lab in labels if lab not in NOT_FOOD]
-                if not labels:
-                    continue
-            rows.append({"set": r["set"], "id": r["id"], "labels": labels})
-            keep.append(int(r["row"]))
+        table = list(csv.DictReader(f))
+    test_ids = {(source(r["set"]), r["id"].rsplit("/", 1)[-1]) for r in table if r["set"].endswith("_test")}
+    rows, keep, dropped = [], [], Counter()
+    for r in table:
+        labels = r["labels"].split("|") if r["labels"] else []
+        src = source(r["set"])
+        if src == "n5k":
+            labels = [lab for lab in labels if lab not in NOT_FOOD]
+            if not labels:
+                dropped["n5k dish with no ingredient"] += 1
+                continue
+        if r["set"].endswith("_train") and (src, r["id"].rsplit("/", 1)[-1]) in test_ids:
+            dropped[f"{src} training photo that is also a test photo"] += 1
+            continue
+        rows.append({"set": r["set"], "id": r["id"], "labels": labels})
+        keep.append(int(r["row"]))
+    for reason, n in sorted(dropped.items()):
+        print(f"dropped {n}: {reason}", file=sys.stderr)
     return rows, np.load(emb / "embeddings.npy")[np.array(keep, dtype=int)]
 
 
@@ -282,7 +297,7 @@ def train(args) -> None:
         m = M[idx]
         return (loss_fn(logits, Y[idx]) * m).sum() / m.sum()
 
-    history = []
+    history, best = [], (math.inf, None)
     for epoch in range(args.epochs):
         perm = torch.from_numpy(rng.permutation(fit_idx))
         for b in range(0, len(perm), args.batch):
@@ -294,13 +309,15 @@ def train(args) -> None:
             val = float(loss_on(torch.from_numpy(val_idx), False))
         history.append({"epoch": epoch + 1, "train_last": float(loss), "val": val})
         print(history[-1], flush=True)
-    torch.save(head.state_dict(), out / "head.pt")
+        if val < best[0]:
+            best = (val, {k: v.clone() for k, v in head.state_dict().items()})
+    torch.save(best[1], out / "head.pt")  # the epoch with the lowest loss on the held-back tenth of training photos
     prior = (y[train_idx] * mask[train_idx]).sum(0) / np.maximum(mask[train_idx].sum(0), 1)
     (out / "vocab.json").write_text(json.dumps(
         {"names": names, "hidden": {n: KIND[n] for n in names if n in KIND}, "prior": prior.round(6).tolist(),
          "dim": int(x_all.shape[1]), "emb": str(emb), "vocab_file": str(Path(args.vocab).name)}, indent=1))
     (out / "history.json").write_text(json.dumps(
-        {"history": history, "train_rows": int(len(fit_idx)), "val_rows": int(len(val_idx)),
+        {"history": history, "kept_epoch": min(history, key=lambda h: h["val"])["epoch"], "train_rows": int(len(fit_idx)), "val_rows": int(len(val_idx)),
          "unmapped_labels": dict(unmapped.most_common())}, indent=1))
     if unmapped:
         print(f"labels with no entry in the vocabulary file: {len(unmapped)} kinds, "

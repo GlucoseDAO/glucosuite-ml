@@ -88,3 +88,14 @@ def test_read_emb_drops_dishes_with_no_ingredient(tmp_path: Path) -> None:
     assert [r["id"] for r in rows] == ["d0", "m0", "f0"]
     assert rows[0]["labels"] == ["rice"]
     assert x.tolist() == [[0, 1], [4, 5], [6, 7]]  # each row keeps its own embedding
+
+
+def test_read_emb_drops_training_copies_of_test_photos(tmp_path: Path) -> None:
+    np.save(tmp_path / "embeddings.npy", np.zeros((4, 2), np.float32))
+    (tmp_path / "index.csv").write_text(
+        "row,set,id,labels\n0,fr2022_train,train-0/7,rice\n1,fr2022_train,train-0/8,rice\n"
+        "2,fr2022_test,validation-0/7,rice\n3,foodseg103_train,train-0/7,rice\n")
+    rows, _ = m.read_emb(tmp_path)
+    # id 7 is a Food Recognition test photo: its training copy goes; FoodSeg103's own id 7 is another photo and stays
+    assert [(r["set"], r["id"]) for r in rows] == [
+        ("fr2022_train", "train-0/8"), ("fr2022_test", "validation-0/7"), ("foodseg103_train", "train-0/7")]
