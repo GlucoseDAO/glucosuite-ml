@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_calibration_curve.py`: how many weighed plates from a kitchen the model never saw it takes to
+  fix its gram scale. One dataset is left out, N of its plates are revealed with their true weights, and four
+  corrections fitted on those N alone are scored on the rest: none, one factor, a factor with an offset, and a
+  fresh head. On the owner's question whether a model should correct mass estimation; a correction reading only
+  the same photo cannot help, but a scale fitted on a few weighed plates can.
 - `scripts/food_corrected_ingredients.py`: on Nutrition5k, the carbs error of four ways to read a dish, so the
   gain from letting a person fix the model's ingredient list can be measured before the app builds a screen for
   it. The ways are the carbs head we ship, the model's own ingredient list priced by the per-gram table, that
