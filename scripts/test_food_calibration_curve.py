@@ -72,3 +72,20 @@ def test_sizes_that_would_leave_too_few_plates_to_score_on_are_dropped(mod):
     assert mod.MIN_EVAL >= 30
     assert mod.WAYS[0] == "none"
     assert 0 in mod.SIZES, "the curve needs its uncorrected point"
+
+
+def test_the_no_photo_baseline_reads_no_photo_at_all(mod):
+    """It must depend only on the plates the person weighed, never on the embedding or the head's guess."""
+    cal_truth = np.array([10.0, 20.0, 30.0])
+    x, ev_pred = np.zeros((3, 4)), np.array([999.0, -5.0])
+    got = mod.correct("no photo", x, np.array([1.0, 2.0, 3.0]), cal_truth, np.zeros((2, 4)), ev_pred)
+    assert got == pytest.approx([20.0, 20.0])
+    # a different photo and a different head guess must not move it
+    other = mod.correct("no photo", np.ones((3, 4)), np.array([7.0, 8.0, 9.0]), cal_truth,
+                        np.ones((2, 4)), np.array([0.0, 0.0]))
+    assert other == pytest.approx(got)
+
+
+def test_the_no_photo_baseline_is_among_the_ways_scored(mod):
+    """The camera has to beat it, so every curve must carry it."""
+    assert "no photo" in mod.WAYS

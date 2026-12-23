@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- `food_calibration_curve.py` gains the baseline that decides whether the camera earns its place: predict the
+  mean of the plates the person weighed and read no photo at all (glucowatch/gluco-astra). The old comparison
+  used the whole left-out set's mean, which includes plates still to come and nobody could compute in advance.
+  Its docstring now says what the person must supply for each target: a scale gives mass, and nothing weighs
+  carbohydrate, so a carbs run is an upper bound rather than something a user could do.
 - `score_food_onnx_unseen.py --dataset {dfood-tj,acetada} --data DIR` (`--dfood DIR` still works): ACETADA's 806 phone photos taken before eating, with each served item's nutrients scaled from the grams eaten (meals with an item nothing was eaten of are dropped, counted). `predictions.csv` now names its columns `id`, the truths by target name and `pred_*`.
 - `food_datasets.py fetch` unpacks a fetched zip once, refusing members that would land outside; nine open food sets fetched (ACETADA, the Italian canteen set, FoodSeg103, Food Recognition 2022, SimpleFood45, NutriConv, ECUSTFD, HPI food waste), `docs/food/FOOD_DATASETS.md` written from the list. The Danish carbs set stays manual: Cloudflare refuses scripts and the headless browser.
 - `scripts/food_calibration_curve.py`: how many weighed plates from a kitchen the model never saw it takes to

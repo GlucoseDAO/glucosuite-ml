@@ -17,7 +17,17 @@ dataset, which the correction never saw:
   none      the head as it stands, the number we ship today;
   scale     one factor, the median of truth over prediction, so a model reading every plate 30 % light is fixed;
   affine    a factor and an offset, fitted by least squares;
-  refit     a fresh ridge head on the N plates alone, which needs far more of them to pay off.
+  refit     a fresh ridge head on the N plates alone, which needs far more of them to pay off;
+  no photo  the mean of the N revealed plates, repeated for every later plate, reading no photo at all.
+
+"no photo" is the baseline that decides whether the camera earns its place (glucowatch/gluco-astra, 2026-12-23).
+Somebody who weighs five meals can simply assume their next meal is like those five. A corrected model has to beat
+that, not merely beat guessing the whole set's mean, which is a baseline nobody could compute without already
+knowing every plate to come.
+
+**What the person has to supply.** Each correction is fitted on the true value of the target on the N plates. For
+mass that is a kitchen scale, which anybody has. For carbs it is not: no scale weighs carbohydrate, so a carbs run
+here is an upper bound on what correcting could ever buy, not a thing a user could do.
 
 N runs over --sizes, each drawn --draws times at random, and the result is the median over draws with the 10th and
 90th percentiles, because which N plates you happen to weigh matters when N is small. Guessing the left-out
@@ -43,7 +53,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from food_encoder_heads import TARGETS, fit_ridge, labels  # noqa: E402
 
 SIZES = (0, 5, 10, 20, 50, 100)
-WAYS = ("none", "scale", "affine", "refit")
+WAYS = ("none", "scale", "affine", "refit", "no photo")
 MIN_EVAL = 30  # a left-out dataset must keep at least this many plates to score on after N are revealed
 
 
@@ -68,6 +78,9 @@ def correct(way: str, cal_x: np.ndarray, cal_pred: np.ndarray, cal_truth: np.nda
             return None
         a, b = np.polyfit(cal_pred, cal_truth, 1)
         return a * ev_pred + b
+    if way == "no photo":
+        # the plates the person weighed are all they know; assume the next plate is like those
+        return np.full(len(ev_pred), float(cal_truth.mean()))
     if way == "refit":
         from sklearn.linear_model import Ridge
         if len(cal_truth) < 5:
@@ -175,7 +188,7 @@ def main() -> int:
          "draws": args.draws, "seed": args.seed, "datasets": datasets,
          "code": f"scripts/food_calibration_curve.py at {commit}"}, indent=1) + "\n")
     out = pl.DataFrame(rows)
-    print(out.filter(pl.col("way").is_in(["none", "scale", "affine", "its own mean"])))
+    print(out.filter(pl.col("way").is_in(["none", "scale", "affine", "no photo", "its own mean"])))
     return 0
 
 
