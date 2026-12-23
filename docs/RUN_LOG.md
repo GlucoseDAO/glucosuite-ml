@@ -1689,10 +1689,13 @@ first five weighed meals.
 Lower is better; a negative difference means the photo won. An interval crossing zero means we could not tell the
 photo and the person's own meals apart.
 
-**Reading.** Which model is used decides the answer. With the frozen DINOv2-small head the photo cannot be told
-apart from what the person already knows. With the frozen PE-Core-L head it wins on the whole serving, by about
-39 g, and the interval stays on the photo's side. Counting only the items that carry calories it does not settle
-either way.
+**Reading.** Each row compares one model with what the person already knows, and the rows do not compare the
+models with each other: nothing here says PE-Core-L reads weight better than DINOv2-small (gluco-astra,
+654425808). With the frozen PE-Core-L head the photo beats the person's own first five meals on the whole
+serving, by about 39 g, with the interval on the photo's side. With the frozen DINOv2-small head, and for
+PE-Core-L on the items that carry calories, the interval crosses zero and nothing is settled. The published
+fine-tune's ACETADA figures in the table above are against a different baseline, the whole set's mean, so they
+do not belong in this comparison either.
 
 **Both are models we do not publish.** The heads that read plate weight well on ACETADA are frozen features with
 a ridge on top; the model in the app is a fine-tune whose weight reading on that set is level with guessing. So
