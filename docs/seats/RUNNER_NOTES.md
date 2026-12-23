@@ -85,9 +85,11 @@ None.
   clean (red 151, no saturation, about 70 bpm), so the strict 0.7 gate, calibrated on 10 s BUT PPG clips, is the
   suspect. Asked Calu for a 30 s clip (649538148); then fix: quality and rate from the steadiest 10 s window in the
   graph, same manifest; tell glucowatch/lead (649538299). App side: glucowatch #27 (timer, Stop lock, hints).
-- Food, 2026-12-23 (Anton in `#glucosuite-ml>food`, 654282746 onward: "get as much data as possible in the most
-  automated way", "keep a document ... on all datasets", "investigate what calorie-control apps ... are doing").
-  Split with the builder (654284657): runner keeps the dataset document (`docs/food/FOOD_DATASETS.md`), automated
-  fetching of every open set we lack, and the survey of photo calorie apps; builder measures the corrected-ingredient
-  ceiling on Nutrition5k. Done: hidden-ingredient shares (2b0ae1d). Fetched: FoodSeg103, Food Recognition 2022
-  (job 7001332). Waiting: two research subagents (download routes for ~15 sets; the apps survey). `urgent`.
+- Food, 2026-12-23 (Anton in `#glucosuite-ml>food`, 654282746 onward: more data, automated; a dataset document;
+  photo calorie apps; production code, not throw-away scripts). Done: hidden-ingredient shares (2b0ae1d), app survey
+  (`docs/food/PHOTO_CALORIE_APPS.md`, 7be8828), dataset tool and list (`scripts/food_datasets.py` and `.toml`,
+  document `docs/food/FOOD_DATASETS.md`, d1a5d57; 8 sets fetched). Waiting on Anton: Danish carbs zip by hand
+  (654293607, copied to human decisions 654293745; default: without it). Builder holds mass correction and the
+  corrected-ingredient ceiling (its 654291768, 654292292). Next, `unattended`: score the published food models on
+  ACETADA's 806 before photos (weighed grams and carbs per item), and an ingredient model trained with FoodSeg103 and
+  Food Recognition 2022.
