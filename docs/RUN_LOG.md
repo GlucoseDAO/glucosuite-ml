@@ -1702,3 +1702,46 @@ this result is an argument for building something, not a claim about what we shi
 (`food-heads-pe-core-l14-acetada-v1`) and gluco-astra through ONNX. Every meal id and target matched and the
 largest difference in weight was under 0.027 g, so the two paths agree; that is reproducibility, not a second
 result.
+
+## Food: open vision-language models on ACETADA beat every food model of ours (session for Anton, 2026-12-23)
+
+Two open models read the photo far better than any model we trained. On carbohydrate they cut the error of
+guessing in half, where our best model cuts it by a fifth. ACETADA is 764 hospital meals photographed with a phone
+before eating, a set none of these models trained on; the meals that share one photo are left out (23f1f2a).
+
+How it ran: `rm13_vlm_unseen.py --dataset acetada` (3202dfc), job 7005793, the same prompt as every earlier
+OpenRouter run (`food_photo_eval.py`), one call per meal, no answer missing. Cost: Qwen4 0.62 USD, DeepSeek 2.35
+USD for all 764 meals. Compared meal by meal with `food_paired_compare.py` (2,000 resamples over meals, seed 0).
+
+The controls, named in full:
+
+- **Guessing the set's mean**: every meal gets ACETADA's own average (carbs 88.8 g). No model could make this
+  guess, since it knows the test set.
+- **Our best model**: DINOv2-small replaced by DINOv3-small and fine-tuned end to end on MM-Food and the other
+  sets (`benchmark/food-finetune-dinov3-small-mm-all-v1`), the best of the seven scored on ACETADA earlier today.
+
+Mean absolute error, and the difference from our best model meal by meal (95 % interval; below 0 means better):
+
+| Model | Carbs, g | vs our best | Mass, g | vs our best | kcal | vs our best |
+|---|---|---|---|---|---|---|
+| Guessing the set's mean | 35.5 | | 249 | | 303 | |
+| Our best: fine-tuned DINOv3-small | 28.4 | 0 | 221 | 0 | 217 | 0 |
+| Our published: fine-tuned DINOv2-small | 29.2 | +0.9 (-0.6 to +2.3) | 249 | +28 (+22 to +34) | 231 | +14 (+4 to +24) |
+| Frozen PE-Core-L with heads on all sets | 31.6 | +3.2 (+1.5 to +5.0) | 198 | -23 (-35 to -11) | 248 | +31 (+18 to +43) |
+| Qwen4-35B-A3B (OpenRouter) | 21.1 | -7.3 (-9.1 to -5.5) | 157 | -65 (-77 to -52) | 183 | -34 (-47 to -22) |
+| DeepSeek V4.1 Flash (OpenRouter) | 20.9 | -7.5 (-9.4 to -5.6) | 163 | -59 (-74 to -43) | 171 | -45 (-59 to -32) |
+| Average of Qwen4 and DeepSeek | 18.4 | | 146 | | 163 | |
+
+**Reading.**
+
+- Both open models beat our best on every target. On carbs they are 7 g closer per meal, and the interval is far
+  from zero.
+- Averaging the two models' answers helps here: carbs 18.4 g, which is 2.5 g better than DeepSeek alone (-3.4 to
+  -1.8). On the earlier sets the average helped only a little.
+- Both models read these trays as lighter than they are: about 80 g too little food and about 100 kcal too few on
+  average. Carbs show no such bias (Qwen4 +1.8 g, DeepSeek -0.6 g).
+- This is one kind of photo: hospital trays, shot from above, with several items. It says nothing yet about home
+  phone photos, where every model did badly on CGMacros. The Danish set (jobs 7005826, 7005830) is next.
+
+Data: `results/acetada-vlm-v1/` in the data area (answers cached under `food/acetada/answers/`), the comparison in
+`results/acetada-vlm-v1/paired_vs_ft_dinov3.csv`.
