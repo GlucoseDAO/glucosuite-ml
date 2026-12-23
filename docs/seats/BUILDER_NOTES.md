@@ -389,3 +389,25 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   12-lead), so ppg-trainer must say which it means (fixed in the 2026-12-21 version: they are two rows now); the pairwise
   relatedness file comes with an approved application, not as a field.
 - Told Anton UK Biobank is controlled access (an approved application is needed to train on it).
+- 2026-12-23, Anton's food questions (654282746 and after). He asked six things at once; the runner and I split them
+  in `#glucosuite-ml>food`. The runner holds the dataset list and download tool, the photo-calorie-app survey and the
+  ingredient model. I hold the mass side. We both claimed the app survey within a minute, so check the topic before
+  claiming next time; I dropped mine and its version stands.
+- Answered: data is the block, but not its amount. Four weighed sets gave 24.3 g carbs error on never-seen DFood-TJ,
+  82k MM-Food photos gave 17.3, and 218k with recipe photos gave 18.2. Scraping photos whose labels somebody typed
+  does not help; weighed plates from unseen kitchens are what is scarce. An outside preprint says the same,
+  arXiv 2610.29025.
+- `scripts/food_corrected_ingredients.py` (a6687d9), the ceiling for an ingredient-correction screen, on the 60
+  Nutrition5k test dishes with DINOv2-base: direct carbs head 5.7 g, the model's own ingredient list 7.1, the list
+  corrected by the person 5.4, only the hidden ones corrected 7.2, mean guess 13.3. Reading: correcting the list is
+  not distinguishable from simply asking for carbs, so do not ask glucowatch for that screen for glucose. It is worth
+  it for calories and fat, where hidden fat carries 16 % (the runner's 2b0ae1d). PE-Core-L run 7001452 was still going
+  when this was written; if it disagrees, say so to Anton under 654290489.
+- `scripts/food_calibration_curve.py` (af04d01), Anton's mass-correction idea made testable: leave a dataset out,
+  reveal N of its plates with true weights, fit a correction on those N alone and score the rest. Ways: none, one
+  factor, factor with offset, a fresh head. Job 7001504 runs mass and carbs on PE-Core-L with OmniFood. The product
+  question it answers: how many meals must a user weigh before the app works on their food.
+- Cluster lessons from today, both cost a run. A `set -u` in an sbatch script plus `source ~/.bashrc` kills the shell
+  before anything reaches the log, which looks like an instant failure with an empty log (job 7001438); use `set -eo
+  pipefail` only. And sklearn takes every core: a heads run on the login node hit 477 % CPU with load already at 42,
+  so these go to `--partition=compute` with the thread exports, never to the shared login node.
