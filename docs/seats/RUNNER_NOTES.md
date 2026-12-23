@@ -88,8 +88,12 @@ None.
 - Food, 2026-12-23 (Anton in `#glucosuite-ml>food`, 654282746 onward: more data, automated; a dataset document;
   photo calorie apps; production code, not throw-away scripts). Done: hidden-ingredient shares (2b0ae1d), app survey
   (`docs/food/PHOTO_CALORIE_APPS.md`, 7be8828), dataset tool and list (`scripts/food_datasets.py` and `.toml`,
-  document `docs/food/FOOD_DATASETS.md`, d1a5d57; 8 sets fetched). Waiting on Anton: Danish carbs zip by hand
-  (654293607, copied to human decisions 654293745; default: without it). Builder holds mass correction and the
-  corrected-ingredient ceiling (its 654291768, 654292292). Next, `unattended`: score the published food models on
-  ACETADA's 806 before photos (weighed grams and carbs per item), and an ingredient model trained with FoodSeg103 and
-  Food Recognition 2022.
+  document `docs/food/FOOD_DATASETS.md`; 9 sets fetched incl. the Danish zip from Anton's Drive, sha256 checked),
+  scorer with ACETADA (19c7ba5). Builder holds mass correction and the ingredient ceiling; claim rule proposed
+  (654307510: post `claim:` in the topic before starting).
+  Running: 7002088 six models on ACETADA (`benchmark/food-unseen-acetada-*-v1`; so far carbs MAE vs own-mean guess
+  35.4: n5k-v1 70.8, small-all-v2 49.8, finetune mm-all-v1 29.2, dinov2-all-v2 44.3). Next: paired bootstrap of
+  each against the guess, post the table to Anton and glucowatch/lead (paper draft, 654315347), RUN_LOG section.
+  Running: 7003742 DINOv3 ViT-S/16 fine-tune on gpu4:0 (Anton 654339351: "why still dino2"; claimed 654339978),
+  then 7003743 scores it on DFood-TJ and ACETADA; compare paired with the DINOv2-small fine-tune (mm-all-v1).
+  Then: ingredient model with FoodSeg103 and Food Recognition 2022.
