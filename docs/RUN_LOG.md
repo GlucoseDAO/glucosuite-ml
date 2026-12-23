@@ -868,7 +868,12 @@ Carbs, the same run (`benchmark/food-calibration-pe-core-l14-carbs-v1/`), error 
 | NutritionVerse | 44.5 | 44.9 | 44.9 | 44.4 | 45.1 | 56.6 |
 
 Reading: on a kitchen it never saw, the carbs head is far worse than guessing that kitchen's average meal, by 31 g
-on Nutrition5k and 13 g on OmniFood. A correction fitted on a few weighed plates removes most of that gap but does
+on Nutrition5k and 13 g on OmniFood. NutritionVerse is not an exception to that, as first read here: guessing a
+set's own mean misses by that set's own spread, and NutritionVerse's dishes vary four times as widely as the
+cafeteria's (56.6 g against 12.8 g). The head's own error is 44.5 g there against 44.0 g on Nutrition5k, the same
+to within a gram, so it is equally wrong in both and only wins where the baseline is weaker. Ratios of head error
+to the set's own spread, carbs: Nutrition5k 3.4, OmniFood 1.9, NutritionVerse 0.8; mass: OmniFood 1.4, FPB 1.05,
+Nutrition5k 1.01, NutritionVerse 0.66. A correction fitted on a few weighed plates removes most of that gap but does
 not pass the guess: the best numbers sit level with it. Only a fresh head refitted on the revealed plates got
 clearly below, 10.9 g on Nutrition5k, and that took 100 weighed plates. NutritionVerse is again the exception where
 the head beats that set's mean uncorrected and no correction moves it. Verdict: the calibration step is worth
