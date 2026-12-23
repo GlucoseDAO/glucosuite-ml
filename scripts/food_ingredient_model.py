@@ -233,10 +233,20 @@ def embed(args) -> None:
     print(json.dumps(dict(sorted(counts.items())) | notes))
 
 
-def read_index(emb: Path) -> list[dict]:
+def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
+    """The photos and their embeddings. Nutrition5k entries that name no ingredient are dropped from the labels, and
+    a dish left with none is dropped, so an index written before that rule reads the same as one written after."""
+    rows, keep = [], []
     with open(emb / "index.csv", newline="") as f:
-        return [{"set": r["set"], "id": r["id"], "labels": r["labels"].split("|") if r["labels"] else []}
-                for r in csv.DictReader(f)]
+        for r in csv.DictReader(f):
+            labels = r["labels"].split("|") if r["labels"] else []
+            if source(r["set"]) == "n5k":
+                labels = [lab for lab in labels if lab not in NOT_FOOD]
+                if not labels:
+                    continue
+            rows.append({"set": r["set"], "id": r["id"], "labels": labels})
+            keep.append(int(r["row"]))
+    return rows, np.load(emb / "embeddings.npy")[np.array(keep, dtype=int)]
 
 
 # ---------------------------------------------------------------- head
@@ -251,8 +261,7 @@ def train(args) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)
     emb = Path(args.emb)
-    rows = read_index(emb)
-    x_all = np.load(emb / "embeddings.npy")
+    rows, x_all = read_emb(emb)
     n5k = {lab for r in rows if source(r["set"]) == "n5k" for lab in r["labels"]}
     names, maps = load_vocab(Path(args.vocab), n5k)
     y, mask, unmapped = targets(rows, names, maps)
@@ -323,13 +332,13 @@ def score(args) -> None:
     meta = json.loads((run / "vocab.json").read_text())
     names = meta["names"]
     _, maps = load_vocab(Path(args.vocab), set(names))
-    rows = read_index(emb)
+    rows, x_all = read_emb(emb)
     y, mask, unmapped = targets(rows, names, maps)
     head = make_head(meta["dim"], len(names))
     head.load_state_dict(torch.load(run / "head.pt", weights_only=True))
     head.eval()
     with torch.no_grad():
-        p = torch.sigmoid(head(torch.from_numpy(np.load(emb / "embeddings.npy")))).numpy()
+        p = torch.sigmoid(head(torch.from_numpy(x_all))).numpy()
     prior = np.array(meta["prior"], np.float32)
     hidden_cols = np.array([n in meta["hidden"] for n in names])
     result = {"min_count": MIN_TEST_COUNT}

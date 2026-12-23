@@ -77,3 +77,14 @@ def test_real_labels_cover_acetada() -> None:
     assert not unmapped, f"ACETADA item names missing from the vocabulary file: {list(unmapped)[:10]}"
     assert len(rows) + sum(dropped.values()) > 0
     assert (y.sum(1) > 0).mean() > 0.9  # nearly every meal names something edible
+
+
+def test_read_emb_drops_dishes_with_no_ingredient(tmp_path: Path) -> None:
+    np.save(tmp_path / "embeddings.npy", np.arange(8, dtype=np.float32).reshape(4, 2))
+    (tmp_path / "index.csv").write_text(
+        "row,set,id,labels\n0,n5k_train,d0,rice|plate only\n1,n5k_train,d1,deprecated\n"
+        "2,acetada_test,m0,\n3,fr2022_train,f0,rice\n")
+    rows, x = m.read_emb(tmp_path)
+    assert [r["id"] for r in rows] == ["d0", "m0", "f0"]
+    assert rows[0]["labels"] == ["rice"]
+    assert x.tolist() == [[0, 1], [4, 5], [6, 7]]  # each row keeps its own embedding
