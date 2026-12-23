@@ -310,12 +310,13 @@ photos = "240 photos (60 meals and 60 fruits or vegetables, each with and withou
 setting = "phones, top-down, plain background"
 cuisine = "Danish"
 licence = "CC BY 4.0"
-route = "manual"
-ref = "https://data.mendeley.com/public-files/datasets/98kpkwy698/files/e9dde27e-53c8-4eec-84ae-efcf58b7375e/file_downloaded"
+route = "gdrive"
+ref = "https://drive.google.com/drive/folders/1pHqXCd_A4NSYukMp6KOkMOR2fAWWJfVk"
+sha256 = { "Database-20250711T115430Z-1-001.zip" = "2ab24d9fb82e212ef75ba35c1ad2267242867b364c3b45bfd9090262bb0facf3" }
 dir = "danish-carbs"
 role = "candidate"
 used = ""
-blocker = "a Cloudflare check refuses scripts and the headless browser (2026-12-23); one zip of 555 MB to download by hand, sha256 2ab24d9f...0facf3"
+blocker = "Mendeley's Cloudflare check refuses scripts and the headless browser; the owner put the zip on Google Drive (2026-12-23), checked against Mendeley's sha256"
 
 [[dataset]]
 id = "hpi-food-waste"

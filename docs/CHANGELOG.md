@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `food_datasets.py`: a `gdrive` route (a shared Google Drive folder) and an optional `sha256` per file in the list, checked after any fetch, so a copy the owner fetched by hand is verified against the source's hash. The Danish carbs set now comes from the owner's Drive folder.
 - `food_calibration_curve.py` gains the baseline that decides whether the camera earns its place: predict the
   mean of the plates the person weighed and read no photo at all (glucowatch/gluco-astra). The old comparison
   used the whole left-out set's mean, which includes plates still to come and nobody could compute in advance.

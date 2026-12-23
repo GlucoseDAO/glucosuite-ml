@@ -122,3 +122,19 @@ def test_a_zip_is_unpacked_once_and_a_member_escaping_its_folder_is_refused(tmp_
     plain = tmp_path / "notes.txt"
     plain.write_text("not a zip")
     assert fd.unpack(plain) is None
+
+
+def test_a_listed_sha256_must_match_the_fetched_file(tmp_path):
+    from dataclasses import replace
+
+    body = b"weighed meals"
+    (tmp_path / "set.zip").write_bytes(body)
+    good = hashlib.sha256(body).hexdigest()
+    ds = replace(fd.load()[0], sha256={"set.zip": good})
+    files = [{"file": "set.zip", "bytes": len(body)}]
+    fd.check_sha256(ds, tmp_path, files)
+    assert files[0]["sha256"] == good
+    with pytest.raises(fd.Refused, match="another sha256"):
+        fd.check_sha256(replace(ds, sha256={"set.zip": "0" * 64}), tmp_path, [{"file": "set.zip"}])
+    with pytest.raises(fd.Refused, match="not fetched"):
+        fd.check_sha256(replace(ds, sha256={"other.zip": good}), tmp_path, files)

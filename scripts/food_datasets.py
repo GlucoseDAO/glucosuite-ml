@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["huggingface_hub>=0.34", "requests>=2.32"]
+# dependencies = ["huggingface_hub>=0.34", "requests>=2.32", "gdown>=5.2"]
 # ///
 """The food datasets we know of: check the list, fetch an open one, say what is on disk, write the document.
 
@@ -17,6 +17,8 @@ document, which `doc` writes from it. FOOD_DIR is the data area's `food/` folder
 - url: each URL streamed to the set's folder, resumed where a part file was left, its size checked against the
   server's Content-Length when the server gives one;
 - zenodo: the record's files from Zenodo's API, each checked against the md5 Zenodo lists;
+- gdrive: a shared Google Drive folder (gdown), e.g. a file the owner fetched by hand and put there; the list's
+  `sha256` (file name to hash, as the original source lists it) is then checked, so a hand copy is verified;
   a zip fetched by url or zenodo is then unpacked beside itself, once (members that would land outside refused);
 - kaggle, physionet, manual, none: refused, with the page to open. The repository's rule: a refused scripted
   download goes to `fetch_with_browser.py` next, and the page goes to the owner to try by hand.
@@ -40,7 +42,7 @@ from pathlib import Path
 
 LIST = Path(__file__).with_name("food_datasets.toml")
 LABELS = ("weighed-item", "weighed-plate", "logged", "estimated", "per-serving", "masks", "boxes", "classes", "table")
-ROUTES = ("hf", "url", "zenodo", "kaggle", "physionet", "manual", "none")
+ROUTES = ("hf", "url", "zenodo", "gdrive", "kaggle", "physionet", "manual", "none")
 ROLES = ("train", "test", "never-seen-test", "candidate", "not-used")
 REQUIRED = ("id", "name", "url", "labels", "nutrients", "photos", "setting", "cuisine", "licence", "route", "ref",
             "dir", "role", "used", "blocker")
@@ -70,6 +72,7 @@ class Dataset:
     used: str
     blocker: str
     paper: str = ""
+    sha256: dict[str, str] | None = None  # file name -> its sha256 as the source lists it, checked after a fetch
 
 
 def load(path: Path = LIST) -> list[Dataset]:
@@ -79,7 +82,7 @@ def load(path: Path = LIST) -> list[Dataset]:
     for i, d in enumerate(raw):
         where = d.get("id", f"entry {i + 1}")
         missing = [k for k in REQUIRED if k not in d]
-        unknown = sorted(set(d) - set(REQUIRED) - {"paper"})
+        unknown = sorted(set(d) - set(REQUIRED) - {"paper", "sha256"})
         if missing or unknown:
             problems.append(f"{where}: missing {missing}, unknown {unknown}")
             continue
@@ -91,6 +94,9 @@ def load(path: Path = LIST) -> list[Dataset]:
                 problems.append(f"{where}: {key} is not a web address")
         if d["route"] == "url" and not (isinstance(d["ref"], list) and d["ref"]):
             problems.append(f"{where}: route url needs ref as a list of URLs")
+        if "sha256" in d and not (isinstance(d["sha256"], dict) and all(
+                isinstance(v, str) and len(v) == 64 for v in d["sha256"].values())):
+            problems.append(f"{where}: sha256 must map file names to 64-character hashes")
         if d["route"] != "url" and not isinstance(d["ref"], str):
             problems.append(f"{where}: ref must be one string for route {d['route']}")
         if d["id"] in seen_id:
@@ -105,6 +111,14 @@ def load(path: Path = LIST) -> list[Dataset]:
     if problems:
         raise ValueError("the dataset list is not valid:\n  " + "\n  ".join(problems))
     return out
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(CHUNK), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def md5(path: Path) -> str:
@@ -165,6 +179,18 @@ def unpack(archive: Path) -> Path | None:
     return out
 
 
+def check_sha256(ds: Dataset, dest: Path, files: list[dict]) -> None:
+    """Every file the list gives a sha256 for must be fetched and match; the match is written into its entry."""
+    for name, want in (ds.sha256 or {}).items():
+        p = dest / name
+        entry = next((f for f in files if f["file"] == name), None)
+        if entry is None or not p.is_file():
+            raise Refused(f"{ds.id}: {name} named in the list's sha256 was not fetched")
+        if sha256(p) != want:
+            raise Refused(f"{ds.id}: {name} has another sha256 than the source lists; not used")
+        entry["sha256"] = want
+
+
 def fetch(ds: Dataset, root: Path) -> dict:
     """Fetch one set into root/dir and write its record. Raises Refused for a route this tool does not take."""
     import requests
@@ -191,6 +217,14 @@ def fetch(ds: Dataset, root: Path) -> dict:
             for i, u in enumerate(ds.ref):
                 files.append(download(session, u, dest / file_name(u, i)))
         revision = ""
+    elif ds.route == "gdrive":
+        import gdown
+
+        got = gdown.download_folder(ds.ref, output=str(dest), quiet=True, resume=True)
+        if not got:
+            raise Refused(f"{ds.id}: Google Drive gave no files for {ds.ref}")
+        files = [{"file": Path(p).relative_to(dest).as_posix(), "bytes": Path(p).stat().st_size} for p in got]
+        revision = ""
     else:  # zenodo
         with requests.Session() as session:
             rec = session.get(f"https://zenodo.org/api/records/{ds.ref}", timeout=60)
@@ -200,7 +234,8 @@ def fetch(ds: Dataset, root: Path) -> dict:
                 files.append(download(session, f["links"]["self"], dest / f["key"], size=f["size"],
                                       checksum=value if algo == "md5" else None))
         revision = str(ds.ref)
-    if ds.route in ("url", "zenodo"):
+    check_sha256(ds, dest, files)
+    if ds.route in ("url", "zenodo", "gdrive"):
         for f in files:
             if (folder := unpack(dest / f["file"])) is not None:
                 f["unpacked"] = folder.name
