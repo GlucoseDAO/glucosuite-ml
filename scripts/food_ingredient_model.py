@@ -58,6 +58,9 @@ VOCAB_FILE = Path(__file__).with_name("food_ingredient_vocab.toml")
 ACETADA_CSV = "acetada/ACETADA-release/ACETADA-release/ACETADA-HF-dataset.csv"
 ACETADA_ITEMS = 15
 MIN_TEST_COUNT = 5
+# Sets whose ids name the image itself, the same across splits. FoodSeg103's id is a row number within each split,
+# so its train and test ids repeat without being the same photo (near-copies between its splits: about 2 %).
+SHARED_IMAGE_IDS = {"fr2022"}
 NOT_FOOD = {"", "deprecated", "plate only"}  # Nutrition5k entries that name no ingredient
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
@@ -246,7 +249,7 @@ def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
 
     - Nutrition5k entries that name no ingredient are dropped from the labels, and a dish left with none is dropped;
     - a photo listed more than once in one set is dropped every time (two ACETADA meals that share a photo);
-    - a training photo whose image id is also a test photo's of the same set is dropped (the Hub copy of Food
+    - a Food Recognition 2022 training photo whose image id is also one of its test photos' is dropped (the Hub copy of Food
       Recognition 2022 holds every one of its validation photos in its training split too). The count is printed.
     """
     with open(emb / "index.csv", newline="") as f:
@@ -265,7 +268,7 @@ def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
         if (r["set"], r["id"]) in repeated:
             dropped[f"{r['set']} photo listed more than once"] += 1
             continue
-        if r["set"].endswith("_train") and (src, r["id"].rsplit("/", 1)[-1]) in test_ids:
+        if src in SHARED_IMAGE_IDS and r["set"].endswith("_train") and (src, r["id"].rsplit("/", 1)[-1]) in test_ids:
             dropped[f"{src} training photo that is also a test photo"] += 1
             continue
         rows.append({"set": r["set"], "id": r["id"], "labels": labels})
@@ -318,7 +321,7 @@ def train(args) -> None:
             opt.step()
         with torch.no_grad():
             val = float(loss_on(torch.from_numpy(val_idx), False))
-        history.append({"epoch": epoch + 1, "train_last": float(loss), "val": val})
+        history.append({"epoch": epoch + 1, "train_last": float(loss.detach()), "val": val})
         print(history[-1], flush=True)
         if val < best[0]:
             best = (val, {k: v.clone() for k, v in head.state_dict().items()})

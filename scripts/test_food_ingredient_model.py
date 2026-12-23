@@ -91,14 +91,17 @@ def test_read_emb_drops_dishes_with_no_ingredient(tmp_path: Path) -> None:
 
 
 def test_read_emb_drops_training_copies_of_test_photos(tmp_path: Path) -> None:
-    np.save(tmp_path / "embeddings.npy", np.zeros((4, 2), np.float32))
+    np.save(tmp_path / "embeddings.npy", np.zeros((5, 2), np.float32))
     (tmp_path / "index.csv").write_text(
         "row,set,id,labels\n0,fr2022_train,train-0/7,rice\n1,fr2022_train,train-0/8,rice\n"
-        "2,fr2022_test,validation-0/7,rice\n3,foodseg103_train,train-0/7,rice\n")
+        "2,fr2022_test,validation-0/7,rice\n3,foodseg103_train,train-0/7,rice\n"
+        "4,foodseg103_test,validation-0/7,rice\n")
     rows, _ = m.read_emb(tmp_path)
-    # id 7 is a Food Recognition test photo: its training copy goes; FoodSeg103's own id 7 is another photo and stays
+    # id 7 is a Food Recognition test photo: its training copy goes. FoodSeg103's ids are row numbers per split, so
+    # its train row 7 is another photo than its test row 7, and stays
     assert [(r["set"], r["id"]) for r in rows] == [
-        ("fr2022_train", "train-0/8"), ("fr2022_test", "validation-0/7"), ("foodseg103_train", "train-0/7")]
+        ("fr2022_train", "train-0/8"), ("fr2022_test", "validation-0/7"), ("foodseg103_train", "train-0/7"),
+        ("foodseg103_test", "validation-0/7")]
 
 
 def test_read_emb_drops_a_photo_listed_twice(tmp_path: Path) -> None:
