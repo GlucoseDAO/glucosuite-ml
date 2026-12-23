@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/photo_read.py`: a photo is read upright, as its EXIF tag asks and as every viewer shows it. Pillow's
+  `Image.open` does not turn it, so `score_food_onnx_unseen.py` and `food_encoder_embed.py` had been feeding
+  models sideways plates: 94 of the 238 Danish home-meal photos of the reference-object run carry a turn. Both
+  now read through it, the HEIC conversion in `food_reference_pairs.py` writes the turned picture, and
+  `web_run_model_check.py` turns the photo in Python as the browser does. That mismatch, not resampling, was
+  the whole 13 % to 28 % browser-against-Python gap on a phone photo; with it fixed the sweep refuses nothing
+  and the worst difference over six models is 2.9 %.
+
 - `anymodel.json` gains an optional `error` beside each output value: how far out that answer usually was
   (`mae`), its 95 % interval, what guessing the test set's average would miss by (`guess`), and in plain words
   the data it was measured on (`on`). `web/run-model.html` shows it under the answer, so a reader sees that the

@@ -165,7 +165,7 @@ def main():
         raise SystemExit("--trust-remote-code needs --revision: the commit whose code was read")
     todo = photos(args.food, args.omnifood, args.photos, builtin=not args.skip_builtin)
     import torch
-    from PIL import Image
+    from photo_read import open_upright
     from transformers import AutoImageProcessor, AutoModel
     if not torch.cuda.is_available():
         raise SystemExit("no GPU visible: set CUDA_VISIBLE_DEVICES to a free card")
@@ -192,7 +192,8 @@ def main():
     vectors = []
     with torch.inference_mode():
         for start in range(0, len(todo), args.batch):
-            images = [Image.open(p).convert("RGB") for _, _, p in todo[start:start + args.batch]]
+            # upright, as a phone owner sees the photo: 94 of the 238 Danish home-meal photos carry a turn
+            images = [open_upright(p) for _, _, p in todo[start:start + args.batch]]
             if remote:
                 pixels = torch.stack([tvf.to_tensor(tvf.resize(im, [side, side])) for im in images]).to("cuda", dtype)
                 if remote == "tipsv2":

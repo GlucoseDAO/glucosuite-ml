@@ -38,6 +38,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from photo_read import open_upright
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PAGE = "run-model.html"
@@ -52,8 +54,11 @@ def serve(folder: Path) -> tuple[str, http.server.ThreadingHTTPServer]:
 
 
 def python_pixels(photo: Path, inp: dict) -> np.ndarray:
-    """The manifest's steps in Pillow: short side to resize_short, centre crop, RGB in 0..1, channels first."""
-    im = Image.open(photo).convert("RGB")
+    """The manifest's steps in Pillow: short side to resize_short, centre crop, RGB in 0..1, channels first.
+
+    The photo is turned upright first, as the browser turns it: a phone's EXIF tag made the two sides read
+    different pictures of one file, and the check called the gap a resampling fault (2026-12-23)."""
+    im = open_upright(photo)
     w, h = im.size
     k = inp["resize_short"] / min(w, h)
     im = im.resize((round(w * k), round(h * k)), FILTER[inp.get("interpolation", "bilinear")])

@@ -136,7 +136,10 @@ DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, wh
 
 def prepare(path: Path, prep: dict = DINO_PREP) -> np.ndarray:
     from PIL import Image
-    im = Image.open(path).convert("RGB")
+
+    from photo_read import open_upright
+
+    im = open_upright(path)  # a phone writes the sensor's pixels and a tag saying how to turn them; every viewer turns
     w, h = im.size
     s = prep["resize"] / min(w, h)
     im = im.resize((round(w * s), round(h * s)), {"bicubic": Image.BICUBIC, "bilinear": Image.BILINEAR}[prep["interpolation"]])

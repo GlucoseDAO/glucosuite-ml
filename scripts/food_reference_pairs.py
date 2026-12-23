@@ -200,8 +200,10 @@ def as_jpeg(src: Path, dest: Path) -> Path:
 
     pillow_heif.register_heif_opener()
     dest.parent.mkdir(parents=True, exist_ok=True)
+    from photo_read import upright
+
     with Image.open(src) as im:
-        im.convert("RGB").save(dest, "JPEG", quality=95)
+        upright(im).save(dest, "JPEG", quality=95)  # turned now, so the JPEG needs no tag of its own
     return dest
 
 
