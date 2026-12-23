@@ -1,0 +1,101 @@
+"""Tests of food_datasets: the real list, downloads from a local web server, the disk state and the document."""
+import hashlib
+import http.server
+import json
+import threading
+from functools import partial
+
+import pytest
+import requests
+
+import food_datasets as fd
+
+
+def test_the_real_list_is_valid_and_ids_and_dirs_are_unique():
+    sets = fd.load()
+    assert len({d.id for d in sets}) == len(sets) == len({d.dir for d in sets})
+
+
+def test_a_broken_list_is_refused_with_every_problem(tmp_path):
+    good = {k: "x" for k in fd.REQUIRED} | {"labels": "masks", "route": "manual", "role": "candidate",
+                                             "url": "https://a", "dir": "a", "id": "a"}
+
+    def entry(d):
+        return "[[dataset]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in d.items())
+
+    p = tmp_path / "l.toml"
+    p.write_text(entry(good) + entry(good | {"labels": "guessed", "dir": "/abs"}) + entry({"id": "c"}))
+    with pytest.raises(ValueError) as e:
+        fd.load(p)
+    msg = str(e.value)
+    assert "id used twice" in msg and "'guessed'" in msg and "under the food root" in msg and "c: missing" in msg
+    p.write_text(entry(good))
+    assert [d.id for d in fd.load(p)] == ["a"]
+
+
+@pytest.fixture
+def server(tmp_path):
+    served = tmp_path / "served"
+    served.mkdir()
+    handler = partial(http.server.SimpleHTTPRequestHandler, directory=str(served))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield served, f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def test_download_checks_size_and_md5_and_restarts_when_the_range_is_ignored(server, tmp_path, monkeypatch):
+    monkeypatch.delenv("http_proxy", raising=False)
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    served, base = server
+    body = bytes(range(256)) * 5000
+    (served / "a.bin").write_bytes(body)
+    out = tmp_path / "out"
+    out.mkdir()
+    s = requests.Session()
+    s.trust_env = False
+    good = hashlib.md5(body).hexdigest()
+    # A part file left by an earlier run; this server ignores Range, so the download starts again.
+    (out / "a.bin.part").write_bytes(b"junk")
+    r = fd.download(s, f"{base}/a.bin", out / "a.bin", checksum=good)
+    assert (out / "a.bin").read_bytes() == body and r == {"file": "a.bin", "bytes": len(body), "md5": good}
+    with pytest.raises(fd.Refused, match="md5"):
+        fd.download(s, f"{base}/a.bin", out / "b.bin", checksum="0" * 32)
+    assert not (out / "b.bin").exists() and not (out / "b.bin.part").exists()
+    with pytest.raises(fd.Refused, match="expected"):
+        fd.download(s, f"{base}/a.bin", out / "c.bin", size=len(body) + 1)
+    with pytest.raises(fd.Refused, match="404"):
+        fd.download(s, f"{base}/missing.bin", out / "d.bin")
+
+
+def test_routes_this_tool_does_not_take_are_refused_with_the_page(tmp_path):
+    d = next(x for x in fd.load() if x.route == "manual")
+    with pytest.raises(fd.Refused, match="open https?://"):
+        fd.fetch(d, tmp_path)
+    assert not (tmp_path / d.dir).exists()
+
+
+def test_status_tells_fetched_from_on_disk_from_missing(tmp_path):
+    sets = fd.load()[:3]
+    (tmp_path / sets[0].dir).mkdir(parents=True)
+    (tmp_path / sets[0].dir / "x").write_bytes(b"12345")
+    (tmp_path / sets[0].dir / fd.RECORD).write_text(json.dumps({"fetched": "2026-12-23T10:00:00+00:00"}))
+    (tmp_path / sets[1].dir).mkdir(parents=True)
+    (tmp_path / sets[1].dir / "y").write_bytes(b"1")
+    got = [fd.status(d, tmp_path)["state"] for d in sets]
+    assert got == ["fetched", "on disk", "not on disk"]
+    assert fd.status(sets[0], tmp_path)["when"] == "2026-12-23"
+
+
+def test_the_document_has_every_set_once_in_well_formed_tables(tmp_path):
+    sets = fd.load()
+    text = fd.render(sets, {d.id: fd.status(d, tmp_path) for d in sets})
+    rows = [ln for ln in text.splitlines() if ln.startswith("| [")]
+    assert len(rows) == len(sets)
+    assert all(ln.count(" | ") == 7 for ln in rows)
+    for d in sets:
+        assert sum(f"[{d.name}]({d.url})" in r for r in rows) == 1
+    lines = text.splitlines()
+    for i, ln in enumerate(lines):
+        if ln.startswith("| Dataset |"):
+            assert lines[i - 1] == ""
