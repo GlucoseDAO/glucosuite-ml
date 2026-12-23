@@ -1363,3 +1363,36 @@ Chromium with a software WebGPU adapter: DINOv3 answered a grey picture in 12 s,
 waited on it; with both models and the processor's copies the tab crashed. The page now uses the processor only, and
 each answer has a 20 s limit, so one stuck model stops alone. With WebGPU on offer, both ran on the processor: ten
 readings of both models in 47 s on the login node (single-threaded WebAssembly, niced). The check passes unchanged.
+
+## Visual KronLSTM layout and the pretrained Vision-LSTM (runner, 2026-12-15 to 12-23; Anton's questions 649942335, 649818890)
+
+Five runs on the same 349k faces as the KronLSTM as built (`results/kronvit-axial7-v1`: 7 x 7 axial grid, 4 layers,
+4 heads of 64, distilled from the ViT-L teacher, 16 epochs). Each KronLSTM variant changes one thing, with the same
+teacher, losses, seed and budget (`kronvit_distill.py` at 9956198): **reversed scan order** (`--scan axial-rev`, the
+last layer reads left to right; job 6881317), **8 layers** (two full turns; 6881318, ONNX 31.9 MB), **2 heads of 128**
+(6881174), **8 heads of 32** (6881175). The **ImageNet Vision-LSTM** is NX-AI's
+[ViL2-T](https://github.com/NX-AI/vision-lstm) (6M weights), fine-tuned on real ages with no teacher by
+`faceage_finetune.py --model vil2-tiny` (3e1d30c; fp32, batch 32, lr 1e-4, 8 epochs; job 6881316). AgeDB by jobs
+6995842 to 6995846 (CPU ONNX at each run's APPA-chosen crop). Every ONNX within 2e-5 years of its torch model.
+
+MAE in years. "Gain" is the KronLSTM as built's error minus the run's, paired over the same faces with a 95 % bootstrap
+interval (2,000 resamples, seed 0); positive means the run is better:
+
+| Run | Crop | APPA-REAL | Gain on APPA | AgeDB | Gain on AgeDB |
+|---|---|---|---|---|---|
+| KronLSTM as built | 0.5 | 6.37 | | 7.38 | |
+| reversed scan order | 0.5 | 6.68 | -0.31 [-0.48, -0.13] | 7.52 | -0.15 [-0.21, -0.08] |
+| 8 layers | 0.5 | 6.41 | -0.04 [-0.19, 0.13] | 7.30 | 0.07 [0.02, 0.13] |
+| 2 heads of 128 | 0.5 | 6.50 | -0.13 [-0.27, 0.01] | 7.40 | -0.02 [-0.08, 0.03] |
+| 8 heads of 32 | 0.65 | 6.41 | -0.03 [-0.22, 0.15] | 6.85 | 0.53 [0.46, 0.59] |
+| ImageNet Vision-LSTM, real ages | 0.65 | 5.08 | 1.30 [1.10, 1.51] | 5.84 | 1.54 [1.45, 1.63] |
+| published ConvNeXt student | 0.65 | 4.53 | 1.85 [1.65, 2.04] | 5.45 | 1.93 [1.84, 2.00] |
+
+Held MAE: 5.61, 5.45, 5.49, 5.48 for the four variants (as built 5.45), 4.56 for the Vision-LSTM. Beauty filter at 0.8
+on APPA moves the Vision-LSTM by -0.28 years, the KronLSTM runs by -0.8 to -1.2.
+
+Read: no layout change helps the KronLSTM on APPA-REAL; reversing the scan order hurts on both sets, so the last
+layer's position matters more than its direction. 8 heads of 32 gains half a year on AgeDB, but its validation chose
+the wider crop, and the labels-only KronLSTM at that crop also did better on AgeDB (6.98), so the crop explains part of
+it. Pretraining is what counts: the ImageNet Vision-LSTM, same family and smaller, is 1.3 to 1.5 years better than any
+KronLSTM trained from nothing, and still 0.4 to 0.55 behind the published ConvNeXt student.
