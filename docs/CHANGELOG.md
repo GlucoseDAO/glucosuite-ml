@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `food_ingredient_model.py` (embed, train, score): which ingredients are in a food photo, with the usually hidden ones (fat, sauce, sweetener) marked; one vocabulary, Nutrition5k's names plus 12 more, with FoodSeg103, Food Recognition 2022 and ACETADA labels mapped onto it in the data file `food_ingredient_vocab.toml`. Trains on FoodSeg103, Food Recognition 2022 and Nutrition5k; ACETADA is the never-seen test. `scikit-learn` joins the dev group.
 - `food_reference_pairs.py` with `food_reference_pairs.toml`: the pair manifest for a set photographed twice, the
   same dish plain and again with a reference object in frame. It reads where the photos, the spreadsheet and its
   columns lie from the layout file, pairs the hand-typed photo names (`No. 12 - with ref`, `No. 35 with ref..jpg`,

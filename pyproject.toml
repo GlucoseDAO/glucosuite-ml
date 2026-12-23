@@ -15,6 +15,7 @@ dev = [
     "python-dotenv>=1.0",
     "pillow>=11",
     "requests>=2.32",
+    "scikit-learn>=1.9.1",
 ]
 
 [tool.uv]

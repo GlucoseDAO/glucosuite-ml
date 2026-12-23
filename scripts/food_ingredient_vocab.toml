@@ -1,0 +1,1067 @@
+# Food ingredient vocabulary: maps the food labels of FoodSeg103, Food Recognition 2022 (fr2022) and
+# ACETADA onto one shared ingredient vocabulary, the target of a multi-label
+# "which ingredients are in this photo" model.
+#
+# The canonical names are Nutrition5k's ingredient names, spelled exactly as Nutrition5k spells them
+# (e.g. "tomatoes", "onions", "white rice", "spinach (cooked)", "jams"). [extra] adds the few common
+# foods Nutrition5k has no name for. Every value is a list of canonical names: a plain ingredient maps
+# to one name, a dish to its main components as typically served. Drinks other than those Nutrition5k
+# itself names (milk, orange juice, wine, white wine, almond milk), water, and labels with no sensible
+# ingredient map to [] (no label), never to a forced match.
+# Sauces, dressings, fats and sweeteners map to Nutrition5k's hidden-ingredient names (butter,
+# vinaigrette, soy sauce, mayonnaise, sugar, honey, jams, ...) so the model can flag them.
+
+[n5k]  # Nutrition5k's ingredient names, the canonical names (its labels are used as they are)
+names = [
+  "almond milk",
+  "almonds",
+  "apple",
+  "apple cider",
+  "artichokes",
+  "arugula",
+  "asparagus",
+  "avocado",
+  "baby carrots",
+  "bacon",
+  "bagels",
+  "banana",
+  "banana with peel",
+  "barbecue sauce",
+  "barley",
+  "basil",
+  "bean(seed)",
+  "beef",
+  "beets",
+  "bell peppers",
+  "berries",
+  "biscuits",
+  "black beans",
+  "blackberries",
+  "blue cheese",
+  "blueberries",
+  "bok choy",
+  "bread",
+  "bread crumbs",
+  "brisket",
+  "broccoli",
+  "broth",
+  "brown rice",
+  "brown sugar",
+  "brownies",
+  "brussels sprouts",
+  "bulgur",
+  "butter",
+  "buttermilk",
+  "cabbage",
+  "caesar dressing",
+  "caesar salad",
+  "cantaloupe",
+  "carrot",
+  "cashews",
+  "cauliflower",
+  "celery",
+  "celery root",
+  "cereal",
+  "chard",
+  "chayote squash",
+  "cheddar cheese",
+  "cheese",
+  "cheese pizza",
+  "cherry tomatoes",
+  "chia seeds",
+  "chicken",
+  "chicken apple sausage",
+  "chicken breast",
+  "chicken salad",
+  "chicken thighs",
+  "chickpeas",
+  "chilaquiles",
+  "chili",
+  "chive",
+  "cilantro",
+  "cod",
+  "coleslaw",
+  "collards",
+  "cookies",
+  "corn",
+  "corn on the cob",
+  "cornmeal",
+  "cottage cheese",
+  "country rice",
+  "couscous",
+  "cranberries",
+  "cream",
+  "cream cheese",
+  "crepes",
+  "croutons",
+  "cucumbers",
+  "curries",
+  "dates",
+  "dumplings",
+  "edamame",
+  "egg whites",
+  "eggplant",
+  "eggs",
+  "endive",
+  "feta cheese",
+  "figs",
+  "fish",
+  "flatbread",
+  "flour",
+  "fried rice",
+  "frozen yogurt",
+  "fruit salad",
+  "garden salad",
+  "garlic",
+  "ginger",
+  "goat cheese",
+  "granola",
+  "grapefruit juice",
+  "grapes",
+  "greek salad",
+  "greek yogurt",
+  "green beans",
+  "green onions",
+  "grilled chicken",
+  "ground turkey",
+  "ham",
+  "hash browns",
+  "hominy",
+  "honey",
+  "honeydew melons",
+  "hummus",
+  "ice cream cones",
+  "jalapenos",
+  "jams",
+  "jicama",
+  "kale",
+  "ketchup",
+  "kimchi",
+  "kiwi",
+  "lamb",
+  "lasagna",
+  "leeks",
+  "lemon",
+  "lemon juice",
+  "lentils",
+  "lettuce",
+  "lime",
+  "mandarin oranges",
+  "mangos",
+  "mashed potatoes",
+  "mayonnaise",
+  "milk",
+  "millet",
+  "mixed greens",
+  "mozzarella cheese",
+  "multigrain bread",
+  "mushroom",
+  "mustard",
+  "mustard greens",
+  "noodles",
+  "nopales",
+  "nuts",
+  "oatmeal",
+  "oats",
+  "olive oil",
+  "olives",
+  "omelets",
+  "onions",
+  "orange",
+  "orange juice",
+  "orange with peel",
+  "oregano",
+  "parmesan cheese",
+  "parsley",
+  "parsnips",
+  "pasta",
+  "pasta salad",
+  "pears",
+  "pecans",
+  "pepper",
+  "pepperoni",
+  "pepperoni pizza",
+  "pesto",
+  "pickles",
+  "pilaf",
+  "pineapple",
+  "pinto beans",
+  "pistachios",
+  "pita bread",
+  "pizza",
+  "poached eggs",
+  "pork",
+  "potato chips",
+  "potatoes",
+  "pumpkin seeds",
+  "quinoa",
+  "radishes",
+  "raisins",
+  "raspberries",
+  "rice noodles",
+  "roast chicken",
+  "roasted potatoes",
+  "rosemary",
+  "salmon",
+  "salsa",
+  "salt",
+  "sandwiches",
+  "sausage",
+  "scrambled eggs",
+  "seeds",
+  "shallots",
+  "shrimp",
+  "snow peas",
+  "sour cream",
+  "sourdough bread",
+  "soy sauce",
+  "spaghetti",
+  "spinach (cooked)",
+  "spinach (raw)",
+  "squash",
+  "steak",
+  "strawberries",
+  "succotash",
+  "sugar",
+  "sun dried tomatoes",
+  "sunflower seeds",
+  "sweet potato",
+  "syrup",
+  "tacos",
+  "tatsoi",
+  "tempeh",
+  "teriyaki sauce",
+  "thyme",
+  "toast",
+  "tofu",
+  "tomatillo",
+  "tomatoes",
+  "tortilla",
+  "tortilla chips",
+  "tuna",
+  "tuna salad",
+  "turkey",
+  "turkey bacon",
+  "turnips",
+  "vegetable oil",
+  "vinaigrette",
+  "vinegar",
+  "waffles",
+  "walnuts",
+  "water",
+  "watermelon",
+  "wheat berry",
+  "wheat bread",
+  "white beans",
+  "white rice",
+  "white wine",
+  "wild rice",
+  "wine",
+  "yam",
+  "yogurt",
+  "zucchini",
+]
+
+[extra]
+names = [
+    "chocolate",
+    "seaweed",
+    "peas",
+    "peanuts",
+    "tomato sauce",
+    "gravy",
+    "cake",
+    "pastry",
+    "ice cream",
+    "peaches",
+    "cherries",
+    "coconut",
+]
+
+[foodseg103]
+"candy" = ["sugar"]
+"egg tart" = ["pastry", "eggs"]
+"french fries" = ["potatoes", "vegetable oil"]
+"chocolate" = ["chocolate"]
+"biscuit" = ["cookies"]
+"popcorn" = ["corn"]
+"pudding" = ["cream", "sugar"]
+"ice cream" = ["ice cream"]
+"cheese butter" = ["cheese", "butter"]
+"cake" = ["cake"]
+"wine" = ["wine"]
+"milkshake" = []
+"coffee" = []
+"tea" = []
+"juice" = []
+"milk" = ["milk"]
+"almond" = ["almonds"]
+"red beans" = ["bean(seed)"]
+"cashew" = ["cashews"]
+"dried cranberries" = ["cranberries"]
+"soy" = ["edamame"]
+"walnut" = ["walnuts"]
+"peanut" = ["peanuts"]
+"egg" = ["eggs"]
+"apple" = ["apple"]
+"date" = ["dates"]
+"apricot" = []
+"avocado" = ["avocado"]
+"banana" = ["banana"]
+"strawberry" = ["strawberries"]
+"cherry" = ["cherries"]
+"blueberry" = ["blueberries"]
+"raspberry" = ["raspberries"]
+"mango" = ["mangos"]
+"olives" = ["olives"]
+"peach" = ["peaches"]
+"lemon" = ["lemon"]
+"pear" = ["pears"]
+"fig" = ["figs"]
+"pineapple" = ["pineapple"]
+"grape" = ["grapes"]
+"kiwi" = ["kiwi"]
+"melon" = ["cantaloupe"]
+"orange" = ["orange"]
+"watermelon" = ["watermelon"]
+"steak" = ["steak"]
+"pork" = ["pork"]
+"chicken duck" = ["chicken"]
+"sausage" = ["sausage"]
+"fried meat" = ["pork", "vegetable oil"]
+"lamb" = ["lamb"]
+"sauce" = []
+"crab" = []
+"fish" = ["fish"]
+"shellfish" = []
+"shrimp" = ["shrimp"]
+"soup" = ["broth"]
+"bread" = ["bread"]
+"corn" = ["corn"]
+"hamburg" = ["bread", "beef"]
+"pizza" = ["pizza"]
+" hanamaki baozi" = ["dumplings"]
+"wonton dumplings" = ["dumplings"]
+"pasta" = ["pasta"]
+"noodles" = ["noodles"]
+"rice" = ["white rice"]
+"pie" = ["pastry"]
+"tofu" = ["tofu"]
+"eggplant" = ["eggplant"]
+"potato" = ["potatoes"]
+"garlic" = ["garlic"]
+"cauliflower" = ["cauliflower"]
+"tomato" = ["tomatoes"]
+"kelp" = ["seaweed"]
+"seaweed" = ["seaweed"]
+"spring onion" = ["green onions"]
+"rape" = ["bok choy"]
+"ginger" = ["ginger"]
+"okra" = []
+"lettuce" = ["lettuce"]
+"pumpkin" = ["squash"]
+"cucumber" = ["cucumbers"]
+"white radish" = ["radishes"]
+"carrot" = ["carrot"]
+"asparagus" = ["asparagus"]
+"bamboo shoots" = []
+"broccoli" = ["broccoli"]
+"celery stick" = ["celery"]
+"cilantro mint" = ["cilantro"]
+"snow peas" = ["snow peas"]
+" cabbage" = ["cabbage"]
+"bean sprouts" = []
+"onion" = ["onions"]
+"pepper" = ["bell peppers"]
+"green beans" = ["green beans"]
+"French beans" = ["green beans"]
+"king oyster mushroom" = ["mushroom"]
+"shiitake" = ["mushroom"]
+"enoki mushroom" = ["mushroom"]
+"oyster mushroom" = ["mushroom"]
+"white button mushroom" = ["mushroom"]
+"salad" = ["mixed greens"]
+"other ingredients" = []
+
+[fr2022]
+"water" = []
+"bread-white" = ["bread"]
+"salad-leaf-salad-green" = ["lettuce"]
+"butter" = ["butter"]
+"tomato-raw" = ["tomatoes"]
+"coffee-with-caffeine" = []
+"bread-wholemeal" = ["wheat bread"]
+"carrot-raw" = ["carrot"]
+"rice" = ["white rice"]
+"egg" = ["eggs"]
+"apple" = ["apple"]
+"mixed-vegetables" = ["carrot", "peas", "green beans", "corn"]
+"jam" = ["jams"]
+"wine-red" = ["wine"]
+"banana" = ["banana"]
+"cheese" = ["cheese"]
+"potatoes-steamed" = ["potatoes"]
+"espresso-with-caffeine" = []
+"tea" = []
+"cucumber" = ["cucumbers"]
+"bread-whole-wheat" = ["wheat bread"]
+"white-coffee-with-caffeine" = []
+"hard-cheese" = ["cheese"]
+"mixed-salad-chopped-without-sauce" = ["mixed greens", "tomatoes", "cucumbers"]
+"wine-white" = ["white wine"]
+"tomato-sauce" = ["tomato sauce"]
+"strawberries" = ["strawberries"]
+"pasta-spaghetti" = ["spaghetti"]
+"honey" = ["honey"]
+"bell-pepper-red-raw" = ["bell peppers"]
+"avocado" = ["avocado"]
+"parmesan" = ["parmesan cheese"]
+"broccoli" = ["broccoli"]
+"braided-white-loaf" = ["bread"]
+"dark-chocolate" = ["chocolate"]
+"chips-french-fries" = ["potatoes", "vegetable oil"]
+"chicken" = ["chicken"]
+"pizza-margherita-baked" = ["cheese pizza"]
+"zucchini" = ["zucchini"]
+"blueberries" = ["blueberries"]
+"glucose-drink-50g" = []
+"water-mineral" = []
+"herbal-tea" = []
+"mayonnaise" = ["mayonnaise"]
+"mixed-nuts" = ["nuts"]
+"salami" = ["sausage"]
+"pear" = ["pears"]
+"gruyere" = ["cheese"]
+"beer" = []
+"juice-orange" = ["orange juice"]
+"yaourt-yahourt-yogourt-ou-yoghourt-natural" = ["yogurt"]
+"pasta" = ["pasta"]
+"dairy-ice-cream" = ["ice cream"]
+"almonds" = ["almonds"]
+"salmon" = ["salmon"]
+"leaf-spinach" = ["spinach (cooked)"]
+"croissant" = ["pastry"]
+"pasta-penne" = ["pasta"]
+"tea-green" = []
+"cake-chocolate" = ["cake", "chocolate"]
+"onion" = ["onions"]
+"soft-cheese" = ["cheese"]
+"mandarine" = ["mandarin oranges"]
+"orange" = ["orange"]
+"milk" = ["milk"]
+"salmon-smoked" = ["salmon"]
+"biscuits" = ["cookies"]
+"cappuccino" = []
+"bread-sourdough" = ["sourdough bread"]
+"french-beans" = ["green beans"]
+"tea-black" = []
+"bread-french-white-flour" = ["bread"]
+"raspberries" = ["raspberries"]
+"bread-grain" = ["multigrain bread"]
+"tofu" = ["tofu"]
+"grapes" = ["grapes"]
+"ham-raw" = ["ham"]
+"red-radish" = ["radishes"]
+"ham-cooked" = ["ham"]
+"sauce-cream" = ["cream"]
+"mozzarella" = ["mozzarella cheese"]
+"black-olives" = ["olives"]
+"kiwi" = ["kiwi"]
+"salad-rocket" = ["arugula"]
+"hummus" = ["hummus"]
+"risotto-without-cheese-cooked" = ["white rice", "broth"]
+"pasta-twist" = ["pasta"]
+"sweet-potato" = ["sweet potato"]
+"balsamic-salad-dressing" = ["vinaigrette"]
+"eggplant" = ["eggplant"]
+"cucumber-pickled" = ["pickles"]
+"fennel" = []
+"dried-meat" = ["beef"]
+"crepe-plain" = ["crepes"]
+"bread" = ["bread"]
+"birchermuesli-prepared-no-sugar-added" = ["oats", "yogurt", "apple"]
+"green-asparagus" = ["asparagus"]
+"ratatouille" = ["eggplant", "zucchini", "tomatoes", "bell peppers", "onions", "olive oil"]
+"hamburger-bread-meat-ketchup" = ["bread", "beef", "ketchup"]
+"salad-lambs-ear" = ["mixed greens"]
+"egg-scrambled-prepared" = ["scrambled eggs"]
+"soup-vegetable" = ["broth", "carrot", "potatoes"]
+"feta" = ["feta cheese"]
+"apricots" = []
+"curry-vegetarian" = ["curries"]
+"semi-hard-cheese" = ["cheese"]
+"cauliflower" = ["cauliflower"]
+"quinoa" = ["quinoa"]
+"french-salad-dressing" = ["vinaigrette"]
+"mushrooms" = ["mushroom"]
+"sugar-melon" = ["cantaloupe"]
+"bacon-frying" = ["bacon"]
+"flakes-oat" = ["oats"]
+"green-olives" = ["olives"]
+"chocolate" = ["chocolate"]
+"apple-pie" = ["pastry", "apple"]
+"walnut" = ["walnuts"]
+"mashed-potatoes-prepared-with-full-fat-milk-with-butter" = ["mashed potatoes"]
+"fruit-salad" = ["fruit salad"]
+"bolognaise-sauce" = ["tomato sauce", "beef"]
+"ristretto-with-caffeine" = []
+"witloof-chicory" = ["endive"]
+"muesli" = ["granola"]
+"beetroot-steamed-without-addition-of-salt" = ["beets"]
+"pasta-wholemeal" = ["pasta"]
+"soup-pumpkin" = ["squash", "broth", "cream"]
+"nectarine" = ["peaches"]
+"pizza-with-vegetables-baked" = ["pizza"]
+"fish" = ["fish"]
+"chicken-curry-cream-coconut-milk-curry-spices-paste" = ["chicken", "curries"]
+"cashew-nut" = ["cashews"]
+"water-with-lemon-juice" = []
+"tart" = ["pastry"]
+"chickpeas" = ["chickpeas"]
+"mushroom" = ["mushroom"]
+"bread-toast" = ["toast"]
+"salad-dressing" = ["vinaigrette"]
+"chicken-breast" = ["chicken breast"]
+"praline" = ["chocolate"]
+"crisps" = ["potato chips"]
+"ketchup" = ["ketchup"]
+"pasta-linguini-parpadelle-tagliatelle" = ["pasta"]
+"sauce-savoury" = []
+"milk-chocolate" = ["chocolate"]
+"crunch-muesli" = ["granola"]
+"sauce-pesto" = ["pesto"]
+"hazelnut-chocolate-spread-nutella-ovomaltine-caotina" = ["chocolate"]
+"guacamole" = ["avocado"]
+"baked-potato" = ["potatoes"]
+"cheese-for-raclette" = ["cheese"]
+"bread-nut" = ["bread"]
+"roll-of-half-white-or-white-flour-with-large-void" = ["bread"]
+"peanut-butter" = ["peanuts"]
+"leek" = ["leeks"]
+"corn" = ["corn"]
+"pancakes" = ["crepes"]
+"caprese-salad-tomato-mozzarella" = ["tomatoes", "mozzarella cheese", "basil"]
+"bread-wholemeal-toast" = ["toast"]
+"sauce-roast" = ["gravy"]
+"red-cabbage" = ["cabbage"]
+"cookies" = ["cookies"]
+"sushi" = ["white rice", "seaweed", "fish"]
+"rice-basmati" = ["white rice"]
+"couscous" = ["couscous"]
+"pasta-noodles" = ["noodles"]
+"lemon" = ["lemon"]
+"beef" = ["beef"]
+"cottage-cheese" = ["cottage cheese"]
+"croissant-with-chocolate-filling" = ["pastry", "chocolate"]
+"berries" = ["berries"]
+"fresh-cheese" = ["cream cheese"]
+"mango" = ["mangos"]
+"chicken-cut-into-stripes-only-meat" = ["chicken"]
+"cream" = ["cream"]
+"bread-half-white" = ["bread"]
+"wine-rose" = ["wine"]
+"lentils" = ["lentils"]
+"spaetzle" = ["pasta"]
+"tuna" = ["tuna"]
+"sausage" = ["sausage"]
+"pistachio" = ["pistachios"]
+"watermelon-fresh" = ["watermelon"]
+"syrup-diluted-ready-to-drink" = []
+"peas" = ["peas"]
+"kolhrabi" = []
+"plums" = []
+"brownie" = ["brownies"]
+"pasta-hornli" = ["pasta"]
+"thickened-cream-35" = ["cream"]
+"salt-cake-vegetables-filled" = ["pastry"]
+"pomegranate" = []
+"peanut" = ["peanuts"]
+"lasagne-meat-prepared" = ["lasagna"]
+"pork" = ["pork"]
+"bread-black" = ["bread"]
+"peach" = ["peaches"]
+"omelette-plain" = ["omelets"]
+"pineapple" = ["pineapple"]
+"potato-gnocchi" = ["potatoes"]
+"applesauce-unsweetened-canned" = ["apple"]
+"soup-of-lentils-dahl-dhal" = ["lentils"]
+"goat-cheese-soft" = ["goat cheese"]
+"bread-fruit" = ["bread", "raisins"]
+"gluten-free-bread" = ["bread"]
+"tiramisu" = ["cake", "cream"]
+"grits-polenta-maize-flour" = ["cornmeal"]
+"mustard" = ["mustard"]
+"pumpkin" = ["squash"]
+"roll-with-pieces-of-chocolate" = ["bread", "chocolate"]
+"potatoes-au-gratin-dauphinois-prepared" = ["potatoes", "cream", "cheese"]
+"rosti" = ["hash browns"]
+"chicken-leg" = ["chicken"]
+"corn-crisps" = ["tortilla chips"]
+"sweet-corn-canned" = ["corn"]
+"dates" = ["dates"]
+"cream-cheese" = ["cream cheese"]
+"beef-minced-only-meat" = ["beef"]
+"vegetables" = []
+"beef-filet" = ["steak"]
+"blue-mould-cheese" = ["blue cheese"]
+"sour-cream" = ["sour cream"]
+"greek-yaourt-yahourt-yogourt-ou-yoghourt" = ["greek yogurt"]
+"ice-tea" = []
+"rice-noodles-vermicelli" = ["rice noodles"]
+"tea-peppermint" = []
+"ham" = ["ham"]
+"taboule-prepared-with-couscous" = ["couscous", "parsley", "tomatoes", "cucumbers", "olive oil"]
+"country-fries" = ["potatoes", "vegetable oil"]
+"pizza-with-ham-baked" = ["pizza", "ham"]
+"fruit-tart" = ["pastry"]
+"bread-pita" = ["pita bread"]
+"tomme" = ["cheese"]
+"white-asparagus" = ["asparagus"]
+"vegetable-mix-peas-and-carrots" = ["peas", "carrot"]
+"fajita-bread-only" = ["tortilla"]
+"rice-whole-grain" = ["brown rice"]
+"dried-raisins" = ["raisins"]
+"bread-5-grain" = ["multigrain bread"]
+"greek-salad" = ["greek salad"]
+"quiche-with-cheese-baked-with-puff-pastry" = ["pastry", "eggs", "cheese", "cream"]
+"carrot-steamed-without-addition-of-salt" = ["carrot"]
+"chocolate-mousse" = ["chocolate", "cream"]
+"green-bean-steamed-without-addition-of-salt" = ["green beans"]
+"juice-apple" = []
+"lye-pretzel-soft" = ["bread"]
+"bread-rye" = ["bread"]
+"hazelnut" = ["nuts"]
+"shrimp-prawn-large" = ["shrimp"]
+"ham-croissant" = ["pastry", "ham"]
+"brioche" = ["bread"]
+"capers" = []
+"chinese-cabbage" = ["cabbage"]
+"sauce-soya" = ["soy sauce"]
+"sesame-seeds" = ["seeds"]
+"vegetable-au-gratin-baked" = ["broccoli", "cauliflower", "cheese", "cream"]
+"veal-sausage" = ["sausage"]
+"fruit-coulis" = ["berries", "sugar"]
+"swiss-chard" = ["chard"]
+"white-cabbage" = ["cabbage"]
+"shrimp-prawn-small" = ["shrimp"]
+"kefir-drink" = []
+"butter-spread-puree-almond" = ["almonds"]
+"oil-vinegar-salad-dressing" = ["vinaigrette"]
+"focaccia" = ["flatbread", "olive oil"]
+"chocolate-cookies" = ["cookies", "chocolate"]
+"porridge-prepared-with-partially-skimmed-milk" = ["oatmeal"]
+"frying-sausage" = ["sausage"]
+"savoury-puff-pastry" = ["pastry"]
+"tea-verveine" = []
+"celeriac" = ["celery root"]
+"beef-cut-into-stripes-only-meat" = ["beef"]
+"beef-sirloin-steak" = ["steak"]
+"wienerli-swiss-sausage" = ["sausage"]
+"bacon-cooking" = ["bacon"]
+"chili-con-carne-prepared" = ["beef", "bean(seed)", "tomato sauce"]
+"pumpkin-seeds" = ["pumpkin seeds"]
+"breadcrumbs-unspiced" = ["bread crumbs"]
+"bread-ticino" = ["bread"]
+"mixed-seeds" = ["seeds"]
+"beans-kidney" = ["bean(seed)"]
+"sauce-mushroom" = ["cream", "mushroom"]
+"sunflower-seeds" = ["sunflower seeds"]
+"sauce-curry" = ["curries"]
+"crisp-bread-wasa" = ["bread"]
+"cervelat" = ["sausage"]
+"cherries" = ["cherries"]
+"pasta-in-butterfly-form-farfalle" = ["pasta"]
+"sun-dried-tomatoe" = ["sun dried tomatoes"]
+"basil" = ["basil"]
+"bacon" = ["bacon"]
+"meat-terrine-pate" = ["pork"]
+"pasta-in-conch-form" = ["pasta"]
+"smoothie" = []
+"falafel-balls" = ["chickpeas", "vegetable oil"]
+"bouillon" = ["broth"]
+"figs" = ["figs"]
+"pine-nuts" = ["nuts"]
+"curds-natural-with-at-most-10-fidm" = ["greek yogurt"]
+"rusk-wholemeal" = ["toast"]
+"spinach-steamed-without-addition-of-salt" = ["spinach (cooked)"]
+"muffin" = ["cake"]
+"quiche-with-spinach-baked-with-cake-dough" = ["pastry", "eggs", "spinach (cooked)", "cream"]
+"brussel-sprouts" = ["brussels sprouts"]
+"sauerkraut" = ["cabbage"]
+"coconut" = ["coconut"]
+"pizza-with-ham-with-mushrooms-baked" = ["pizza", "ham", "mushroom"]
+"beef-roast" = ["beef"]
+"zucchini-stewed-without-addition-of-fat-without-addition-of-salt" = ["zucchini"]
+"veggie-burger" = []
+"pie-plum-baked-with-cake-dough" = ["pastry"]
+"cream-spinach" = ["spinach (cooked)", "cream"]
+"cordon-bleu-from-pork-schnitzel-fried" = ["pork", "ham", "cheese", "bread crumbs"]
+"emmental-cheese" = ["cheese"]
+"hamburger" = ["bread", "beef", "lettuce", "tomatoes"]
+"chicken-nuggets" = ["chicken", "bread crumbs", "vegetable oil"]
+"bell-pepper-red-stewed-without-addition-of-fat-without-addition-of-salt" = ["bell peppers"]
+"rice-wild" = ["wild rice"]
+"meatloaf" = ["beef"]
+"garlic" = ["garlic"]
+"white-bread-with-butter-eggs-and-milk" = ["bread"]
+"parsley" = ["parsley"]
+"crackers" = []
+"juice-multifruit" = []
+"sauce-carbonara" = ["cream", "eggs", "bacon", "parmesan cheese"]
+"alfa-sprouts" = []
+"risotto-with-mushrooms-cooked" = ["white rice", "mushroom", "broth"]
+"dough-puff-pastry-shortcrust-bread-pizza-dough" = ["pastry"]
+"high-protein-pasta-made-of-lentils-peas" = ["pasta"]
+"beetroot-raw" = ["beets"]
+"chestnuts" = ["nuts"]
+"bread-spelt" = ["bread"]
+"artichoke" = ["artichokes"]
+"sorbet" = ["sugar"]
+"curd" = ["greek yogurt"]
+"spring-onion-scallion" = ["green onions"]
+"pork-escalope" = ["pork"]
+"fish-fingers-breaded" = ["fish", "bread crumbs", "vegetable oil"]
+"lemon-cake" = ["cake"]
+"apple-crumble" = ["apple", "butter", "sugar"]
+"shoots" = []
+"coca-cola" = []
+"bulgur" = ["bulgur"]
+"pasta-ravioli-stuffing" = ["pasta"]
+"croutons" = ["croutons"]
+"cantonese-fried-rice" = ["fried rice"]
+"croissant-wholegrain" = ["pastry"]
+"seeds" = ["seeds"]
+"vanille-cream-cooked-custard-creme-dessert" = ["cream", "sugar"]
+"pasta-tortelloni-stuffing" = ["pasta"]
+"fondue" = ["cheese"]
+"cocktail" = []
+"lentils-green-du-puy-du-berry" = ["lentils"]
+"kaki" = []
+"grapefruit-pomelo" = []
+"latte-macchiato-with-caffeine" = []
+"panna-cotta" = ["cream", "sugar"]
+"cheesecake" = ["cake", "cream cheese"]
+"pie-apricot-baked-with-cake-dough" = ["pastry"]
+"spring-roll-fried" = ["dumplings", "vegetable oil"]
+"sandwich-ham-cheese-and-butter" = ["bread", "ham", "cheese", "butter"]
+"sauce-sweet-sour" = ["sugar", "vinegar"]
+"sauce-cocktail" = ["mayonnaise", "ketchup"]
+"brie" = ["cheese"]
+"cheddar" = ["cheddar cheese"]
+"spinach-raw" = ["spinach (raw)"]
+"pork-chop" = ["pork"]
+"waffle" = ["waffles"]
+"tartar-sauce" = ["mayonnaise", "pickles"]
+"tuna-in-oil-drained" = ["tuna"]
+"lamb" = ["lamb"]
+"bouillon-vegetable" = ["broth"]
+"chicken-wing" = ["chicken"]
+"paprika-chips" = ["potato chips"]
+"processed-cheese" = ["cheese"]
+"coca-cola-zero" = []
+"buckwheat-grain-peeled" = []
+"fruit-compotes" = ["apple", "sugar"]
+"cocoa-powder" = ["chocolate"]
+"nuts" = ["nuts"]
+"meringue" = ["egg whites", "sugar"]
+"cenovis-yeast-spread" = []
+"processed-meat-charcuterie" = ["sausage"]
+"dips" = []
+"lemon-pie" = ["pastry", "lemon", "sugar"]
+"lamb-chop" = ["lamb"]
+"rice-waffels" = []
+"bread-olive" = ["bread", "olives"]
+"bread-meat-substitute-lettuce-sauce" = ["bread", "lettuce"]
+"sweets-candies" = ["sugar"]
+"cod" = ["cod"]
+"coleslaw-chopped-without-sauce" = ["cabbage", "carrot"]
+"biscuit-with-butter" = ["cookies"]
+"romanesco" = ["cauliflower"]
+"minced-meat" = ["beef"]
+"goat-average-raw" = ["lamb"]
+"coconut-milk" = ["coconut"]
+"beans-white" = ["white beans"]
+"chocolate-egg-small" = ["chocolate"]
+"ebly" = ["wheat berry"]
+"halloumi" = ["cheese"]
+"aperitif-with-alcohol-aperol-spritz" = []
+"coffee-decaffeinated" = []
+"carrot-cake" = ["cake", "carrot"]
+"soup-tomato" = ["tomatoes", "broth"]
+"pecan-nut" = ["pecans"]
+"pie-rhubarb-baked-with-cake-dough" = ["pastry"]
+"balsamic-vinegar" = ["vinegar"]
+"cake-oblong" = ["cake"]
+"butter-herb" = ["butter"]
+"shrimp-boiled" = ["shrimp"]
+"lasagne-vegetable-prepared" = ["lasagna"]
+"fish-crunchies-battered" = ["fish", "bread crumbs", "vegetable oil"]
+"damson-plum" = []
+"croque-monsieur" = ["bread", "ham", "cheese", "butter"]
+"bean-seeds" = ["bean(seed)"]
+"banana-cake" = ["cake", "banana"]
+"mousse" = ["chocolate", "cream"]
+"soup-miso" = ["broth", "tofu", "seaweed"]
+"fig-dried" = ["figs"]
+"meat" = []
+"sugar-glazing" = ["sugar"]
+"white-chocolate" = ["chocolate"]
+"prosecco" = []
+"pearl-onions" = ["onions"]
+"celery" = ["celery"]
+"hamburger-bun" = ["bread"]
+"bouquet-garni" = ["thyme", "parsley"]
+"bacon-raw" = ["bacon"]
+"anchovies" = ["fish"]
+"chia-grains" = ["chia seeds"]
+"rice-jasmin" = ["white rice"]
+"perch-fillets-lake" = ["fish"]
+"maple-syrup-concentrate" = ["syrup"]
+"milk-chocolate-with-hazelnuts" = ["chocolate", "nuts"]
+"popcorn-salted" = ["corn"]
+"savoury-puff-pastry-stick" = ["pastry"]
+"kebab-in-pita-bread" = ["pita bread", "lamb", "lettuce", "onions"]
+"tzatziki" = ["greek yogurt", "cucumbers", "garlic"]
+"soup-cream-of-vegetables" = ["broth", "cream"]
+"coriander" = ["cilantro"]
+"savoy-cabbage-steamed-without-addition-of-salt" = ["cabbage"]
+"mustard-dijon" = ["mustard"]
+"pork-roast" = ["pork"]
+"sauce-sweet-salted-asian" = ["teriyaki sauce"]
+"naan-indien-bread" = ["flatbread"]
+"french-pizza-from-alsace-baked" = ["flatbread", "sour cream", "bacon", "onions"]
+"linseeds" = ["seeds"]
+"potato-salad-with-mayonnaise-yogurt-dressing" = ["potatoes", "mayonnaise"]
+"chives" = ["chive"]
+"mix-of-dried-fruits-and-nuts" = ["raisins", "nuts"]
+"cooked-sausage" = ["sausage"]
+"margarine" = ["butter"]
+"soya-drink-soy-milk" = []
+"meat-balls" = ["beef"]
+"tartar-meat" = ["beef"]
+"sekt" = []
+"pastry-flaky" = ["pastry"]
+"soya-yaourt-yahourt-yogourt-ou-yoghourt" = ["yogurt"]
+"champagne" = []
+"soup-potato" = ["potatoes", "broth"]
+"philadelphia" = ["cream cheese"]
+"chocolate-milk-chocolate-drink" = []
+"cake-marble" = ["cake"]
+"faux-mage-cashew-vegan-chers" = ["cashews"]
+"blackberry" = ["blackberries"]
+"tete-de-moine" = ["cheese"]
+"turnover-with-meat-small-meat-pie-empanadas" = ["pastry", "beef"]
+"ice-cubes" = []
+"gummi-bears-fruit-jellies-jelly-babies-with-fruit-essence" = ["sugar"]
+"macaroon" = ["cookies"]
+"mango-dried" = ["mangos"]
+"ham-turkey" = ["turkey"]
+"chorizo" = ["sausage"]
+"grissini" = ["bread"]
+"chocolate-filled" = ["chocolate"]
+"apricot-dried" = []
+"smoked-cooked-sausage-of-pork-and-beef-meat-sausag" = ["sausage"]
+"dumplings" = ["dumplings"]
+"eggplant-caviar" = ["eggplant"]
+"corn-flakes" = ["cereal"]
+"oat-milk" = []
+"italian-salad-dressing" = ["vinaigrette"]
+"tea-fruit" = []
+"tomato-stewed-without-addition-of-fat-without-addition-of-salt" = ["tomatoes"]
+"tea-spice" = []
+"tea-rooibos" = []
+"black-forest-tart" = ["cake", "chocolate", "cream", "cherries"]
+"buckwheat-pancake" = ["crepes"]
+"mungbean-sprouts" = []
+"brazil-nut" = ["nuts"]
+"m-m-s" = ["chocolate"]
+"tea-ginger" = []
+"mushroom-average-stewed-without-addition-of-fat-without-addition-of-salt" = ["mushroom"]
+"light-beer" = []
+"white-radish" = ["radishes"]
+"bagel-without-filling" = ["bagels"]
+"cake-salted" = ["cake"]
+"oil" = ["olive oil"]
+
+[acetada]
+"fruit salad" = ["fruit salad"]
+"water still" = []
+"coffee flat white" = []
+"soy sauce" = ["soy sauce"]
+"orange juice" = ["orange juice"]
+"toast multigrain or white" = ["toast"]
+"smoked salmon sushi" = ["white rice", "seaweed", "salmon"]
+"eggs- poached" = ["poached eggs"]
+"apple juice-" = []
+"chicken sushi" = ["white rice", "seaweed", "chicken"]
+"avocado" = ["avocado"]
+"green salad" = ["mixed greens"]
+"pickled ginger" = ["ginger"]
+"water sparkling" = []
+"wasabi" = []
+"chicken rice paper roll" = ["rice noodles", "chicken", "lettuce", "carrot"]
+"butter" = ["butter"]
+"steamed veg" = ["broccoli", "carrot"]
+"dressing" = ["vinaigrette"]
+"poached eggs" = ["poached eggs"]
+"yoghurt - flavoured" = ["yogurt"]
+"chocolate brownie" = ["brownies"]
+"gravy" = ["gravy"]
+"roast chicken" = ["roast chicken"]
+"ice creamstick- magnum" = ["ice cream", "chocolate"]
+"banana" = ["banana"]
+"coke zero" = []
+"greek salad" = ["greek salad"]
+"chicken and corn soup" = ["chicken", "corn", "broth"]
+"peaches" = ["peaches"]
+"hot tea (tea bag) -" = []
+"vegetarian sushi" = ["white rice", "seaweed", "avocado", "cucumbers"]
+"yougurt-plain-greek" = ["greek yogurt"]
+"grilled mushroom" = ["mushroom"]
+"toast ciabatta" = ["toast"]
+"tofu rice paper roll" = ["rice noodles", "tofu", "lettuce", "carrot"]
+"ham and cheese melts" = ["bread", "ham", "cheese"]
+"baked potato" = ["potatoes"]
+"roast beef" = ["beef"]
+"teriyaki chicken ndls" = ["noodles", "chicken", "teriyaki sauce"]
+"grilled tomato" = ["tomatoes"]
+"ice cream stick- drumstick" = ["ice cream cones"]
+"strawberries" = ["strawberries"]
+"savoury muffin" = ["biscuits", "cheese"]
+"toasted sandwich,  ham, cheese & tomato" = ["bread", "ham", "cheese", "tomatoes"]
+"wrap - salad with chicken" = ["tortilla", "chicken", "lettuce", "tomatoes"]
+"ginger beer" = []
+"choc chip cookie" = ["cookies", "chocolate"]
+"lemon" = ["lemon"]
+"sugar-" = ["sugar"]
+"tea herbal" = []
+"coke" = []
+"continental roll- chicken" = ["bread", "chicken", "lettuce"]
+"beef lasagna" = ["lasagna"]
+"blueberries" = ["blueberries"]
+"muesli- natural" = ["granola"]
+"milk regular" = ["milk"]
+"coffee (esspresso, instant)-" = []
+"lemon slice" = ["cake"]
+"toasted sandwich- ham,cheese, tomato" = ["bread", "ham", "cheese", "tomatoes"]
+"blueberry muffin" = ["cake", "blueberries"]
+"jam" = ["jams"]
+"vietnamese salad-chicken" = ["rice noodles", "chicken", "lettuce", "carrot"]
+"thai basil chicken" = ["chicken", "basil", "bell peppers"]
+"canneloni- spinach and ricotta" = ["pasta", "spinach (cooked)", "cheese", "tomato sauce"]
+"cornflakes" = ["cereal"]
+"thai green curry" = ["curries"]
+"lions fruit cake" = ["cake", "raisins"]
+"margarine" = ["butter"]
+"peanut paste" = ["peanuts"]
+"wrap salad, (add cheese,avocado)" = ["tortilla", "lettuce", "tomatoes", "cheese", "avocado"]
+"cappuccino muffin" = ["cake"]
+"lemonade" = []
+"lemonade diet" = []
+"coffee (espresso, instant)-" = []
+"honey" = ["honey"]
+"toast-fruit bread" = ["toast", "raisins"]
+"diet coke" = []
+"water" = []
+"vietnamese salad-vegan tofu" = ["rice noodles", "tofu", "lettuce", "carrot"]
+"fruit bread" = ["bread", "raisins"]
+"spinach and ricotta tortellini" = ["pasta", "spinach (cooked)", "cheese"]
+"thai basil chicken and rice" = ["chicken", "basil", "bell peppers", "white rice"]
+"vermicelli noodles with beef" = ["rice noodles", "beef"]
+"vegetarian lasagna" = ["lasagna"]
+"milk hilo-" = ["milk"]
+"dressing-blasmaic" = ["vinaigrette"]
+"black tea (no milk)" = []
+"lemon squash" = []
+"sugar" = ["sugar"]
+"quiche lorraine" = ["pastry", "eggs", "bacon", "cheese", "cream"]
+"chicken satay with rice" = ["chicken", "peanuts", "white rice"]
+"soy milk regular" = []
+"vegan noodle stir fry in hoisin sauce" = ["noodles", "bell peppers", "carrot", "barbecue sauce"]
+"steamed veg-broccoli, carrot, peas/corn" = ["broccoli", "carrot", "peas", "corn"]
+"satay chicken and rice" = ["chicken", "peanuts", "white rice"]
+"wrap -salad with ham" = ["tortilla", "ham", "lettuce", "tomatoes"]
+"beef tortellini in bolognese sauce" = ["pasta", "beef", "tomato sauce"]
+"porridge" = ["oatmeal"]
+"weet-bix" = ["cereal"]
+"toasted english muffin - ham and cheese" = ["bread", "ham", "cheese"]
+"zucchini slice (frittata)" = ["eggs", "zucchini", "cheese"]
+"cheese melt" = ["bread", "cheese"]
+"ravioli in bolognese sauce" = ["pasta", "beef", "tomato sauce"]
+"vegetable quiche" = ["pastry", "eggs", "cheese"]
+"tortellini - beef" = ["pasta", "beef"]
+"nutrigrain" = ["cereal"]
+"chicken teriyaki noodles" = ["noodles", "chicken", "teriyaki sauce"]
+"special k" = ["cereal"]
+"milk - hilo" = ["milk"]
+"lactose-free" = ["milk"]
+"hot chocolate" = []
+"bananas" = ["banana"]
+"potato salad" = ["potatoes", "mayonnaise"]
+"spinach and ricotta canneloni" = ["pasta", "spinach (cooked)", "cheese", "tomato sauce"]
+"pizza- supreme" = ["pizza", "pepperoni", "bell peppers", "mushroom"]
+"continental roll-ham" = ["bread", "ham", "lettuce"]
+"milk skim" = ["milk"]
+"chicken salad thai style (add chicken)" = ["chicken", "lettuce", "carrot", "cilantro"]
+"pumpkin soup" = ["squash", "broth"]
+"singapore curry chicken" = ["chicken", "curries"]
+"toasted sandwich -cheese" = ["bread", "cheese"]
+"choc milk" = []
+"milk 2%-" = ["milk"]
+"spaghetti bolognese" = ["spaghetti", "beef", "tomato sauce"]
+"ham,cheese tomato toasted sandwich" = ["bread", "ham", "cheese", "tomatoes"]
+"beef lasagne" = ["lasagna"]
+"garden salad" = ["garden salad"]
+"roasted potatoes" = ["roasted potatoes"]
+"beef tortellini with bolognese sauce" = ["pasta", "beef", "tomato sauce"]
+"vegemite" = []
+"teriyaki chicken noodles" = ["noodles", "chicken", "teriyaki sauce"]
+"vegan fried rice" = ["fried rice"]
+"beef tortellini" = ["pasta", "beef"]
+"artificial sweetener" = []
+"singapore curry rice" = ["white rice", "curries"]
+"singapore chicken curry" = ["chicken", "curries"]
+"wrap -to add advocado only" = ["avocado"]
+"chicken teriyaki and rice" = ["chicken", "teriyaki sauce", "white rice"]
+"coleslaw" = ["coleslaw"]
+"vietnamese chicken salad" = ["rice noodles", "chicken", "lettuce", "carrot"]
+"anzac biscuit" = ["cookies"]
+"veg fried rice" = ["fried rice"]
+"pizza-vegetarian" = ["pizza", "bell peppers", "mushroom"]
+"ham,cheese toasted muffin" = ["bread", "ham", "cheese"]
+"soup- potato and leek" = ["potatoes", "leeks", "broth"]
+"marmalade" = ["jams"]
+"anzacs" = ["cookies"]
+"singapore chicken curry and rice" = ["chicken", "curries", "white rice"]
+"strawberry" = ["strawberries"]
+"atrifical sweetener" = []
+"herbal tea" = []
+"carrot cake" = ["cake", "carrot"]
+"vietnamese salad-vegan" = ["rice noodles", "tofu", "lettuce", "carrot"]
+"brownie" = ["brownies"]
+"cheddar cheese grated" = ["cheddar cheese"]
+"coleslaw dressed" = ["coleslaw"]
+"chicken curry and rice singapore" = ["chicken", "curries", "white rice"]
+"chicken satay" = ["chicken", "peanuts"]
+"singaporean chicken curry" = ["chicken", "curries"]
+"zucchini slice" = ["eggs", "zucchini", "cheese"]
+"vegan ndls" = ["noodles"]
+"bread roll" = ["bread"]
+"ham and tomato toastie" = ["bread", "ham", "tomatoes"]
+"yogurt-plain-greek" = ["greek yogurt"]
+"greek yoghurt" = ["greek yogurt"]
+"tortellini in bolognese sauce" = ["pasta", "beef", "tomato sauce"]
+"wrap salad,cheese and avocado" = ["tortilla", "lettuce", "tomatoes", "cheese", "avocado"]
+"hoisin sauce" = ["barbecue sauce"]
+"wrap salad, cheese ham" = ["tortilla", "lettuce", "tomatoes", "cheese", "ham"]
+"chicken curry and rice" = ["chicken", "curries", "white rice"]
+"eng muffin plain" = ["bread"]
+"english muffin plain" = ["bread"]
+"anzac" = ["cookies"]
+"satay chicken curry  and rice" = ["chicken", "peanuts", "curries", "white rice"]
+"iced coffee" = []
+"soy milk lite" = []
+"quich lorraine" = ["pastry", "eggs", "bacon", "cheese", "cream"]
+"thai green curry and rice" = ["curries", "white rice"]
+"almond milk" = ["almond milk"]
+"oats" = ["oats"]
