@@ -4,7 +4,7 @@
 # ///
 """An OpenRouter vision model on a whole food dataset no model of ours trained on (the owner's major rule).
 
-    uv run --script scripts/rm13_vlm_unseen.py --dataset {dfood-tj,acetada} --root DIR --model qwen/qwen4-35b-a3b \
+    uv run --script scripts/rm13_vlm_unseen.py --dataset {dfood-tj,acetada,danish-carbs,danish-carbs-ref} --root DIR --model qwen/qwen4-35b-a3b \
         --cache DIR --out OUT_DIR [--parallel 8] [--limit N]
 
 `--dfood DIR` is the older spelling of `--dataset dfood-tj --root DIR`. The dataset is read by
@@ -78,7 +78,7 @@ def main():
     rows, notes = load(args.root)
     if args.limit:
         rows = rows[: args.limit]
-    targets = [t for t in FIELDS if all(t in r for r in rows)]
+    targets = [t for t in FIELDS if all(t in r for r in rows)]  # a NaN truth leaves that photo out of that target
     args.cache.mkdir(parents=True, exist_ok=True)
     name = safe(f"or:{args.model}")
     path = {str(r["id"]): args.cache / f"{safe(str(r['id']))}.{name}.txt" for r in rows}
@@ -102,10 +102,12 @@ def main():
                   {k: sum(1 for _, e in failed if e == k) for _, k in failed}.items())),
               "spend_usd": round(sum(cost(t) for t in texts.values()), 4), **notes}
     for t in targets:
-        keep = [r for r in rows if isinstance(got.get(str(r["id"]), {}).get(FIELDS[t]), (int, float))]
+        known = [r for r in rows if np.isfinite(float(r[t]))]
+        keep = [r for r in known if isinstance(got.get(str(r["id"]), {}).get(FIELDS[t]), (int, float))]
         pred = np.array([float(got[str(r["id"])][FIELDS[t]]) for r in keep])
         tr = np.array([float(r[t]) for r in keep])
-        scores[t] = summarise(pred, tr) | {"no_number": len(rows) - len(keep)} if keep else {"photos": 0}
+        scores[t] = (summarise(pred, tr) | {"no_number": len(known) - len(keep), "no_truth": len(rows) - len(known)}
+                     if keep else {"photos": 0})
     out = []
     for r in rows:
         g = got.get(str(r["id"]), {})

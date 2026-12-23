@@ -143,3 +143,23 @@ def test_two_acetada_meals_pointing_at_one_photo_are_both_dropped_and_counted(tm
     kept, counts = load_acetada(tmp_path)
     assert [r["id"] for r in kept] == ["3001/own"]
     assert counts == {"meals dropped: two meals share one before photo, so one of them is wrong": 2}
+
+
+def test_danish_reads_either_view_and_leaves_unweighed_mass_unknown(tmp_path):
+    import math
+
+    import score_food_onnx_unseen as su
+    for n in ("1.jpeg", "1r.jpeg", "2.jpeg", "2r.jpeg", "3r.jpeg"):
+        (tmp_path / n).write_bytes(b"x")
+    (tmp_path / "pairs.csv").write_text(
+        "set,part,number,id,plain,ref,carbs_g,mass_g,name\n"
+        f"d,composite meals,1,d/c/1,{tmp_path/'1.jpeg'},{tmp_path/'1r.jpeg'},19.3,,\n"
+        f"d,fruit,2,d/f/2,{tmp_path/'2.jpeg'},{tmp_path/'2r.jpeg'},12.0,150,apple\n"
+        f"d,fruit,3,d/f/3,{tmp_path/'3.jpeg'},{tmp_path/'3r.jpeg'},9.0,90,pear\n")
+    plain, plain_counts = su.LOADERS["danish-carbs"][0](tmp_path)
+    ref, ref_counts = su.LOADERS["danish-carbs-ref"][0](tmp_path)
+    assert [r["id"] for r in plain] == ["d/c/1", "d/f/2"] and plain_counts == {"dishes dropped: plain photo missing": 1}
+    assert [r["id"] for r in ref] == ["d/c/1", "d/f/2", "d/f/3"] and ref_counts == {}
+    assert [r["path"].name for r in ref] == ["1r.jpeg", "2r.jpeg", "3r.jpeg"]
+    assert [r["carbs"] for r in ref] == [19.3, 12.0, 9.0]
+    assert math.isnan(ref[0]["mass"]) and [r["mass"] for r in ref[1:]] == [150.0, 90.0]

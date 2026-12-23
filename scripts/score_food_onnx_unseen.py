@@ -18,6 +18,9 @@ Datasets (`--dataset`), each read by a loader into one row per photo with the tr
   served over eaten grams. An item with nothing eaten has no density and its meal is dropped, counted. Mass is the
   served grams of items carrying energy (water and other zero-energy drinks left out: a photo model does not weigh
   them).
+- danish-carbs, danish-carbs-ref: the Danish meals shot plain and with a reference object (the folder holding the
+  `pairs.csv` that `food_reference_pairs.py build` writes); carbs counted by hand for every dish, mass for the
+  weighed ones only. `-ref` reads the photo with the reference object.
 
 Every photo with a truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
 run through the ONNX file as it is; nothing is fitted on this data. Per output: the mean absolute error with a 95 %
@@ -104,7 +107,28 @@ def load_acetada(folder: Path):
     return rows, {f"meals dropped: {k}": v for k, v in sorted(dropped.items())}
 
 
-LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)")}
+def load_danish(folder: Path, view: str = "plain"):
+    """The Danish carbs set as `food_reference_pairs.py build` writes it (FOLDER holds its `pairs.csv`): one row per
+    dish, the plain photo or (VIEW `ref`) the one with the reference object, with its hand-counted carbs and, for the
+    dishes that were weighed, its mass (NaN for the rest, so mass is scored on the weighed dishes only)."""
+    with open(folder / "pairs.csv", newline="") as f:
+        table = list(csv.DictReader(f))
+    rows, dropped = [], Counter()
+    for r in table:
+        path = Path(r[view])
+        if not path.is_file():
+            dropped[f"{view} photo missing"] += 1
+            continue
+        if r["carbs_g"] in ("", None):
+            dropped["no carbs"] += 1
+            continue
+        rows.append({"id": r["id"], "path": path, "carbs": float(r["carbs_g"]), "mass": number(r["mass_g"])})
+    return rows, {f"dishes dropped: {k}": v for k, v in sorted(dropped.items())}
+
+
+LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)"),
+           "danish-carbs": (load_danish, "Danish carbs set, plain photos"),
+           "danish-carbs-ref": (lambda f: load_danish(f, "ref"), "Danish carbs set, photos with a reference object")}
 
 
 DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json
@@ -204,8 +228,10 @@ def main():
     pred = np.array(preds)
     scores = {"model": str(args.model), "dataset": label, "photos": len(truth), **counts}
     targets = [t for t in ORDER if t in truth[0]]
-    for t in targets:
-        scores[t] = summarise(pred[:, ORDER.index(t)], np.array([r[t] for r in truth], dtype=float))
+    for t in targets:  # a truth the set lacks for some photos (NaN) leaves those photos out of that target
+        tr = np.array([r[t] for r in truth], dtype=float)
+        ok = np.isfinite(tr)
+        scores[t] = summarise(pred[ok, ORDER.index(t)], tr[ok]) | {"no_truth": int((~ok).sum())}
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
     with open(args.out / "predictions.csv", "w", newline="") as f:
