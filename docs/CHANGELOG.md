@@ -4,6 +4,18 @@ Newest first.
 
 ## Unreleased
 
+- `web/run-model.html`: one page that runs any GlucoseDAO model reading a single picture, in the browser, with
+  no server; `?model=GlucoseDao/<name>` is the link to share. Nothing about a model is written in the page: the
+  list comes from the Hub and everything else from each model's own `anymodel.json`, and a model needing a
+  stream, a watch window or a sensor trace is listed as not readable from one picture rather than hidden. Six
+  models run today: three food nutrition, two face age, one face expression. On the owner's request, 654421375.
+  The page resizes the way Pillow does, a separable filter whose support grows with the scale, because the
+  browser's own downscaling moved one model's plate weight by 14 g against the Python path it was scored on.
+- `scripts/web_run_model_check.py`: drives that page in a headless Chromium as a person drives it, then runs the
+  same ONNX under Python on the same photo and compares value by value; a difference is refused only when it is
+  both a larger share than `--tol` and larger than `--floor` in the value's own unit. `--shots` saves a
+  screenshot per model. All six models pass, the four best within half a percent.
+
 - Run log: gluco-astra's per-person test recorded, the one the paper needs. Holding out the person rather than
   the kitchen, the corrected photo beats a person's own first five weighed meals by 39 g on the whole serving,
   and does not settle on items with calories. It ran on a frozen DINOv2-small head, not the published model.

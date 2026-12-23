@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run a GlucoseDAO model in your browser</title>
+<!--
+  One page for every GlucoseDAO model that reads a single picture: the camera or a file goes in, the model's own
+  numbers come out. Nothing leaves the computer; the model is downloaded from the Hugging Face Hub and run here
+  with onnxruntime-web.
+
+  Nothing about any model is written in this page. The list is read from the Hub (GlucoseDao models carrying
+  anymodel.json), and that file says what the model wants in (size, crop, range), what each output means and its
+  unit. A model whose input this page cannot give yet (a stream of frames, a watch window, a sensor trace) is
+  listed as such rather than hidden.
+
+  ?model=GlucoseDao/<name> opens one model directly, which is the link to share.
+
+  window.runModel is the hook the check (scripts/web_run_model_check.py) drives.
+-->
+<style>
+  :root { --ink:#1d2a33; --muted:#5b6b75; --line:#d7dee3; --accent:#0b7a75; --bg:#f7f9fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .live { display:grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap:16px; align-items:start; }
+  @media (max-width: 860px) { .live { grid-template-columns: 1fr; } }
+  .stage { position:relative; width:100%; aspect-ratio: 4 / 3; background:#111; border-radius:10px; overflow:hidden; }
+  .stage video, .stage canvas.shot { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .stage .hint[hidden] { display:none; }
+  .stage .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cfd8dc; text-align:center; padding:24px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  button { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  select { font:inherit; padding:8px; border-radius:6px; border:1px solid var(--line); background:#fff; max-width:100%; }
+  table.out { width:100%; border-collapse:collapse; margin-top:4px; }
+  table.out td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:middle; }
+  table.out td.n { text-align:right; font-weight:600; white-space:nowrap; font-size:1.15rem; }
+  table.out td.unit { color:var(--muted); width:3.5em; }
+  .bar { height:6px; background:#e4ebee; border-radius:3px; overflow:hidden; margin-top:4px; }
+  .bar span { display:block; height:100%; background:var(--accent); }
+  .big { font-size:3.2rem; font-weight:700; line-height:1.1; }
+  .status { color:var(--muted); font-size:.95rem; min-height:1.5em; }
+  .status.warn { color:#a14a00; }
+  .small { color:var(--muted); font-size:.85rem; }
+  .later { color:var(--muted); font-size:.85rem; margin-top:8px; }
+  a { color: var(--accent); }
+  progress { width:100%; height:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Run a GlucoseDAO model in your browser</h1>
+  <p class="lede">Take a picture, or choose one from this computer, and a model from
+    <a href="https://huggingface.co/GlucoseDao" target="_blank" rel="noopener">huggingface.co/GlucoseDao</a> reads it
+    here. The picture stays on this computer: the model is downloaded to the browser and run in it.</p>
+
+  <div class="card">
+    <h2>The model</h2>
+    <div class="row">
+      <select id="model" aria-label="Which model to run"><option>reading the list…</option></select>
+      <button id="load" class="secondary" disabled>Load it</button>
+    </div>
+    <p class="small" id="about"></p>
+    <progress id="bar" hidden></progress>
+    <p class="status" id="status">Reading the model list from huggingface.co…</p>
+    <p class="later" id="later"></p>
+  </div>
+
+  <div class="live">
+    <div class="card">
+      <h2>The picture</h2>
+      <div class="stage">
+        <video id="video" playsinline muted hidden></video>
+        <canvas id="shot" class="shot" hidden></canvas>
+        <div class="hint" id="hint">No picture yet</div>
+      </div>
+      <div class="row">
+        <button id="camera" class="secondary">Use the camera</button>
+        <button id="take" disabled>Take a picture</button>
+        <label class="secondary" style="display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border:1px solid var(--accent); border-radius:6px; color:var(--accent); cursor:pointer;">
+          Choose a picture<input id="file" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+      <p class="small">No camera here? Choosing a picture works the same way.</p>
+    </div>
+
+    <div class="card">
+      <h2>What the model says</h2>
+      <div id="answer"><p class="small">Load a model and give it a picture.</p></div>
+      <p class="small" id="howgood"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What this page is, and is not</h2>
+    <p class="small">Each model was measured on food or faces it had never seen, and some of them are much better
+      than others. The number a model gives you here is as good as that model is, no better: open its card above
+      and read what it was measured at before you trust it. None of this is a medical device, and none of it is
+      advice.</p>
+    <p class="small">Everything about a model, the size of picture it wants and what its answers mean, is read
+      from a small file in the model's own repository, so this page stays right when a model changes.</p>
+  </div>
+</main>
+
+<script type="module">
+import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs";
+
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const HUB = "https://huggingface.co";
+const ORG = "GlucoseDao";
+const $ = (id) => document.getElementById(id);
+const state = { models: [], chosen: null, session: null, picture: null, last: null };
+window.runModel = state;
+
+function say(text, warn = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("warn", warn);
+}
+
+/** Every GlucoseDao model carrying anymodel.json, with that file read. */
+async function catalogue() {
+  const list = await (await fetch(`${HUB}/api/models?author=${ORG}&full=true`)).json();
+  const carriers = list.filter((m) => (m.siblings || []).some((s) => s.rfilename === "anymodel.json"));
+  say(`Reading ${carriers.length} model descriptions…`);
+  // fetched together: one at a time over a slow link took minutes before anything appeared
+  const got = await Promise.all(carriers.map(async (m) => {
+    try {
+      return { id: m.id, manifest: await (await fetch(`${HUB}/${m.id}/resolve/main/anymodel.json`)).json() };
+    } catch { return null; }  // a repo whose description will not load is left out
+  }));
+  const out = got.filter(Boolean);
+  out.sort((a, b) => (a.manifest.task + a.id).localeCompare(b.manifest.task + b.id));
+  return out;
+}
+
+/** This page gives one still picture; a model wanting anything else waits for a page that can. */
+function runnable(m) {
+  const i = m.manifest.input || {};
+  return i.kind === "image" && i.range === "0..1" && i.crop > 0 && i.resize_short > 0;
+}
+
+function fill(models) {
+  const can = models.filter(runnable), cannot = models.filter((m) => !runnable(m));
+  const sel = $("model");
+  sel.innerHTML = "";
+  for (const m of can) {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = `${m.manifest.task} — ${m.id.split("/")[1]}`;
+    sel.append(o);
+  }
+  $("load").disabled = can.length === 0;
+  $("later").textContent = cannot.length
+    ? `Not on this page yet, because one picture is not what they read: ${cannot.map((m) => `${m.id.split("/")[1]} (${(m.manifest.input || {}).kind})`).join(", ")}.`
+    : "";
+  return can;
+}
+
+function describe(m) {
+  const values = ((m.manifest.output || {}).values || []).map((v) => words(v.name, v.unit)).join(", ");
+  $("about").innerHTML = `<a href="${HUB}/${m.id}" target="_blank" rel="noopener">${m.id}</a>`
+    + ` · reads a ${m.manifest.input.crop} pixel picture · answers: ${values || m.manifest.output.kind}`;
+  $("howgood").innerHTML = `How good is it? The card says what it was measured at, on data it never trained on:`
+    + ` <a href="${HUB}/${m.id}" target="_blank" rel="noopener">open the card</a>.`;
+}
+
+async function load(id) {
+  const m = state.models.find((x) => x.id === id);
+  state.chosen = m; state.session = null;
+  describe(m);
+  $("bar").hidden = false;
+  say(`Downloading ${m.manifest.file} …`);
+  try {
+    const bytes = new Uint8Array(await (await fetch(`${HUB}/${id}/resolve/main/${m.manifest.file}`)).arrayBuffer());
+    state.session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+    say(`${id} is ready. Give it a picture.`);
+  } catch (e) {
+    say(`Could not load ${id}: ${e.message || e}`, true);
+    throw e;
+  } finally {
+    $("bar").hidden = true;
+  }
+  if (state.picture) await run();
+}
+
+// The models were scored on photos resized by Pillow, whose filter widens as the picture shrinks. The browser's
+// own drawImage does something else, and on a big photo that moved one model's answer by 14 g. So the resize is
+// done here, the way Pillow does it: a separable filter whose support grows with the scale.
+const KERNEL = {
+  bilinear: { support: 1, at: (x) => (x = Math.abs(x)) < 1 ? 1 - x : 0 },
+  bicubic: {
+    support: 2,
+    at: (x) => {
+      const a = -0.5;
+      x = Math.abs(x);
+      if (x < 1) return ((a + 2) * x - (a + 3)) * x * x + 1;
+      if (x < 2) return (((x - 5) * x + 8) * x - 4) * a;
+      return 0;
+    },
+  },
+};
+
+/** The weights of one axis: for each output pixel, where it starts in the input and what each tap counts for. */
+function taps(inSize, outSize, kernel) {
+  const scale = inSize / outSize;
+  const wide = Math.max(1, scale);
+  const support = kernel.support * wide;
+  const out = [];
+  for (let i = 0; i < outSize; i++) {
+    const centre = (i + 0.5) * scale;
+    const start = Math.max(0, Math.floor(centre - support + 0.5));
+    const end = Math.min(inSize, Math.ceil(centre + support + 0.5));
+    const w = [];
+    let sum = 0;
+    for (let j = start; j < end; j++) {
+      const v = kernel.at((j + 0.5 - centre) / wide);
+      w.push(v); sum += v;
+    }
+    out.push({ start, w: sum ? w.map((v) => v / sum) : w });
+  }
+  return out;
+}
+
+/** RGB planes of `pixels` (RGBA bytes, inW by inH) resized to outW by outH, each value still 0..255. */
+function resample(pixels, inW, inH, outW, outH, kernel) {
+  const rowTaps = taps(inW, outW, kernel), colTaps = taps(inH, outH, kernel);
+  const mid = new Float32Array(3 * outW * inH);   // horizontal pass
+  for (let y = 0; y < inH; y++) {
+    for (let x = 0; x < outW; x++) {
+      const { start, w } = rowTaps[x];
+      let r = 0, g = 0, b = 0;
+      for (let k = 0; k < w.length; k++) {
+        const o = 4 * (y * inW + start + k);
+        r += w[k] * pixels[o]; g += w[k] * pixels[o + 1]; b += w[k] * pixels[o + 2];
+      }
+      const o = y * outW + x, plane = outW * inH;
+      mid[o] = r; mid[plane + o] = g; mid[2 * plane + o] = b;
+    }
+  }
+  const out = new Float32Array(3 * outW * outH), midPlane = outW * inH, outPlane = outW * outH;
+  for (let y = 0; y < outH; y++) {
+    const { start, w } = colTaps[y];
+    for (let x = 0; x < outW; x++) {
+      for (let c = 0; c < 3; c++) {
+        let v = 0;
+        for (let k = 0; k < w.length; k++) v += w[k] * mid[c * midPlane + (start + k) * outW + x];
+        out[c * outPlane + y * outW + x] = v;
+      }
+    }
+  }
+  return out;
+}
+
+/** The manifest's own steps: short side to resize_short, centre crop, RGB in 0..1, channels first. */
+function prepare(m, source) {
+  const inp = m.manifest.input;
+  const R = inp.resize_short, C = inp.crop;
+  const kernel = KERNEL[inp.interpolation || "bilinear"];
+  if (!kernel) throw new Error(`this page cannot resize the way ${inp.interpolation} asks`);
+  const w = source.videoWidth || source.naturalWidth || source.width;
+  const h = source.videoHeight || source.naturalHeight || source.height;
+  const full = document.createElement("canvas");
+  full.width = w; full.height = h;
+  const g = full.getContext("2d", { willReadFrequently: true });
+  g.drawImage(source, 0, 0);
+  const pixels = g.getImageData(0, 0, w, h).data;
+  const k = R / Math.min(w, h);
+  const outW = Math.round(w * k), outH = Math.round(h * k);
+  const planes = resample(pixels, w, h, outW, outH, kernel);
+  const left = Math.floor((outW - C) / 2), top = Math.floor((outH - C) / 2);
+  const plane = outW * outH, data = new Float32Array(3 * C * C);
+  for (let c = 0; c < 3; c++) {
+    for (let y = 0; y < C; y++) {
+      for (let x = 0; x < C; x++) {
+        data[c * C * C + y * C + x] = planes[c * plane + (top + y) * outW + (left + x)] / 255;
+      }
+    }
+  }
+  return new ort.Tensor("float32", data, [1, 3, C, C]);
+}
+
+/** The manifest's own name, in words: "mass_g" is a column heading, not something to show a person. */
+function words(name, unit) {
+  const bare = String(name || "").replace(new RegExp(`_${unit}$`), "").replace(/_(g|kcal|mg|ml|percent)$/, "");
+  return bare.replace(/_/g, " ");
+}
+
+function show(m, values) {
+  const meta = (m.manifest.output || {}).values || [];
+  const answer = $("answer");
+  answer.innerHTML = "";
+  if (values.length === 1) {
+    const v = meta[0] || {};
+    answer.innerHTML = `<div class="big">${values[0].toFixed(v.unit === "g" || v.unit === "kcal" ? 0 : 1)}`
+      + ` <span class="small">${v.unit || ""}</span></div><p class="small">${words(v.name, v.unit) || "answer"}</p>`;
+    return;
+  }
+  // a bar only where every answer is in the same unit: a bar comparing grams with calories means nothing
+  const units = new Set(meta.slice(0, values.length).map((v) => (v || {}).unit || ""));
+  const bars = units.size === 1;
+  const top = Math.max(...values.map(Math.abs), 1);
+  const table = document.createElement("table");
+  table.className = "out";
+  values.forEach((value, i) => {
+    const v = meta[i] || {};
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = words(v.name, v.unit) || `output ${i}`;
+    if (bars) {
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.innerHTML = `<span style="width:${Math.max(0, 100 * value / top)}%"></span>`;
+      name.append(bar);
+    }
+    const n = document.createElement("td"); n.className = "n"; n.textContent = value.toFixed(1);
+    const u = document.createElement("td"); u.className = "unit"; u.textContent = v.unit || "";
+    tr.append(name, n, u);
+    table.append(tr);
+  });
+  answer.append(table);
+}
+
+async function run() {
+  const m = state.chosen;
+  if (!m || !state.session || !state.picture) return;
+  say("Reading the picture…");
+  const tensor = prepare(m, state.picture);
+  const name = m.manifest.input.tensor || state.session.inputNames[0];
+  const out = await state.session.run({ [name]: tensor });
+  const key = m.manifest.output.tensor && out[m.manifest.output.tensor] ? m.manifest.output.tensor
+    : Object.keys(out)[0];
+  const raw = Array.from(out[key].data).map(Number);
+  const meta = (m.manifest.output || {}).values || [];
+  const values = raw.map((v, i) => {
+    const b = meta[i] || {};
+    return Math.min(b.high ?? Infinity, Math.max(b.low ?? -Infinity, v));
+  });
+  state.last = { model: m.id, values };
+  show(m, values);
+  say(`${m.id} read the picture.`);
+}
+
+function drawShot(source) {
+  const c = $("shot");
+  const w = source.videoWidth || source.naturalWidth || source.width;
+  const h = source.videoHeight || source.naturalHeight || source.height;
+  c.width = w; c.height = h;
+  c.getContext("2d").drawImage(source, 0, 0, w, h);
+  c.hidden = false; $("hint").hidden = true;
+  state.picture = c;
+}
+
+$("camera").onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 } }, audio: false });
+    const v = $("video");
+    v.srcObject = stream; v.hidden = false; $("shot").hidden = true; $("hint").hidden = true;
+    await v.play();
+    $("take").disabled = false;
+    say("Camera on. Point it at the food or the face, then take a picture.");
+  } catch (e) {
+    say(`No camera here (${e.name || e}). Choose a picture instead.`, true);
+  }
+};
+
+$("take").onclick = async () => {
+  drawShot($("video"));
+  $("video").hidden = true;
+  await run();
+};
+
+$("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.src = URL.createObjectURL(f);
+  await img.decode();
+  const v = $("video");
+  if (v.srcObject) { v.srcObject.getTracks().forEach((t) => t.stop()); v.srcObject = null; }
+  v.hidden = true; $("take").disabled = true;
+  drawShot(img);
+  await run();
+};
+
+$("load").onclick = () => load($("model").value);
+
+(async () => {
+  try {
+    state.models = await catalogue();
+  } catch (e) {
+    say(`Could not read the model list from huggingface.co: ${e.message || e}`, true);
+    return;
+  }
+  const can = fill(state.models);
+  if (!can.length) { say("No model on the Hub reads a single picture yet.", true); return; }
+  const wanted = new URLSearchParams(location.search).get("model");
+  const pick = can.find((m) => m.id === wanted || m.id.split("/")[1] === wanted);
+  if (wanted && !pick) say(`No model called ${wanted} that this page can run; pick one from the list.`, true);
+  else say(`${can.length} models read a single picture. Choose one and load it.`);
+  if (pick) { $("model").value = pick.id; await load(pick.id); }
+  else describe(can[0]);
+  state.ready = true;
+})();
+</script>
+</body>
+</html>
