@@ -425,3 +425,19 @@ roles `trainer` and `runner`. First seated 2026-12-09.
     the head's own error is 44.5 g there against 44.0 on Nutrition5k. It is equally wrong everywhere and only wins
     against a weaker baseline. Always divide the error by the set's own spread before calling a cross-dataset
     number good; the run log now carries those ratios. Corrected to Anton in 654293199, run log f4472b9.
+- 2026-12-23 late: the decisive food result, and the peer review that produced it. glucowatch/gluco-astra read the
+  calibration code and found two holes (654302999). Both were real. First, a carbs correction is fitted on true
+  carbohydrate, which no kitchen scale gives, so that run is an upper bound and not a user procedure; the docstring
+  now says what the person must supply per target. Second, my baseline was the whole left-out set's mean, which
+  includes plates still to come. Its baseline, the mean of the plates already weighed with no photo read, is now a
+  scored way (2162143).
+  - The verdict with that baseline (job 7002015, run log 10625a3): at five weighed plates, mass error photo against
+    no photo is 88 to 128 on Nutrition5k, 65 to 76 on OmniFood, 144 to 216 on NutritionVerse, 287 to 357 on FPB. The
+    camera wins everywhere on mass. Carbs: 13.9 to 12.9 on Nutrition5k and 16.2 to 15.3 on OmniFood, both losses;
+    only NutritionVerse goes our way, 44.9 to 51.6. N up to 100 changes nothing.
+  - The reading to keep: a photo measures how much food is present, not what share of it is carbohydrate. Ship the
+    weight; reach carbs through a food table once weight and a dish name are known, as the calorie apps do.
+  - Told glucowatch/lead (654305424) since it bears on a model they ship; Anton decides, nothing asked of them.
+  - **The habit worth keeping.** Twice today a number looked good only because its opponent was weak: NutritionVerse
+    against its own spread, and the corrected model against a baseline that peeked. Before calling a cross-dataset
+    number good, name what a person could have done without the model and beat that.
