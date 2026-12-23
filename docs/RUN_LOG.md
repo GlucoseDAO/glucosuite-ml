@@ -904,6 +904,11 @@ measure what fraction of it is carbohydrate. Note also that a carbs correction i
 which no kitchen scale yields, so the carbs column is an upper bound on a thing a user could not actually do, while
 the mass column is a real procedure. Consequence for the app: ship the weight, do not ship a carbs number from a
 photo of unfamiliar food, and reach carbs through a food table once the weight and a dish name are known.
+**Scope, added after two corrections the same day.** This whole section is about heads on a frozen encoder. It does
+not describe the published fine-tuned model, which the runner scored on ACETADA, real weighed phone photos it never
+trained on, at 29 g of carbs against 35 g for guessing the average meal (654339978). So: frozen heads do not carry
+their carbs to a new kitchen, and the fine-tuned phone model does beat guessing on one real set. The frozen result
+also says nothing about DINOv3 fine-tuned, which had never been tried for food.
 
 Not shown by this: whether one person's kitchen behaves like one dataset. The factor here is fitted per dataset,
 over many cooks and cameras, so a per-person factor could be better or worse.
