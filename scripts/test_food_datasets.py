@@ -99,3 +99,26 @@ def test_the_document_has_every_set_once_in_well_formed_tables(tmp_path):
     for i, ln in enumerate(lines):
         if ln.startswith("| Dataset |"):
             assert lines[i - 1] == ""
+
+
+def test_a_zip_is_unpacked_once_and_a_member_escaping_its_folder_is_refused(tmp_path):
+    import zipfile
+
+    good = tmp_path / "set.zip"
+    with zipfile.ZipFile(good, "w") as z:
+        z.writestr("img/a.jpg", b"jpeg")
+        z.writestr("labels.csv", b"id,grams\na,12\n")
+    out = fd.unpack(good)
+    assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == [
+        ".unpacked", "img/a.jpg", "labels.csv"]
+    (out / "labels.csv").write_text("edited")
+    assert fd.unpack(good) == out and (out / "labels.csv").read_text() == "edited"  # not unpacked twice
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as z:
+        z.writestr("../escape.txt", b"x")
+    with pytest.raises(fd.Refused, match="outside"):
+        fd.unpack(bad)
+    assert not (tmp_path / "escape.txt").exists()
+    plain = tmp_path / "notes.txt"
+    plain.write_text("not a zip")
+    assert fd.unpack(plain) is None

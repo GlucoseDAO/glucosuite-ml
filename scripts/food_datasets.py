@@ -17,6 +17,7 @@ document, which `doc` writes from it. FOOD_DIR is the data area's `food/` folder
 - url: each URL streamed to the set's folder, resumed where a part file was left, its size checked against the
   server's Content-Length when the server gives one;
 - zenodo: the record's files from Zenodo's API, each checked against the md5 Zenodo lists;
+  a zip fetched by url or zenodo is then unpacked beside itself, once (members that would land outside refused);
 - kaggle, physionet, manual, none: refused, with the page to open. The repository's rule: a refused scripted
   download goes to `fetch_with_browser.py` next, and the page goes to the owner to try by hand.
 
@@ -32,6 +33,7 @@ import json
 import os
 import sys
 import tomllib
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -145,6 +147,24 @@ def file_name(url: str, i: int) -> str:
     return tail if "." in tail else f"file-{i}"
 
 
+def unpack(archive: Path) -> Path | None:
+    """Unpack a zip beside itself into a folder named after it, once; refuse a member that would land outside."""
+    if not zipfile.is_zipfile(archive):
+        return None
+    out = archive.with_suffix("")
+    done = out / ".unpacked"
+    if done.exists():
+        return out
+    with zipfile.ZipFile(archive) as z:
+        for m in z.namelist():
+            target = (out / m).resolve()
+            if not target.is_relative_to(out.resolve()):
+                raise Refused(f"{archive.name}: member {m!r} would land outside {out.name}")
+        z.extractall(out)
+    done.write_text(f"{len(z.namelist())} members\n")
+    return out
+
+
 def fetch(ds: Dataset, root: Path) -> dict:
     """Fetch one set into root/dir and write its record. Raises Refused for a route this tool does not take."""
     import requests
@@ -180,6 +200,10 @@ def fetch(ds: Dataset, root: Path) -> dict:
                 files.append(download(session, f["links"]["self"], dest / f["key"], size=f["size"],
                                       checksum=value if algo == "md5" else None))
         revision = str(ds.ref)
+    if ds.route in ("url", "zenodo"):
+        for f in files:
+            if (folder := unpack(dest / f["file"])) is not None:
+                f["unpacked"] = folder.name
     record = {"id": ds.id, "fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"), "route": ds.route,
               "ref": ds.ref, "revision": revision, "files": sorted(files, key=lambda f: f["file"])}
     (dest / RECORD).write_text(json.dumps(record, indent=1) + "\n")

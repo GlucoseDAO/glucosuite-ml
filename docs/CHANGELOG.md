@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `food_datasets.py fetch` unpacks a fetched zip once, refusing members that would land outside; nine open food sets fetched (ACETADA, the Italian canteen set, FoodSeg103, Food Recognition 2022, SimpleFood45, NutriConv, ECUSTFD, HPI food waste), `docs/food/FOOD_DATASETS.md` written from the list. The Danish carbs set stays manual: Cloudflare refuses scripts and the headless browser.
 - `scripts/food_calibration_curve.py`: how many weighed plates from a kitchen the model never saw it takes to
   fix its gram scale. One dataset is left out, N of its plates are revealed with their true weights, and four
   corrections fitted on those N alone are scored on the rest: none, one factor, a factor with an offset, and a
