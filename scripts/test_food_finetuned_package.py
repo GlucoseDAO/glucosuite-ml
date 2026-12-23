@@ -50,3 +50,37 @@ def test_refuses_two_rows_for_one_model():
     dup = TXT.replace("  DeepSeek V4.1 Flash               ", "  finetune-small-mm-all-v1 (again)  ", 1)
     with pytest.raises(SystemExit, match="two rows"):
         cgm_lines(dup, "finetune-small-mm-all-v1")
+
+
+# the shape score_food_onnx_unseen.py writes: per target the miss, its interval and what guessing the set's mean misses by
+DFOOD = {"photos": 3280,
+         "carbs": {"n": 3280, "mae": 17.04, "lo": 16.5, "hi": 17.6, "own_mean_guess_mae": 19.3},
+         "fat": {"n": 3280, "mae": 8.1, "lo": 7.8, "hi": 8.4, "own_mean_guess_mae": 9.9},
+         "protein": {"n": 3280, "mae": 7.0, "lo": 6.7, "hi": 7.3, "own_mean_guess_mae": 8.8},
+         "kcal": {"n": 3280, "mae": 141.0, "lo": 136.0, "hi": 146.0, "own_mean_guess_mae": 170.0}}
+
+
+def test_each_answer_carries_the_error_of_the_set_it_was_measured_on():
+    from food_finetuned_package import errors
+
+    e = errors(DFOOD, cgm_lines(TXT, "finetune-small-mm-all-v1"))
+    assert set(e) == {"carbs_g", "fat_g", "protein_g", "kcal"}
+    # carbohydrates: the phone-photo run, kept whole, and it is the row where the model loses to guessing
+    assert e["carbs_g"] == {"mae": 33.1, "low": 31.6, "high": 34.9, "guess": 27.6,
+                            "on": "CGMacros: 1352 weighed phone photos of ordinary people's own meals, "
+                                  "never trained on"}
+    assert e["carbs_g"]["mae"] > e["carbs_g"]["guess"]
+    assert e["fat_g"] == {"mae": 8.1, "low": 7.8, "high": 8.4, "guess": 9.9,
+                          "on": "DFood-TJ: 3,280 photos of Chinese dishes, never trained on"}
+    assert e["kcal"]["mae"] == DFOOD["kcal"]["mae"] and e["protein_g"]["guess"] == 8.8
+
+
+def test_weight_carries_no_error_because_neither_set_weighed_it():
+    import anymodel_error as ae
+    from food_finetuned_package import OUTPUTS, errors
+
+    values = ae.attach([{"name": n, "unit": u, "low": 0, "high": h} for n, u, h in OUTPUTS],
+                       errors(DFOOD, cgm_lines(TXT, "finetune-small-mm-all-v1")))
+    bare = [v["name"] for v in values if "error" not in v]
+    assert bare == ["mass_g"]
+    assert [v["name"] for v in values] == [n for n, _, _ in OUTPUTS]

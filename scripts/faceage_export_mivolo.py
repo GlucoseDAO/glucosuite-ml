@@ -32,6 +32,7 @@ import polars as pl
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anymodel_error as ae  # noqa: E402
 import faceage_score as fs  # noqa: E402
 
 SIZE, CROP = 384, 0.65
@@ -175,7 +176,10 @@ def main() -> None:
         "input": {"kind": "image", "tensor": "pixels", "resize_short": SIZE, "crop": SIZE,
                   "interpolation": "bilinear", "range": "0..1", "camera": "front"},
         "output": {"kind": "values", "tensor": "age_years",
-                   "values": [{"name": "face_age", "unit": "years", "low": 0, "high": 100}]}}, indent=2) + "\n")
+                   "values": ae.attach([{"name": "face_age", "unit": "years", "low": 0, "high": 100}],
+                                       {"face_age": fs.measured_error(
+                                           onnx_pred, truth, "APPA-REAL test faces, run as the app runs it")})}},
+        indent=2) + "\n")
     scores = {"revision": rev, "crop": CROP, "faces": int(len(truth)),
               "onnx_as_app": fs.score(onnx_pred, truth), "torch_with_processor": fs.score(torch_proc, truth),
               "onnx_as_app_by_age": {f"{lo}-{hi - 1}": fs.score(onnx_pred[(truth >= lo) & (truth < hi)],

@@ -1,0 +1,117 @@
+# Where `anymodel_error_fill.py` finds the measured error for a packaged model's answers.
+#
+# One [[source]] per kind of scores file a packaging run leaves beside the model. Nothing here is a fact about any
+# model: the numbers are read from that model's own scores file, and these entries only say which key of that file
+# belongs to which output value, and how to say in plain words what it was measured on. Sources are applied in the
+# order written, so a later one replaces an earlier one's value (the phone-photo error of carbohydrates replaces the
+# dataset one). A value a model's files do not measure stays bare.
+#
+# A source may carry `has`, a path its file must hold: two kinds of run both write a scores.json, and this
+# tells them apart. A source whose file is not there, or does not hold `has`, gives nothing.
+#
+# A value entry: `name` the output value in anymodel.json; `at` the block of the file holding it (none: the file
+# itself); `mae`, `low`, `high`, `guess` dotted paths inside that block, a number in a list addressed by its index
+# (`mae.1`); `guess_mean_of` "FILE.csv:COLUMN", where the guess is what guessing that column's mean would miss by.
+
+[[source]]
+name = "dfood-tj"
+format = "json"
+file = "scores_dfood_tj_never_seen.json"
+on = "DFood-TJ: {photos} photos of Chinese dishes, never trained on"
+
+[[source.value]]
+name = "carbs_g"
+at = "carbs"
+mae = "mae"
+low = "lo"
+high = "hi"
+guess = "own_mean_guess_mae"
+
+[[source.value]]
+name = "fat_g"
+at = "fat"
+mae = "mae"
+low = "lo"
+high = "hi"
+guess = "own_mean_guess_mae"
+
+[[source.value]]
+name = "protein_g"
+at = "protein"
+mae = "mae"
+low = "lo"
+high = "hi"
+guess = "own_mean_guess_mae"
+
+[[source.value]]
+name = "kcal"
+at = "kcal"
+mae = "mae"
+low = "lo"
+high = "hi"
+guess = "own_mean_guess_mae"
+
+# A frozen encoder's heads, scored on the part of its own training set held back: the file says so itself, and
+# that sentence is what a reader is shown. `has` tells this file apart from the face-age one of the same name.
+[[source]]
+name = "nutrition5k-heldout"
+format = "json"
+file = "scores.json"
+has = "test"
+on = "{test}"
+
+[[source.value]]
+name = "mass_g"
+at = "mass"
+mae = "mae"
+guess = "mean_guess_mae"
+
+[[source.value]]
+name = "kcal"
+at = "kcal"
+mae = "mae"
+guess = "mean_guess_mae"
+
+[[source.value]]
+name = "carbs_g"
+at = "carbs"
+mae = "mae"
+guess = "mean_guess_mae"
+
+[[source.value]]
+name = "protein_g"
+at = "protein"
+mae = "mae"
+guess = "mean_guess_mae"
+
+[[source.value]]
+name = "fat_g"
+at = "fat"
+mae = "mae"
+guess = "mean_guess_mae"
+
+[[source]]
+name = "appa-real"
+format = "json"
+file = "scores.json"
+has = "onnx_as_app"
+on = "APPA-REAL test faces, run as the app runs it: {onnx_as_app.n} faces"
+
+[[source.value]]
+name = "face_age"
+at = "onnx_as_app"
+mae = "mae.0"
+low = "mae.1"
+high = "mae.2"
+guess_mean_of = "appa_test.csv:age"
+
+# Real phone photos of ordinary people's own meals, scored for carbohydrates only. The file lives with the scoring
+# run, not with the model, so it is given on the command line: --source cgmacros=.../scores.txt --label ROW
+[[source]]
+name = "cgmacros"
+format = "cgmacros-scores-txt"
+section = "all meals"
+on = "CGMacros: {n} weighed phone photos of ordinary people's own meals, never trained on"
+
+[[source.value]]
+name = "carbs_g"

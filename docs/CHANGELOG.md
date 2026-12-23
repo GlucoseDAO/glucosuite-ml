@@ -4,6 +4,24 @@ Newest first.
 
 ## Unreleased
 
+- `anymodel.json` gains an optional `error` beside each output value: how far out that answer usually was
+  (`mae`), its 95 % interval, what guessing the test set's average would miss by (`guess`), and in plain words
+  the data it was measured on (`on`). `web/run-model.html` shows it under the answer, so a reader sees that the
+  plate it is told weighs 113 g comes from a model that is usually 33 g out on carbohydrates. A value nothing
+  measured carries no error and says so; no number is ever borrowed from another value or another model.
+  Asked for by the owner after the first screenshot of the page (654443158).
+- `scripts/anymodel_error.py`: the one shape of that error, with the checks that refuse what a reader could not
+  trust (an interval that does not hold its own error, a test set not named, two values of one name).
+  `food_finetuned_package.py`, `faceage_package_dinov3.py` and `faceage_export_mivolo.py` write it from the
+  scores files they already read; for the food model carbohydrates carry the CGMacros phone-photo number, where
+  the model is worse than guessing, not the kinder dataset one.
+- `scripts/anymodel_error_fill.py` with `anymodel_error_fill.toml`: writes that error into a model packaged
+  before the field existed, read from the scores files in its own folder, so nothing has to be run again. Which
+  key of which scores file feeds which answer is in the toml, never in the code; two runs that both write a
+  `scores.json` are told apart by a key one of them has. Filled and uploaded for the five published models the
+  browser page can run: food-photo-nutrition-finetuned, food-photo-nutrition-dinov2-small,
+  food-photo-nutrition-dinov2, face-age-dinov3, face-age-mivolo.
+
 - `web/run-model.html`: one page that runs any GlucoseDAO model reading a single picture, in the browser, with
   no server; `?model=GlucoseDao/<name>` is the link to share. Nothing about a model is written in the page: the
   list comes from the Hub and everything else from each model's own `anymodel.json`, and a model needing a

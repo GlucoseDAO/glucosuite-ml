@@ -337,6 +337,17 @@ def score(pred: np.ndarray, truth: np.ndarray, seed: int = 0, n: int = 2000) -> 
             "pearson": round(float(np.corrcoef(pred, truth)[0, 1]), 3) if np.std(pred) > 0 else None}
 
 
+def measured_error(pred: np.ndarray, truth: np.ndarray, on: str) -> dict:
+    """The `anymodel.json` error object for an age reader, so a page can say how far out its answer usually is:
+    this run's own miss with its interval, and what guessing these faces' mean age would miss by."""
+    import anymodel_error as ae
+
+    s = score(pred, truth)
+    mae, lo, hi = s["mae"]
+    return ae.measured(mae, f"{on}: {s['n']:,} faces", lo, hi,
+                       guess=float(np.abs(truth - np.asarray(truth).mean()).mean()))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", choices=["appa", "utk", "agedb"], required=True)

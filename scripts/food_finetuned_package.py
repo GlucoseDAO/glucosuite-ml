@@ -23,7 +23,11 @@ import argparse
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import anymodel_error as ae  # noqa: E402
 
 # DFood-TJ results of Qwen4 on the same 3,280 photos (RUN_LOG, the food model comparison of 2026-12-10).
 QWEN4_DFOOD = {"carbs": 17.4, "fat": 8.4, "protein": 7.2, "kcal": 142}
@@ -84,9 +88,29 @@ def main() -> None:
         "input": {"kind": "image", "tensor": "pixels", "resize_short": 256, "crop": 224, "interpolation": "bilinear",
                   "range": "0..1"},
         "output": {"kind": "values", "tensor": "nutrition",
-                   "values": [{"name": n, "unit": u, "low": 0, "high": h} for n, u, h in OUTPUTS]}}, indent=2))
+                   "values": ae.attach([{"name": n, "unit": u, "low": 0, "high": h} for n, u, h in OUTPUTS],
+                                       errors(dfood, cgm))}}, indent=2))
     (args.out / "README.md").write_text(card(dfood, cgm, man, own, app, args.training))
     print(f"packaged in {args.out}")
+
+
+def errors(d: dict, c: dict) -> dict[str, dict]:
+    """What to show beside each answer, read from the two scores files.
+
+    Carbohydrates carry the number that matters to a person photographing their own dinner: CGMacros, real phone
+    photos of ordinary meals, where this model is worse than guessing. The other three carry DFood-TJ, the
+    nutrition set it never trained on, which is the only place they were measured. Weight carries nothing:
+    DFood-TJ has no weighed truth, and the CGMacros run scored carbohydrates alone.
+    """
+    a = c["all meals"]
+    out = {"carbs_g": ae.measured(
+        a["model"]["mae"], f"CGMacros: {a['n']} weighed phone photos of ordinary people's own meals, never trained on",
+        a["model"]["lo"], a["model"]["hi"], guess=a["guess"]["mae"])}
+    on = f"DFood-TJ: {d['photos']:,} photos of Chinese dishes, never trained on"
+    for name, key in (("fat_g", "fat"), ("protein_g", "protein"), ("kcal", "kcal")):
+        s = d[key]
+        out[name] = ae.measured(s["mae"], on, s["lo"], s["hi"], guess=s["own_mean_guess_mae"])
+    return out
 
 
 def card(d: dict, c: dict, man: dict, own: dict, app: dict, training: str) -> str:

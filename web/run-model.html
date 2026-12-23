@@ -14,6 +14,10 @@
   unit. A model whose input this page cannot give yet (a stream of frames, a watch window, a sensor trace) is
   listed as such rather than hidden.
 
+  Where a model's description carries a measured error beside an output value (anymodel.json's `error`: how far out
+  that answer usually was, on which data, and what guessing the average would miss by), it is shown under the answer.
+  A model with none says nothing there rather than borrowing another model's number.
+
   ?model=GlucoseDao/<name> opens one model directly, which is the link to share.
 
   window.runModel is the hook the check (scripts/web_run_model_check.py) drives.
@@ -42,6 +46,7 @@
   table.out td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:middle; }
   table.out td.n { text-align:right; font-weight:600; white-space:nowrap; font-size:1.15rem; }
   table.out td.unit { color:var(--muted); width:3.5em; }
+  table.out td.err { color:var(--muted); text-align:right; white-space:nowrap; font-size:.85rem; }
   .bar { height:6px; background:#e4ebee; border-radius:3px; overflow:hidden; margin-top:4px; }
   .bar span { display:block; height:100%; background:var(--accent); }
   .big { font-size:3.2rem; font-weight:700; line-height:1.1; }
@@ -166,8 +171,11 @@ function describe(m) {
   const values = ((m.manifest.output || {}).values || []).map((v) => words(v.name, v.unit)).join(", ");
   $("about").innerHTML = `<a href="${HUB}/${m.id}" target="_blank" rel="noopener">${m.id}</a>`
     + ` · reads a ${m.manifest.input.crop} pixel picture · answers: ${values || m.manifest.output.kind}`;
-  $("howgood").innerHTML = `How good is it? The card says what it was measured at, on data it never trained on:`
-    + ` <a href="${HUB}/${m.id}" target="_blank" rel="noopener">open the card</a>.`;
+  const measured = ((m.manifest.output || {}).values || []).some((v) => v && v.error);
+  $("howgood").innerHTML = (measured
+    ? `How good is it? Under each answer is how far out it usually was, and on what data. The whole story is on`
+    : `How good is it? This model carries no measurement here; the card says what it was measured at:`)
+    + ` <a href="${HUB}/${m.id}" target="_blank" rel="noopener">its card</a>.`;
 }
 
 async function load(id) {
@@ -291,14 +299,55 @@ function words(name, unit) {
   return bare.replace(/_/g, " ");
 }
 
+/** A number as a person reads it: a big one whole, a small one to one place. */
+function round1(x) {
+  return Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1);
+}
+
+/** How far out this answer usually is, from the model's own `error` in anymodel.json. Nothing where the model
+ *  carries no measurement: an answer with no error beside it is better than a borrowed one. */
+function howFarOut(v) {
+  const e = v && v.error;
+  if (!e || typeof e.mae !== "number") return null;
+  const unit = v.unit && v.unit !== "1" ? ` ${v.unit}` : "";
+  let line = `usually out by ${round1(e.mae)}${unit}`;
+  if (typeof e.guess === "number") {
+    line += e.mae < e.guess
+      ? `, where guessing the average is out by ${round1(e.guess)}${unit}`
+      : `, which is worse than guessing the average (${round1(e.guess)}${unit})`;
+  }
+  return { short: `± ${round1(e.mae)}`, line: `${line}. Measured on ${e.on || "data the card names"}.` };
+}
+
+/** The lines under the answer: one per output, so a reader sees what the model missed by and on what. */
+function errorNotes(meta, count) {
+  const list = document.createElement("div");
+  list.className = "small";
+  let any = false;
+  for (let i = 0; i < count; i++) {
+    const v = meta[i] || {};
+    const far = howFarOut(v);
+    const p = document.createElement("p");
+    p.style.margin = "4px 0 0";
+    p.textContent = far
+      ? `${words(v.name, v.unit) || `output ${i}`} — ${far.line}`
+      : `${words(v.name, v.unit) || `output ${i}`} — never measured, so there is no number to judge it by.`;
+    any = any || Boolean(far);
+    list.append(p);
+  }
+  return { node: list, any };
+}
+
 function show(m, values) {
   const meta = (m.manifest.output || {}).values || [];
   const answer = $("answer");
   answer.innerHTML = "";
+  const notes = errorNotes(meta, values.length);
   if (values.length === 1) {
     const v = meta[0] || {};
     answer.innerHTML = `<div class="big">${values[0].toFixed(v.unit === "g" || v.unit === "kcal" ? 0 : 1)}`
       + ` <span class="small">${v.unit || ""}</span></div><p class="small">${words(v.name, v.unit) || "answer"}</p>`;
+    if (notes.any) answer.append(notes.node);
     return;
   }
   // a bar only where every answer is in the same unit: a bar comparing grams with calories means nothing
@@ -320,10 +369,14 @@ function show(m, values) {
     }
     const n = document.createElement("td"); n.className = "n"; n.textContent = value.toFixed(1);
     const u = document.createElement("td"); u.className = "unit"; u.textContent = v.unit || "";
-    tr.append(name, n, u);
+    const far = howFarOut(v);
+    const e = document.createElement("td"); e.className = "err"; e.textContent = far ? far.short : "";
+    tr.append(name, n, u, e);
     table.append(tr);
   });
+  // the lines only where something was measured: on a model with no error at all they would say nothing
   answer.append(table);
+  if (notes.any) answer.append(notes.node);
 }
 
 async function run() {

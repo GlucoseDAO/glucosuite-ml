@@ -65,6 +65,24 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   new face-age model shows up without a change. Headless Chromium needs `PLAYWRIGHT_BROWSERS_PATH` pointed at the
   account's large-file cache and the proxy passed as Chromium flags (Playwright's proxy option sent localhost through it).
 
+## The measured error beside an answer (Anton, 2026-12-23, `#glucosuite-ml>food`)
+
+- A page that shows a number and nothing else lets a reader trust it: the first screenshot said a pepper weighs
+  113 g when it weighs 65 g. `anymodel.json` now carries an optional `error` per output value (`mae`, the 95 %
+  interval, `guess`, and `on` in plain words), and `web/run-model.html` prints it under the answer.
+- Where the numbers come from: `scripts/anymodel_error.py` is the shape and its checks; the packaging scripts
+  write it from the scores files they already read; `scripts/anymodel_error_fill.py` with its toml retrofits a
+  model packaged before the field existed, reading the scores files in that model's own folder.
+- Done for the five models the page can run. Two rules kept while doing it: carbohydrates take the CGMacros
+  phone-photo number (33.1 g, worse than guessing at 27.6 g) rather than the kinder DFood-TJ one, because a
+  person on that page is photographing their own dinner; and weight carries no error at all, because neither
+  food set weighed it. A bare value says "never measured" rather than borrowing a neighbour's number.
+- Before uploading a manifest, compare the local packaged copy with the Hub's: two face manifests had been
+  edited on the Hub after packaging (the `camera: front` change), and writing the local copy back would have
+  undone it. `anymodel_error_fill.py` works on any folder, so the Hub copy is what gets filled.
+- Classifiers (face expression, the watch exercise model) get nothing: "usually out by" means nothing for a
+  probability, and inventing a shape for it would be worse than the silence.
+
 ## Jobs not of this repository's prefix
 
 - `6778293 food-r1` (running, gpu10) and `6778294 food-ft-fpb` (afterany on it): submitted by glucowatch's builder,

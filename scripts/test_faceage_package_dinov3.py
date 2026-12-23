@@ -34,3 +34,19 @@ def test_app_preparation_matches_crop_then_resize(share):
     want = np.asarray(img.resize((224, 224), Image.Resampling.BILINEAR, box=box), np.float32).transpose(2, 0, 1) / 255
     assert got.shape == (3, 224, 224) and got.min() >= 0 and got.max() <= 1
     assert np.abs(got - want).mean() < 0.01
+
+
+def test_the_manifest_error_is_this_run_s_own_miss_and_the_guess_it_beats():
+    """The number a page shows beside the age must be computed from the same predictions the card reports,
+    and the guess beside it must be what guessing these faces' mean age would miss by."""
+    import faceage_score as fs
+
+    rng = np.random.default_rng(3)
+    truth = rng.uniform(5, 85, 400)
+    pred = truth + rng.normal(0, 6, 400)
+    got = fs.measured_error(pred, truth, "APPA-REAL test faces, run as the app runs it")
+    assert got["mae"] == round(float(np.abs(pred - truth).mean()), 2)
+    assert got["low"] <= got["mae"] <= got["high"]
+    assert got["guess"] == round(float(np.abs(truth - truth.mean()).mean()), 3)
+    assert got["mae"] < got["guess"]  # a reader of faces that cannot beat the mean age is not worth showing
+    assert got["on"] == "APPA-REAL test faces, run as the app runs it: 400 faces"

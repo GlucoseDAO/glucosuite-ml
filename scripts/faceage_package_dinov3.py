@@ -27,6 +27,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anymodel_error as ae  # noqa: E402
 import faceage_score as fs  # noqa: E402
 
 SIZE = 224
@@ -86,7 +87,10 @@ def main() -> None:
         "input": {"kind": "image", "tensor": "pixels", "resize_short": short, "crop": SIZE,
                   "interpolation": "bilinear", "range": "0..1", "camera": "front"},
         "output": {"kind": "values", "tensor": "age_years",
-                   "values": [{"name": "face_age", "unit": "years", "low": 0, "high": 100}]}}, indent=2) + "\n")
+                   "values": ae.attach([{"name": "face_age", "unit": "years", "low": 0, "high": 100}],
+                                       {"face_age": fs.measured_error(
+                                           pred, truth, "APPA-REAL test faces, run as the app runs it")})}},
+        indent=2) + "\n")
     scores = {"run": run.get("model"), "crop_share": share, "resize_short": short, "faces": int(len(truth)),
               "onnx_as_app": fs.score(pred, truth),
               "onnx_as_app_by_age": {f"{lo}-{hi - 1}": fs.score(pred[(truth >= lo) & (truth < hi)],
