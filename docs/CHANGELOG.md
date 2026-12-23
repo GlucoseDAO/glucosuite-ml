@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_corrected_ingredients.py`: on Nutrition5k, the carbs error of four ways to read a dish, so the
+  gain from letting a person fix the model's ingredient list can be measured before the app builds a screen for
+  it. The ways are the carbs head we ship, the model's own ingredient list priced by the per-gram table, that
+  list with the ingredients corrected and the grams still guessed, and a correction of only the ingredients a
+  photo cannot show. An ingredient too rare to have a gram head is priced at its training mean and counted. On
+  the owner's question about detecting ingredients and letting people fix them.
 - `scripts/food_datasets.py` with `scripts/food_datasets.toml`: one list of every food dataset we found (32: labels, licence, route, blocker); `check` validates it, `fetch` downloads an open one (Hub, direct URL, Zenodo) and checks every file's size or md5, `status` says what is on disk, `doc` writes `docs/food/FOOD_DATASETS.md`. On the owner's asks for a dataset document and production code. `requests` joins the test group.
 - `docs/food/PHOTO_CALORIE_APPS.md`: what photo calorie apps and their vendors do about portions and hidden fat, with independent accuracy tests; on the owner's question. CLAUDE.md §8: code is written to be kept, never one-off scripts (the owner).
 - `scripts/food_hidden_ingredients.py` marks Nutrition5k ingredients a photo usually cannot show (cooking fat, sauces, sugar) and writes per-dish labels for an ingredient model; on Nutrition5k they carry 7.5 % of energy, 16 % of fat and under 1 % of carbs (run log). On the owner's question about flagging hidden ingredients.
