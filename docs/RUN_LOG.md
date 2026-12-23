@@ -1605,3 +1605,27 @@ Data: `food/_work/reference_pairs/danish-carbs/` and `benchmark/food-emb-pe-core
 The builder found that two pairs of ACETADA meals share one before photo with different plates (23f1f2a). All four
 are now left out, which leaves 764 meals. On those 764 the differences above barely move: carbs is -0.9 g (-2.3 to
 0.6), mass is -27.8 g (-34.1 to -21.6) and kcal is -13.9 (-24.2 to -3.7). No verdict changes.
+
+## Food: seven photo models on ACETADA, a set none trained on (runner, 2026-12-23)
+
+ACETADA is 764 hospital meals photographed with a phone before eating. The meals that share a photo are left out
+(23f1f2a). It was scored by `score_food_onnx_unseen.py --dataset acetada` (jobs 7002088 and 7003743), and the models
+were compared with `food_paired_compare.py` (2,000 resamples over meals, seed 0).
+
+The control is guessing ACETADA's own mean for every meal: carbs 35.5 g, mass 249 g and kcal 303 as mean absolute
+error. No model could make that guess, since it knows the set's average. Each cell is the model's error minus that
+guess's, with its 95 % interval; below 0 means the model beat the guess.
+
+| Model | Carbs, g | Mass, g | kcal |
+|---|---|---|---|
+| fine-tuned DINOv2-small, published (food-photo-nutrition-finetuned) | -6.3 (-7.8 to -4.9) | -0.2 (-14 to 14) | -73 (-85 to -60) |
+| fine-tuned DINOv3-small | -7.2 (-8.8 to -5.5) | -28 (-40 to -16) | -86 (-100 to -73) |
+| fine-tuned DINOv2-small on recipe photos | -3.9 (-5.6 to -2.4) | +24 (9 to 39) | -40 (-56 to -25) |
+| frozen PE-Core-L, heads on all sets (pe-core-all-v2) | -4.0 (-5.4 to -2.5) | -51 (-61 to -42) | -55 (-67 to -43) |
+| frozen DINOv2-base, heads on all sets (dinov2-all-v2) | +8.9 (6.5 to 11.2) | -52 (-62 to -43) | +14 (-2 to 30) |
+| frozen DINOv2-small, heads on all sets (dinov2-small-all-v2) | +14.4 (11.9 to 16.9) | -57 (-65 to -48) | +175 (153 to 195) |
+| frozen DINOv2-base, heads on Nutrition5k only (dinov2-n5k-v1) | +35.3 (32.4 to 38.2) | +359 (338 to 379) | +413 (390 to 435) |
+
+The fine-tuned models are the only ones that beat the guess on carbs by more than 4 g. The frozen heads read plate
+mass best but miss carbs, and a head trained on one dataset is far off on every target. None of the models cuts
+the carbs error by more than a fifth of the guess's.
