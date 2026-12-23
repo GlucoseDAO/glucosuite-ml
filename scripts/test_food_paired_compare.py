@@ -90,3 +90,10 @@ def test_only_keeps_the_meals_whose_id_holds_the_text(tmp_path):
     assert whole["b"]["n"] == 3 and fruit["b"]["n"] == 2
     # on the fruit alone b is exactly right and a is 10 g out; the meal it nearly gets right is left out
     assert fruit["b"]["mae"] == 0.0 and fruit["<ref>"]["mae"] == 10.0
+
+
+def test_an_id_listed_twice_is_left_out(tmp_path: Path) -> None:
+    header = ["id", "carbs", "pred_carbs"]
+    a = _write(tmp_path / "a", header, [["m1", 10, 12], ["m2", 20, 20], ["m2", 40, 20]])
+    rows = compare(a, {}, ("carbs",), draws=50, seed=0)
+    assert rows[0]["n"] == 1 and rows[0]["mae"] == pytest.approx(2.0)

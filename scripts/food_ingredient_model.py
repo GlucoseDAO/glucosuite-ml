@@ -160,6 +160,12 @@ def acetada_rows(food: Path) -> tuple[list[dict], Counter]:
                 continue
             rows.append({"set": "acetada_test", "id": f"{r['participant_id']}/{photo.stem}", "path": photo,
                          "labels": names})
+    # Two pairs of meals in the release share one before photo with different plates; nothing says which row is
+    # right, so all four go (as score_food_onnx_unseen.py does, 23f1f2a).
+    shared = {p for p, n in Counter(str(x["path"]) for x in rows).items() if n > 1}
+    if shared:
+        dropped["two meals share one before photo"] += sum(str(x["path"]) in shared for x in rows)
+        rows = [x for x in rows if str(x["path"]) not in shared]
     return rows, dropped
 
 
@@ -239,12 +245,14 @@ def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
     one written after:
 
     - Nutrition5k entries that name no ingredient are dropped from the labels, and a dish left with none is dropped;
+    - a photo listed more than once in one set is dropped every time (two ACETADA meals that share a photo);
     - a training photo whose image id is also a test photo's of the same set is dropped (the Hub copy of Food
       Recognition 2022 holds every one of its validation photos in its training split too). The count is printed.
     """
     with open(emb / "index.csv", newline="") as f:
         table = list(csv.DictReader(f))
     test_ids = {(source(r["set"]), r["id"].rsplit("/", 1)[-1]) for r in table if r["set"].endswith("_test")}
+    repeated = {k for k, n in Counter((r["set"], r["id"]) for r in table).items() if n > 1}
     rows, keep, dropped = [], [], Counter()
     for r in table:
         labels = r["labels"].split("|") if r["labels"] else []
@@ -254,6 +262,9 @@ def read_emb(emb: Path) -> tuple[list[dict], np.ndarray]:
             if not labels:
                 dropped["n5k dish with no ingredient"] += 1
                 continue
+        if (r["set"], r["id"]) in repeated:
+            dropped[f"{r['set']} photo listed more than once"] += 1
+            continue
         if r["set"].endswith("_train") and (src, r["id"].rsplit("/", 1)[-1]) in test_ids:
             dropped[f"{src} training photo that is also a test photo"] += 1
             continue

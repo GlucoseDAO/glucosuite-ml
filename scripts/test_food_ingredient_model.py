@@ -99,3 +99,11 @@ def test_read_emb_drops_training_copies_of_test_photos(tmp_path: Path) -> None:
     # id 7 is a Food Recognition test photo: its training copy goes; FoodSeg103's own id 7 is another photo and stays
     assert [(r["set"], r["id"]) for r in rows] == [
         ("fr2022_train", "train-0/8"), ("fr2022_test", "validation-0/7"), ("foodseg103_train", "train-0/7")]
+
+
+def test_read_emb_drops_a_photo_listed_twice(tmp_path: Path) -> None:
+    np.save(tmp_path / "embeddings.npy", np.zeros((3, 2), np.float32))
+    (tmp_path / "index.csv").write_text(
+        "row,set,id,labels\n0,acetada_test,p1/a,sushi\n1,acetada_test,p1/a,pasta\n2,acetada_test,p1/b,pasta\n")
+    rows, x = m.read_emb(tmp_path)
+    assert [r["id"] for r in rows] == ["p1/b"] and x.shape == (1, 2)

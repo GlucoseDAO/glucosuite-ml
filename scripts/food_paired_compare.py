@@ -22,7 +22,7 @@ For each target and each model, over the meals every model and the reference sha
 
 `--only TEXT` keeps just the meals whose id holds TEXT, for a set whose parts differ enough to be read apart.
 
-A meal missing from one file, or with an empty or non-numeric value, is left out of that target for every model, and
+A meal missing from one file, listed twice in one, or with an empty or non-numeric value, is left out of that target for every model, and
 the count of meals kept is printed and written.
 """
 from __future__ import annotations
@@ -32,6 +32,7 @@ import csv
 import math
 import random
 import sys
+from collections import Counter
 from pathlib import Path
 
 TARGETS = ("carbs", "mass", "kcal", "protein", "fat")
@@ -74,9 +75,16 @@ def load(path: Path, targets: tuple[str, ...]) -> dict[str, dict[str, tuple[floa
         cols = {t: (_column(header, t), f"pred_{t}") for t in targets}
         cols = {t: c for t, c in cols.items() if c[0] is not None and c[1] in header}
         out: dict[str, dict[str, tuple[float | None, float | None]]] = {t: {} for t in cols}
+        seen: Counter = Counter()
         for row in reader:
+            seen[row[id_col]] += 1
             for target, (truth_col, pred_col) in cols.items():
                 out[target][row[id_col]] = (_num(row[truth_col]), _num(row[pred_col]))
+    # An id listed twice (two ACETADA meals sharing one photo) has no single truth: it is left out.
+    for target in out:
+        for meal, n in seen.items():
+            if n > 1:
+                out[target][meal] = (None, None)
     return out
 
 
