@@ -1,0 +1,39 @@
+# Food sets photographed twice: the same dish plain, and again with a reference object in frame.
+# `scripts/food_reference_pairs.py` reads this; it says where the photos and the hand-counted truths lie inside a
+# set's folder, which `scripts/food_datasets.toml` locates under the data area's `food/`.
+#
+# Fields of a set:
+#   id      the dataset's id in food_datasets.toml (its `dir` gives the folder)
+#   root    the folder inside that one holding the images and the spreadsheet, "" for the folder itself
+#   book    the spreadsheet, under `root`
+# Fields of a part (a set has one or more; a part is one sheet of the book and one folder of photos):
+#   name    a plain name for the part, used in the pair id
+#   images  the photo folder under `root`
+#   sheet   the sheet of the book
+#   number  the sheet's column holding the photo number
+#   carbs   the sheet's column holding carbohydrate in grams, "" where the part has none
+#   mass    the sheet's column holding weight in grams, "" where the part has none
+#   label   the sheet's column naming the food, "" where the part has none
+
+[[set]]
+id = "danish-carbs"
+root = "Database-20250711T115430Z-1-001/Database"
+book = "Data/Raw data.xlsx"
+
+[[set.part]]
+name = "composite meals"
+images = "Images/Composite meals"
+sheet = "Composite meals"
+number = "Image number (No.x):"
+carbs = "Manual CC [g]"
+mass = ""
+label = ""
+
+[[set.part]]
+name = "fruits and vegetables"
+images = "Images/Fruits and vegetables"
+sheet = "Fruits and vegetables"
+number = "No."
+carbs = "Manual CC [g]"
+mass = "Weight [g] (+/- 1 g)"
+label = "Name:"

@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- `food_reference_pairs.py` with `food_reference_pairs.toml`: the pair manifest for a set photographed twice, the
+  same dish plain and again with a reference object in frame. It reads where the photos, the spreadsheet and its
+  columns lie from the layout file, pairs the hand-typed photo names (`No. 12 - with ref`, `No. 35 with ref..jpg`,
+  one number typed as `No. 1 2-`), joins the hand-counted truths, and writes a JPEG for each HEIC photo. The Danish
+  carbs set gives 119 pairs, all with carbohydrate and 60 of them also weighed to the gram. Prepares the test of
+  what a reference object buys; `food_paired_compare.py` scores the two views against each other.
 - `food_paired_compare.py`: food models compared meal by meal on one test set, each against a reference model and against guessing the set's own mean, with a paired bootstrap interval over meals; reads the older DFood-TJ headers too.
 - `finetune_food_encoder.py` takes DINOv3 (`--model facebook/dinov3-vits16-pretrain-lvd1689m`): the patch mean leaves out DINOv3's register tokens; DINOv2 runs are unchanged. On the owner's question why the food model is still DINOv2.
 - `food_datasets.py`: a `gdrive` route (a shared Google Drive folder) and an optional `sha256` per file in the list, checked after any fetch, so a copy the owner fetched by hand is verified against the source's hash. The Danish carbs set now comes from the owner's Drive folder.

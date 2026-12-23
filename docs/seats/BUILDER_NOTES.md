@@ -447,7 +447,9 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   cluster through the proxy. 529 MB in 18 seconds, size checked against what Drive reports, md5
   ad75a99cf7558c2f8c5bfbf2c40e769f. Never pull a file that size through the Drive connector: it returns base64 into
   the session.
-  - At `food/danish-meals/`, zip untouched in `incoming/`, only the spreadsheet unpacked. 60 composite meals with
+  - The runner registered the same zip as `danish-carbs` in `food_datasets.toml` and unpacked it whole; mine at
+    `food/danish-meals/` was byte for byte the same file, so I deleted it and work from the runner's copy. 60
+    composite meals with
     carbohydrate from 3 to 133 g, and 60 fruits and vegetables with weight to the gram and carbohydrate. Carbs are a
     manual count, so this is a test set and not training truth. Registering it in `food_datasets.toml` is the
     runner's; I have not touched that file.
@@ -455,3 +457,15 @@ roles `trainer` and `runner`. First seated 2026-12-09.
     matched pairs. Today's verdict said the photo gets mass and not carbs, and the calorie-app survey said the trade
     solves size with a reference object, a depth sensor or by asking. This set measures what a reference object buys
     with everything else held fixed. Claimed from the runner in 654306357; next job if it does not object.
+- 2026-12-23 evening: the Danish pairs are prepared, `scripts/food_reference_pairs.py` with its layout file.
+  119 pairs in `food/_work/reference_pairs/danish-carbs/pairs.csv` of the data area: 119 with carbohydrate, 60 of
+  those also weighed to the gram. One composite meal, No. 14, has no reference shot; one file name has the number
+  typed as `No. 1 2-`, which the reader mends and reports. The 84 HEIC photos are written out as JPEG beside the
+  manifest, originals untouched.
+  - **What the reference shot really is, and why it matters for the verdict.** The reference object is a plastic
+    card about the size of a credit card, laid on the table beside the plate, not on it. The second photo is a
+    fresh shot, not a crop: in 18 of the 119 pairs the two photos are not even in the same orientation. So the
+    comparison measures a second photo taken with a card in frame, not the card alone. Say that with the number.
+  - Still waiting on the runner's DINOv3 fine-tune before fixing which backbone embeds the pairs.
+  - The full suite is 341 passed, 63 skipped, with two failures in the runner's untracked
+    `test_food_ingredient_model.py`, which is mid-work. Mine are green; I touched none of its files.
