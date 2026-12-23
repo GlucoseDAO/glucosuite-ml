@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `finetune_food_encoder.py` takes DINOv3 (`--model facebook/dinov3-vits16-pretrain-lvd1689m`): the patch mean leaves out DINOv3's register tokens; DINOv2 runs are unchanged. On the owner's question why the food model is still DINOv2.
 - `food_datasets.py`: a `gdrive` route (a shared Google Drive folder) and an optional `sha256` per file in the list, checked after any fetch, so a copy the owner fetched by hand is verified against the source's hash. The Danish carbs set now comes from the owner's Drive folder.
 - `food_calibration_curve.py` gains the baseline that decides whether the camera earns its place: predict the
   mean of the plates the person weighed and read no photo at all (glucowatch/gluco-astra). The old comparison

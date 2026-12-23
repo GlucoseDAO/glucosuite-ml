@@ -3,7 +3,7 @@
 # dependencies = ["torch>=2.5", "torchvision", "transformers>=4.57", "pillow", "polars>=1.20", "fastexcel", "numpy>=2.0",
 #                 "onnx", "onnxruntime", "onnxscript"]
 # ///
-"""Fine-tune a DINOv2 food model end to end on four food datasets and export it as one ONNX file (RM13, step 2).
+"""Fine-tune a DINOv2 (or DINOv3, `--model facebook/dinov3-vits16-pretrain-lvd1689m`) food model end to end on four food datasets and export it as one ONNX file (RM13, step 2).
 
     uv run --script scripts/finetune_food_encoder.py --food FOOD_DIR --out OUT_DIR [--model facebook/dinov2-small]
 
@@ -162,10 +162,12 @@ def main():
             super().__init__()
             self.enc = AutoModel.from_pretrained(args.model, dtype=torch.float32)
             self.head = torch.nn.Linear(2 * self.enc.config.hidden_size, len(TARGETS))
+            # DINOv3 puts register tokens after the class token; they are no patches, so the mean leaves them out.
+            self.first_patch = 1 + getattr(self.enc.config, "num_register_tokens", 0)
 
         def forward(self, x):  # x already normalised
             h = self.enc(pixel_values=x).last_hidden_state
-            return self.head(torch.cat([h[:, 0], h[:, 1:].mean(1)], dim=1))
+            return self.head(torch.cat([h[:, 0], h[:, self.first_patch:].mean(1)], dim=1))
 
     net = Net()
     if args.export_only:
