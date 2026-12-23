@@ -1515,3 +1515,36 @@ data area: `hidden_labels.csv` (one row per dish and ingredient, with the hidden
 them. Only 62 dishes carry 5 g of carbs or more in hidden ingredients, against 668 carrying 5 g of fat or more.
 Read: in this cafeteria a hidden-ingredient flag matters for fat and energy, hardly for carbs; one cafeteria's
 sauces are not a restaurant's, so the carbs share elsewhere is unknown.
+
+## Food: DINOv3 in place of DINOv2 in the fine-tuned food model (runner, 2026-12-23; Anton's question 654339351)
+
+The new model is DINOv3 ViT-S/16 (`facebook/dinov3-vits16-pretrain-lvd1689m`), fine-tuned end to end with
+`finetune_food_encoder.py` (9335cd9) on the published model's data and settings. Those are Nutrition5k,
+NutritionVerse, FPB, OmniFood8K and the MM-Food sample, 8 epochs at lr 2e-5, seed 7. It was trained as job 7003742
+on a 2080 Ti in 67 minutes, and its output is `benchmark/food-finetune-dinov3-small-mm-all-v1`.
+
+The control is the published DINOv2-small fine-tune, run finetune-dinov2-small-mm-all-v1, at
+https://huggingface.co/GlucoseDao/food-photo-nutrition-finetuned. It was trained with the same script, data and
+settings.
+
+On their own held-back test dishes, DINOv3 is worse on everything except FPB plate mass. That mass error falls from
+143 g with DINOv2 to 120 g.
+
+The two sets neither model trained on were scored by `score_food_onnx_unseen.py` (job 7003743). The models are
+compared meal by meal by `food_paired_compare.py` (118f207), with 2,000 resamples over meals, seed 0. Each cell below
+is DINOv3's mean absolute error minus DINOv2's, with its 95 % interval; below 0 means DINOv3 did better.
+
+| Set | Target | Difference | Verdict |
+|---|---|---|---|
+| ACETADA, 766 meals | carbs, g | -0.8 (-2.2 to 0.6) | could not tell |
+| ACETADA | mass, g | -27.6 (-34.0 to -21.4) | DINOv3 better |
+| ACETADA | kcal | -13.5 (-23.5 to -3.7) | DINOv3 better |
+| ACETADA | fat, g | +0.8 (0.3 to 1.3) | DINOv2 better |
+| DFood-TJ, 3,280 dishes | carbs, g | +2.3 (1.9 to 2.7) | DINOv2 better |
+| DFood-TJ | kcal | +1.7 (-0.2 to 3.4) | could not tell |
+| DFood-TJ | fat, g | -0.6 (-0.8 to -0.5) | DINOv3 better |
+
+The verdict is that DINOv3 is not a clear win, and on carbs it is no better. The published model stays DINOv2-small,
+and DINOv3 is kept as a second encoder in the next experiments. Both models beat guessing each set's own mean on
+carbs, which is the control no model could use: by 6 to 7 g on ACETADA, whose guessing error is 35.5 g, and by 8 to
+10 g on DFood-TJ, whose guessing error is 27.7 g.
