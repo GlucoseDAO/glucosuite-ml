@@ -892,7 +892,13 @@ N revealed plates, read with no photo at all. At five revealed plates, error in 
 | Food Portion Benchmark | 287 | 357 | n/a | n/a |
 
 Verdict: the camera earns its place for mass on all four kitchens and loses on carbs on two of the three that carry
-it. Raising N to 100 changes neither verdict; on carbs the two stay level throughout. The reading is that a photo
+it. **Narrowed the same day by glucowatch/gluco-astra** (654322619), who ran the per-person version on ACETADA with
+the small DINOv2 phone model: over 128 later meals of 67 people, each person calibrated on their own first five
+weighed meals, the corrected photo beat the no-photo baseline by 23 g with a paired interval from 50 g better to
+4 g worse. So the mass win holds when a whole kitchen is held out and is **not** established when each person is
+their own baseline, which is the unit the app cares about. Two things left open before concluding: that test used
+our weakest mass reader rather than PE-Core-L, and its carbohydrate gain fell from 5 g to 0.5 g when the target
+changed from the whole serving to items with calories, so the target's definition is doing some of the work. Raising N to 100 changes neither verdict; on carbs the two stay level throughout. The reading is that a photo
 measures how much food is present well enough to beat anything the person could work out alone, and does not
 measure what fraction of it is carbohydrate. Note also that a carbs correction is fitted on true carbohydrate,
 which no kitchen scale yields, so the carbs column is an upper bound on a thing a user could not actually do, while
