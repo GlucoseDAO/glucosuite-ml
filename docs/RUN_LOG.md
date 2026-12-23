@@ -1629,3 +1629,35 @@ guess's, with its 95 % interval; below 0 means the model beat the guess.
 The fine-tuned models are the only ones that beat the guess on carbs by more than 4 g. The frozen heads read plate
 mass best but miss carbs, and a head trained on one dataset is far off on every target. None of the models cuts
 the carbs error by more than a fifth of the guess's.
+
+## Food: an ingredient model that marks what a photo usually hides (runner, 2026-12-23; Anton's question 654282746)
+
+The model is `food_ingredient_model.py` (906212a): a small head on a frozen encoder that names the likely
+ingredients of a photo. Its vocabulary is Nutrition5k's 247 ingredient names plus 12 more, and the other sets'
+labels are mapped onto it in `food_ingredient_vocab.toml`. An ingredient counts as hidden when
+`food_hidden_ingredients.KIND` lists it as fat, sauce or dressing, sweetener, or mixed in.
+
+It trains on 37,660 photos from FoodSeg103, Food Recognition 2022 and Nutrition5k. The 3,791 Food Recognition
+validation photos also sit in its Hub training split; those training copies are dropped. The epoch with the lowest
+loss on a held-back tenth is kept (epoch 6 or 7). ACETADA is the test that decides, and no model trained on it.
+
+The control is the guess: each name's share of the training photos, given to every photo. The table gives mean
+average precision over names seen five or more times in each test.
+
+| Test | Photos | DINOv2-base | DINOv3-base | Guess |
+|---|---|---|---|---|
+| ACETADA, never trained on | 802 | 0.31 | 0.32 | 0.09 |
+| FoodSeg103, own test | 2,135 | 0.55 | 0.60 | 0.05 |
+| Food Recognition 2022, own test | 3,791 | 0.54 | 0.56 | 0.01 |
+| Nutrition5k, own test | 58 | 0.74 | 0.79 | 0.13 |
+
+Hidden items were also scored on ACETADA. The model's chance that a meal holds a hidden item was set against
+whether any item served was butter, a sauce, a dressing, gravy, jam or sugar; 445 of the 802 meals held one. The
+area under the ROC curve, where 0.5 is chance, was 0.70 (0.66 to 0.74) with DINOv2-base and 0.65 (0.61 to 0.69)
+with DINOv3-base. DINOv2 was better by 0.05 (0.01 to 0.09), compared meal by meal with 2,000 resamples. In ACETADA
+these items are often served on the side in a packet or a cup, so this test is easier than a sauce mixed into the
+food.
+
+The verdict is that the model names the ingredients of unseen hospital meals about three times better than the
+guess. Its warning about hidden fat, sauce or sugar is better than chance but weak: it is a prompt for the person
+to check, not a measurement.
