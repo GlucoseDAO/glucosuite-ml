@@ -97,3 +97,44 @@ def test_an_id_listed_twice_is_left_out(tmp_path: Path) -> None:
     a = _write(tmp_path / "a", header, [["m1", 10, 12], ["m2", 20, 20], ["m2", 40, 20]])
     rows = compare(a, {}, ("carbs",), draws=50, seed=0)
     assert rows[0]["n"] == 1 and rows[0]["mae"] == pytest.approx(2.0)
+
+
+def test_two_views_of_one_meal_are_read_as_the_mean_of_their_answers(tmp_path):
+    """Two photos of one dish, no model built to take two: the app can only average what each photo says."""
+    from food_paired_compare import load_views
+
+    a = _write(tmp_path / "front", ["id", "carbs", "pred_carbs"], [["m1", 20, 10], ["m2", 30, 40]])
+    b = _write(tmp_path / "side", ["id", "carbs", "pred_carbs"], [["m1", 20, 30], ["m2", 30, 36]])
+    got = load_views([a, b], ("carbs",))["carbs"]
+    assert got["m1"] == (20.0, 20.0) and got["m2"] == (30.0, 38.0)
+    # and averaging here helps, which is the whole question: 10 and 6 out alone, 0 and 8 out together
+    one = load_views([a], ("carbs",))["carbs"]
+    assert one["m1"] == (20.0, 10.0)
+
+
+def test_a_meal_only_one_view_saw_is_left_out(tmp_path):
+    from food_paired_compare import load_views
+
+    a = _write(tmp_path / "front2", ["id", "carbs", "pred_carbs"], [["m1", 20, 10], ["m2", 30, 40]])
+    b = _write(tmp_path / "side2", ["id", "carbs", "pred_carbs"], [["m1", 20, 30]])
+    assert set(load_views([a, b], ("carbs",))["carbs"]) == {"m1"}
+
+
+def test_views_that_disagree_about_the_answer_are_dropped_not_averaged(tmp_path):
+    """One of the two files is then of another meal; averaging them would hide that."""
+    from food_paired_compare import load_views
+
+    a = _write(tmp_path / "front3", ["id", "carbs", "pred_carbs"], [["m1", 20, 10]])
+    b = _write(tmp_path / "side3", ["id", "carbs", "pred_carbs"], [["m1", 55, 30]])
+    assert load_views([a, b], ("carbs",))["carbs"]["m1"] == (None, None)
+
+
+def test_compare_takes_several_views_as_one_model(tmp_path):
+    a = _write(tmp_path / "f4", ["id", "carbs", "pred_carbs"], [["m1", 20, 10], ["m2", 30, 40], ["m3", 10, 9]])
+    b = _write(tmp_path / "s4", ["id", "carbs", "pred_carbs"], [["m1", 20, 30], ["m2", 30, 36], ["m3", 10, 13]])
+    rows = compare([a], {"both": [a, b]}, ("carbs",), draws=200, seed=0)
+    both = next(r for r in rows if r["model"] == "both")
+    one = next(r for r in rows if r["model"] == "<ref>")
+    assert both["n"] == 3 and one["mae"] == pytest.approx((10 + 10 + 1) / 3)
+    assert both["mae"] == pytest.approx((0 + 8 + 1) / 3)
+    assert both["diff_vs_ref"] == pytest.approx(both["mae"] - one["mae"])

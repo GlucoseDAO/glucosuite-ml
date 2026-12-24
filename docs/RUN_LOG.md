@@ -1606,6 +1606,26 @@ The Danish set is the only one of ours with turned photos: ACETADA, CGMacros, DF
 NutritionVerse, OmniFood8K, MM-Food, ECUSTFD, Mensa-870 and SimpleFood45 carry no turn in a 300-photo sample
 each, so no other result and no published card moves.
 
+**Two photos of the same dish, averaged (Anton's question 654511182, 2026-12-24).** The Danish set photographs
+each dish twice, so the two shots can be read as one answer by averaging what each says — what an app can do
+today, since no model of ours takes two photos. Upright run, PE-Core-L frozen heads, 119 dishes:
+
+| Pool and target | One photo | Both photos | Difference | Guessing |
+|---|---|---|---|---|
+| Nutrition5k pool, carbs | 16.3 g | 15.9 g | -0.4 g [-0.9, +0.2] | 19.3 g |
+| Nutrition5k pool, weight | 57.4 g | 52.5 g | -4.9 g [-9.5, -0.1] | 51.4 g |
+| All-data pool, carbs | 28.2 g | 21.4 g | -6.8 g [-8.8, -4.9] | 19.3 g |
+| All-data pool, weight | 212.2 g | 167.6 g | -44.6 g [-55.1, -34.8] | 51.4 g |
+
+The second photo buys a little weight accuracy on the pool that can read this food, 5 g with the interval just
+clear of zero, and nothing we can measure on carbohydrates. On the weaker pool it buys a lot, because averaging
+cancels that model's noise, and even so its carbohydrates stay worse than guessing.
+
+What this is not: the second shot is the one with the card beside the plate, taken separately, so it is a second
+look from a slightly different position, not a deliberate other side. A real test of several angles needs
+Nutrition5k's side-angle videos (30° and 60°), which our copy does not hold: we keep one overhead photo and a
+depth map per dish. `food_paired_compare.py --model NAME=DIR+DIR` reads several views as one answer.
+
 **This does not say reference objects are useless.** It says a frozen general encoder with a ridge head, never
 taught what a card is, does not learn to use one from the photo alone. An app uses the card as geometry: its real
 size is known, so it gives the pixels-per-centimetre of the table. That is a different mechanism and this test

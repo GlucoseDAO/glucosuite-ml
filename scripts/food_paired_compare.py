@@ -20,6 +20,9 @@ For each target and each model, over the meals every model and the reference sha
   meals; below 0 means the model did better. An interval that crosses 0 means we could not tell which did better;
 - `diff_vs_guess` the same against the guess.
 
+A model may be given several folders joined by `+`: the views are read as several photos of one meal and their
+predictions averaged, which is what an app does with a second photo when no model was built to take two.
+
 `--only TEXT` keeps just the meals whose id holds TEXT, for a set whose parts differ enough to be read apart.
 
 A meal missing from one file, listed twice in one, or with an empty or non-numeric value, is left out of that target for every model, and
@@ -88,6 +91,37 @@ def load(path: Path, targets: tuple[str, ...]) -> dict[str, dict[str, tuple[floa
     return out
 
 
+def load_views(folders: list[Path], targets: tuple[str, ...]) -> dict:
+    """Several photos of one meal read as one answer: the mean of the views' predictions, meal by meal.
+
+    This is how an app would use a second photo with no model built for it. A meal missing from one view, or whose
+    views disagree about the truth, is left out, as a meal with no prediction is. One folder reads as itself.
+    """
+    loaded = [load(f / "predictions.csv", targets) for f in folders]
+    if len(loaded) == 1:
+        return loaded[0]
+    out: dict[str, dict[str, tuple[float | None, float | None]]] = {}
+    for target in {t for d in loaded for t in d}:
+        if any(target not in d for d in loaded):
+            continue
+        meals = set(loaded[0][target])
+        for d in loaded[1:]:
+            meals &= set(d[target])
+        rows = {}
+        for meal in meals:
+            pairs = [d[target][meal] for d in loaded]
+            truths = [t for t, _ in pairs]
+            preds = [p for _, p in pairs]
+            if any(t is None for t in truths) or any(p is None for p in preds):
+                rows[meal] = (None, None)
+            elif max(truths) - min(truths) > 1e-6 * max(1.0, abs(truths[0])):
+                rows[meal] = (None, None)  # the views disagree about the answer: one of them is of another meal
+            else:
+                rows[meal] = (truths[0], sum(preds) / len(preds))
+        out[target] = rows
+    return out
+
+
 def paired_interval(diffs: list[float], draws: int, seed: int) -> tuple[float, float]:
     """95 % percentile interval of the mean of `diffs`, resampled with replacement."""
     rng = random.Random(seed)
@@ -98,9 +132,10 @@ def paired_interval(diffs: list[float], draws: int, seed: int) -> tuple[float, f
 
 def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws: int, seed: int,
             only: str = "") -> list[dict]:
-    loaded = {"<ref>": load(ref / "predictions.csv", targets)}
-    for name, folder in models.items():
-        loaded[name] = load(folder / "predictions.csv", targets)
+    loaded = {"<ref>": load_views(list(ref), targets) if isinstance(ref, list) else load(ref / "predictions.csv",
+                                                                                         targets)}
+    for name, folders in models.items():
+        loaded[name] = load_views(folders if isinstance(folders, list) else [folders], targets)
     if only:
         loaded = {name: {t: {i: v for i, v in meals.items() if only in i} for t, meals in data.items()}
                   for name, data in loaded.items()}
@@ -144,9 +179,12 @@ def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--ref", type=Path, required=True, help="folder of the reference model's predictions.csv")
+    parser.add_argument("--ref", required=True, help="folder of the reference model's predictions.csv; DIR+DIR "
+                                                     "averages several views as one answer")
     parser.add_argument("--ref-name", default="reference", help="name of the reference in the output")
-    parser.add_argument("--model", action="append", default=[], help="NAME=DIR, repeatable")
+    parser.add_argument("--model", action="append", default=[],
+                        help="NAME=DIR, repeatable; DIR+DIR reads several photos of one meal as one answer, "
+                             "the mean of their predictions")
     parser.add_argument("--targets", default=",".join(TARGETS))
     parser.add_argument("--draws", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=0)
@@ -159,8 +197,8 @@ def main() -> None:
         name, sep, folder = spec.partition("=")
         if not sep:
             raise SystemExit(f"--model {spec!r}: give NAME=DIR")
-        models[name] = Path(folder)
-    rows = compare(args.ref, models, tuple(args.targets.split(",")), args.draws, args.seed, args.only)
+        models[name] = [Path(f) for f in folder.split("+")]
+    rows = compare([Path(f) for f in str(args.ref).split("+")], models, tuple(args.targets.split(",")), args.draws, args.seed, args.only)
     for row in rows:
         if row["model"] == "<ref>":
             row["model"] = args.ref_name
