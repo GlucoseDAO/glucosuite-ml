@@ -29,6 +29,8 @@ First seated 2026-12-09, on the cluster login node.
   7009450 is in the RUN_LOG: the published fine-tuned DINOv2-small, top photo alone, beats the two-view head
   (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go. Its ONNX goes through
   onnx_export.export with two inputs (builder 654648523: it ties their batch axis; the manifest shape is to agree).
+  Also offered (654684745): fetch NutritionVerse-Synth (Kaggle, ~115 GB, rendered, exact mass) into the fine-tune,
+  scored on ECUSTFD, ACETADA, DFood; waiting on his go.
 
 ## Tools, at the first seating
 
