@@ -4,6 +4,17 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_nvsynth_pack.py`: the rendered photos are now found by what is on disk, not by the paths the
+  dataset's split files name. A split file names a photo `foodverse/scene3570/1_rgb.png` and no such path exists
+  in the archives, which hold `scene_3570/1835_viewport_1.png`: the folder is the scene, and the number the file
+  name starts with is the render job's own counter, a different number from the folder's in most scenes
+  (glucowatch/gluco-astra found this by inspecting the unpacked archives, 654707684). Since a label is pinned to a
+  photo by its folder alone, `--check N` now tests that pinning before anything is packed: every object's box in
+  the dataset's own mask for that scene and viewpoint must be where the split file's annotations say it is. Over
+  twelve photos every box matched, while a different scene's mask matched only the plate, which sits in the same
+  place in every scene. Viewpoints are also ordered by number now, not as text, so `--views 4` takes views 1 to 4
+  rather than 1, 10, 11, 12. Each new guard was checked by breaking the code it guards.
+
 - `scripts/finetune_food_encoder.py`: two faults that would have distorted the rendered-photo comparison before
   it ran, both found by glucowatch/gluco-astra reading the script (654685510). A folder of extra photos may now
   carry a `group` column naming the dish each photo shows, so twelve rendered views of one plate stay on one side

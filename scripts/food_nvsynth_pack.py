@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pillow>=10.4"]
+# dependencies = ["pillow>=10.4", "numpy>=2.0"]
 # ///
 """NutritionVerse-Synth's rendered scenes packed as training photos with their weight and nutrients.
 
@@ -30,6 +30,15 @@ Two assumptions, stated because they are assumptions and not measurements:
 The photos are the four viewpoints per scene that the dataset's own split files name, shrunk to a 512 px short side
 as the other photo folders here are. `--scenes N` packs the first N scenes by id, for a trial run.
 
+**Which photo a label belongs to.** The split files name a photo `foodverse/scene3570/1_rgb.png`, and no such path
+exists in the archives, which hold `scene_3570/1835_viewport_1.png` instead. The folder is the scene, in four
+digits; the number the file name starts with is the render job's own counter, and in most scenes it is a different
+number from the folder's. Since a label is pinned to a photo by its folder alone, `--check N` tests that pinning
+on N photos before anything is packed: every object's bounding box in the dataset's own mask for that scene and
+viewpoint must be where the split file's annotations say it is. A wrong folder or viewpoint moves the food and the
+check refuses. Over 12 photos the boxes all matched, while a different scene's mask matched only the plate, which
+sits in the same place in every scene.
+
 The dataset is CC BY-NC-SA 4.0, non-commercial and share-alike: a model trained on it is not ours to publish for
 the app without the owner's word (`scripts/food_datasets.toml`).
 """
@@ -37,8 +46,8 @@ from __future__ import annotations
 
 import argparse
 import csv
-import io
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -50,6 +59,11 @@ TARGETS = ("mass", "kcal", "carbs", "protein", "fat")
 COLUMN = {"kcal": "calories(kCal)", "carbs": "carbohydrates(g)", "protein": "protein(g)", "fat": "fat(g)"}
 SCAN = re.compile(r"^id_\d+_(?P<food>.+?)_(?P<grams>\d+(?:\.\d+)?)g$")
 NOT_FOOD = ("UNLABELLED", "plate")
+#: how a split file names a rendered photo, and how the archives name the same photo on disk
+SPLIT_PHOTO = re.compile(r"^foodverse/scene(?P<scene>\d+)/(?P<view>\d+)_rgb\.png$")
+DISK_PHOTO = re.compile(r"^\d+_viewport_(?P<view>\d+)\.png$")
+#: pixels a box may be out by and still count as the same object, for the mapping check
+BOX_SLACK = 3.0
 
 
 class Refused(SystemExit):
@@ -126,13 +140,108 @@ def scene_label(objects: dict, table: dict[str, dict[str, float]]) -> dict[str, 
     return out
 
 
-def scene_views(split: dict) -> dict[str, list[str]]:
-    """Scene id to its image paths, as the dataset's own split file lists them (`foodverse/scene288/3_rgb.png`)."""
-    out: dict[str, list[str]] = {}
+def scene_views(split: dict) -> dict[int, list[int]]:
+    """Scene number to its viewpoint numbers, read from the names the dataset's own split file uses.
+
+    A split file names a photo `foodverse/scene288/3_rgb.png`: scene 288 seen from viewpoint 3. No such path is on
+    disk anywhere (see `photo_index`), so the name is read for its two numbers and nothing else. Viewpoints come
+    back in number order, so `--views 4` takes the same four every run.
+    """
+    out: dict[int, list[int]] = {}
     for im in split["images"]:
-        scene = Path(im["file_name"]).parent.name
-        out.setdefault(scene, []).append(im["file_name"])
+        m = SPLIT_PHOTO.match(im["file_name"])
+        if not m:
+            raise Refused(f"a split file names a photo in an unknown shape: {im['file_name']!r}")
+        out.setdefault(int(m.group("scene")), []).append(int(m.group("view")))
     return {s: sorted(v) for s, v in sorted(out.items())}
+
+
+def photo_roots(root: Path) -> list[Path]:
+    """The unpacked folders of rendered photos, which the dataset ships as two halves."""
+    found = sorted(p for p in root.iterdir() if p.is_dir() and "images" in p.name)
+    if not found:
+        raise Refused(f"no unpacked folder of rendered photos under {root}: the image parts are missing or still "
+                      f"zipped (food_datasets.py fetch --root {root.parent} nutritionverse-synth)")
+    return found
+
+
+def photo_index(roots: list[Path]) -> dict[int, dict[int, Path]]:
+    """Scene number and viewpoint number to the rendered photo on disk.
+
+    The archives hold `scene_3570/1835_viewport_1.png`. The folder, in four digits, is the scene; the number the
+    file name starts with is the render job's own counter, which matches the folder in some scenes and not in
+    others, so it is read for nothing. That the folder really is the scene the split file means, and the viewport
+    really is its viewpoint, is not assumed here: `mapping_checked` tests it against the dataset's own masks before
+    a run packs anything. Two photos of one scene and viewpoint are refused rather than ordered arbitrarily.
+    """
+    out: dict[int, dict[int, Path]] = {}
+    for top in roots:
+        for folder in sorted(top.glob("scene_[0-9]*")):
+            scene = int(re.sub(r"\D", "", folder.name))
+            for photo in sorted(folder.glob("*_viewport_*.png")):
+                m = DISK_PHOTO.match(photo.name)
+                if not m:
+                    continue
+                view = int(m.group("view"))
+                seen = out.setdefault(scene, {})
+                if view in seen:
+                    raise Refused(f"two photos for scene {scene} viewpoint {view}: {seen[view]} and {photo}")
+                seen[view] = photo
+    if not out:
+        raise Refused(f"no rendered photos under {', '.join(str(r) for r in roots)}")
+    return out
+
+
+def mask_boxes(mask: Path) -> list[tuple[float, float, float, float]]:
+    """Every object's bounding box in a mask picture, one box per colour, as `x, y, width, height`."""
+    import numpy as np
+    from PIL import Image
+
+    arr = np.array(Image.open(mask).convert("RGB"))
+    out = []
+    for colour in np.unique(arr.reshape(-1, 3), axis=0):
+        ys, xs = np.where(np.all(arr == colour, axis=-1))
+        out.append((float(xs.min()), float(ys.min()), float(xs.max() - xs.min() + 1), float(ys.max() - ys.min() + 1)))
+    return out
+
+
+def mapping_checked(masks: Path, split: dict, index: dict[int, dict[int, Path]], picks: int, seed: int) -> int:
+    """Test what a photo's folder and file stand for, against the dataset's own masks. Refuses a mismatch.
+
+    A label is pinned to a photo by its folder's number alone, and the file names argue against that: in most
+    scenes the file's own number is a different one. So for a few photos the split file names, every object's
+    bounding box in that scene and viewpoint's mask is looked for among the boxes of the mask the folder holds. A
+    wrong folder or a wrong viewpoint moves the food, and the boxes stop matching; the plate, which sits in the
+    same place in every scene, matches either way, which is why every box must match and not merely one.
+
+    Returns the number of boxes checked. Nothing is packed until this passes.
+    """
+    boxes_by_image: dict[str, list[list[float]]] = {}
+    for a in split["annotations"]:
+        box = a["bbox"] if isinstance(a["bbox"], list) else json.loads(a["bbox"])
+        boxes_by_image.setdefault(str(a["image_id"]), []).append([float(v) for v in box])
+    named = {str(im["id"]): im["file_name"] for im in split["images"]}
+    usable = sorted(i for i in named if boxes_by_image.get(i))
+    if not usable:
+        raise Refused("the split file carries no object boxes, so the scene mapping cannot be checked")
+    chosen = random.Random(seed).sample(usable, min(picks, len(usable)))
+    checked = 0
+    for image_id in chosen:
+        m = SPLIT_PHOTO.match(named[image_id])
+        scene, view = int(m.group("scene")), int(m.group("view"))
+        photo = index.get(scene, {}).get(view)
+        if photo is None:
+            raise Refused(f"the split file names scene {scene} viewpoint {view}, which is on no disk here")
+        mask = masks / f"scene_{scene:04d}" / photo.name
+        if not mask.is_file():
+            raise Refused(f"no mask for scene {scene} viewpoint {view} at {mask}")
+        disk = mask_boxes(mask)
+        for want in boxes_by_image[image_id]:
+            if not any(all(abs(w - d) <= BOX_SLACK for w, d in zip(want, box)) for box in disk):
+                raise Refused(f"scene {scene} viewpoint {view}: the mask in {mask.parent.name} does not hold the "
+                              f"object at {want}, so a photo's folder is not the scene its label would come from")
+            checked += 1
+    return checked
 
 
 def main():
@@ -144,6 +253,9 @@ def main():
     parser.add_argument("--views", type=int, default=4, help="at most this many viewpoints per scene")
     parser.add_argument("--scenes", type=int, help="pack only the first N scenes by id, for a trial run")
     parser.add_argument("--short", type=int, default=512, help="shrink each photo to this short side")
+    parser.add_argument("--check", type=int, default=8,
+                        help="check the scene mapping on this many photos against the masks before packing")
+    parser.add_argument("--seed", type=int, default=11, help="which photos the mapping check picks")
     args = parser.parse_args()
 
     from fetch_mm_food_photos import shrink
@@ -156,31 +268,33 @@ def main():
     if meta_root is None:
         raise Refused(f"no metadata/scene_0000 under {root}: the masks-and-metadata part is missing")
     meta_root = meta_root.parent
-    photo_root = next((p.parent for p in root.glob("**/foodverse") if p.is_dir()), None)
-    if photo_root is None:
-        raise Refused(f"no foodverse/ folder of rendered photos under {root}: the image parts are missing")
+    mask_root = next((p for p in root.glob("**/instance_segmentation/scene_0000") if p.is_dir()), None)
+    if mask_root is None and args.check:
+        raise Refused(f"no instance_segmentation/scene_0000 under {root}, so the scene mapping cannot be checked")
     table = per_gram(args.food / "nutritionverse-real/data/nutritionverse_dish_metadata3.csv")
-    views = scene_views(json.loads(split_file.read_text()))
+    split = json.loads(split_file.read_text())
+    views = scene_views(split)
+    index = photo_index(photo_roots(root))
+    boxes = mapping_checked(mask_root.parent, split, index, args.check, args.seed) if args.check else 0
     if args.scenes:
-        views = dict(sorted(views.items(), key=lambda kv: int(re.sub(r"\D", "", kv[0])))[: args.scenes])
+        views = dict(sorted(views.items())[: args.scenes])
     (args.out / "img").mkdir(parents=True, exist_ok=True)
 
     rows, missing = [], []
-    for scene, files in views.items():
-        number = int(re.sub(r"\D", "", scene))
-        meta = meta_root / f"scene_{number:04d}" / f"{number:04d}_metadata.json"
+    for scene, view_numbers in views.items():
+        meta = meta_root / f"scene_{scene:04d}" / f"{scene:04d}_metadata.json"
         if not meta.is_file():
             missing.append(str(meta))
             continue
         label = scene_label(json.loads(meta.read_text()), table)
-        for path in files[: args.views]:
-            src = photo_root / path
-            if not src.is_file():
-                missing.append(path)
+        for view in view_numbers[: args.views]:
+            src = index.get(scene, {}).get(view)
+            if src is None:
+                missing.append(f"scene {scene} viewpoint {view}")
                 continue
-            ident = f"{scene}_{Path(path).stem}"
+            ident = f"scene{scene:04d}_view{view:02d}"
             (args.out / "img" / f"{ident}.jpg").write_bytes(shrink(src.read_bytes(), args.short))
-            rows.append({"id": ident, "group": scene, **{t: round(label[t], 4) for t in TARGETS}})
+            rows.append({"id": ident, "group": f"scene{scene:04d}", **{t: round(label[t], 4) for t in TARGETS}})
     if not rows:
         raise Refused(f"nothing packed: {len(missing)} scenes or photos were not found, first {missing[:3]}")
     with (args.out / "labels.csv").open("w", newline="") as f:
@@ -191,6 +305,7 @@ def main():
               "views_per_scene": args.views, "short_side": args.short, "not_found": len(missing),
               "mean_mass_g": round(sum(r["mass"] for r in rows) / len(rows), 1),
               "nutrients_from": "nutritionverse-real/data/nutritionverse_dish_metadata3.csv, per gram",
+              "mapping_check": {"photos": args.check, "object_boxes_matched": boxes, "seed": args.seed},
               "licence": "CC BY-NC-SA 4.0 (non-commercial, share-alike)"}
     (args.out / "manifest.json").write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps(report), flush=True)

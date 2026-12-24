@@ -94,12 +94,81 @@ def test_an_empty_plate_is_refused_rather_than_labelled_zero():
         scene_label({"plate": {"class": "plate", "model_label": "plate"}}, {})
 
 
-def test_views_of_one_scene_are_grouped_by_scene_and_ordered():
+def test_views_of_one_scene_are_grouped_by_scene_in_number_order():
     from food_nvsynth_pack import scene_views
     split = {"images": [{"file_name": "foodverse/scene288/3_rgb.png"},
                         {"file_name": "foodverse/scene288/12_rgb.png"},
                         {"file_name": "foodverse/scene7/4_rgb.png"}]}
     got = scene_views(split)
-    assert got == {"scene288": ["foodverse/scene288/12_rgb.png", "foodverse/scene288/3_rgb.png"],
-                   "scene7": ["foodverse/scene7/4_rgb.png"]}
-    assert list(got) == ["scene288", "scene7"]  # a stable order, so a run packs the same photos twice
+    assert got == {7: [4], 288: [3, 12]}  # 3 before 12: by number, so --views takes the same four every run
+    assert list(got) == [7, 288]  # a stable order, so a run packs the same photos twice
+
+
+def test_a_photo_named_in_an_unknown_shape_is_refused():
+    from food_nvsynth_pack import Refused, scene_views
+    with pytest.raises(Refused, match="unknown shape"):
+        scene_views({"images": [{"file_name": "scene_288/0288_viewport_3.png"}]})
+
+
+def _photo(folder, name, size=(4, 4), colour=(0, 0, 0)):
+    from PIL import Image
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    Image.new("RGB", size, colour).save(path)
+    return path
+
+
+def test_a_photos_scene_is_its_folder_and_the_file_prefix_is_ignored(tmp_path):
+    """The archives name most photos with a number that is not their folder's: scene_3570/1835_viewport_1.png."""
+    from food_nvsynth_pack import photo_index
+    a, b = tmp_path / "images-1", tmp_path / "images-2"
+    want = {(0, 1): _photo(a / "scene_0000", "0000_viewport_1.png"),
+            (0, 12): _photo(a / "scene_0000", "0000_viewport_12.png"),
+            (3570, 1): _photo(b / "scene_3570", "1835_viewport_1.png")}
+    _photo(b / "scene_3570", "notes.png")  # not a viewpoint, and not indexed
+    got = photo_index([a, b])
+    assert {(s, v): p for s, views in got.items() for v, p in views.items()} == want
+
+
+def test_two_photos_of_one_scene_and_viewpoint_are_refused(tmp_path):
+    """Picking one of them silently would pin a label to a photo nobody chose."""
+    from food_nvsynth_pack import Refused, photo_index
+    a, b = tmp_path / "images-1", tmp_path / "images-2"
+    _photo(a / "scene_0007", "0007_viewport_2.png")
+    _photo(b / "scene_0007", "4412_viewport_2.png")
+    with pytest.raises(Refused, match="two photos for scene 7 viewpoint 2"):
+        photo_index([a, b])
+
+
+def _mask(folder, name, boxes):
+    """A mask picture with one colour per object, each filling the box it is given."""
+    from PIL import Image, ImageDraw
+    folder.mkdir(parents=True, exist_ok=True)
+    img = Image.new("RGB", (40, 40), (0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    for i, (x, y, w, h) in enumerate(boxes):
+        draw.rectangle([x, y, x + w - 1, y + h - 1], fill=(40 + 30 * i, 10 * i, 200 - 20 * i))
+    img.save(folder / name)
+
+
+def _split(boxes):
+    return {"images": [{"id": "1", "file_name": "foodverse/scene5/2_rgb.png"}],
+            "annotations": [{"image_id": "1", "bbox": list(b)} for b in boxes]}
+
+
+def test_the_scene_mapping_passes_when_the_masks_hold_the_objects_the_split_names(tmp_path):
+    from food_nvsynth_pack import mapping_checked
+    boxes = [(2.0, 3.0, 10.0, 8.0), (20.0, 15.0, 12.0, 9.0)]
+    _mask(tmp_path / "masks" / "scene_0005", "3319_viewport_2.png", boxes)
+    index = {5: {2: tmp_path / "photos" / "scene_0005" / "3319_viewport_2.png"}}
+    assert mapping_checked(tmp_path / "masks", _split(boxes), index, picks=1, seed=1) == len(boxes)
+
+
+def test_a_photo_whose_mask_does_not_hold_the_objects_is_refused(tmp_path):
+    """This is the fault the check exists for: a folder taken for a scene whose food is somewhere else."""
+    from food_nvsynth_pack import Refused, mapping_checked
+    _mask(tmp_path / "masks" / "scene_0005", "3319_viewport_2.png", [(2.0, 3.0, 10.0, 8.0)])
+    index = {5: {2: tmp_path / "photos" / "scene_0005" / "3319_viewport_2.png"}}
+    elsewhere = _split([(25.0, 26.0, 10.0, 8.0)])
+    with pytest.raises(Refused, match="is not the scene its label would come from"):
+        mapping_checked(tmp_path / "masks", elsewhere, index, picks=1, seed=1)
