@@ -4,6 +4,22 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/onnx_export.py`: one checked way to write an ONNX file, used by every export here from now on.
+  It runs the torch.export exporter (the TorchScript one is deprecated and warns since PyTorch 2.9), then reads
+  the written file back: it runs it through onnxruntime and compares it with the model itself, on the example
+  and on a second batch size where a batch axis is dynamic, and it refuses the file when the answers differ by
+  more than `atol + rtol * |answer|`, when the opset is not the one asked for, or when the weights ended up in a
+  file beside the graph.
+  Three things the new exporter does quietly, all found by exporting the fine-tuned DINOv2-small food model for
+  real rather than by reading the code (jobs 7014265, 7014366, 7014484): asking for opset 17 gives an opset 18
+  file; the weights go into a `.onnx.data` file beside the graph by default, which for this model left 88 of its
+  90 MB outside the file the app and the browser page load; and the answers drift by 2.75e-4 in absolute terms,
+  a millionth of a kilocalorie count, so a flat absolute tolerance refuses a good file.
+  `scripts/finetune_food_encoder.py` exports through it now and records the check in its manifest
+  (`onnx_export`). Checked by re-exporting that model from its saved weights: one file of 90.0 MB, and the four
+  test sets score as the opset-17 file of 2026-12-11 did, the largest change in any of its sixteen numbers being
+  5e-5 of a gram or kilocalorie. The other nine export sites still call `torch.onnx.export(..., dynamo=False)`;
+  they are RM18, and each moves only with its own model exported and scored again, as this one was.
 - `scripts/food_n5k_side_frames.py`: a stream the bucket holds with no bytes (HTTP 416) is recorded as `empty`,
   not as an error to retry; one of 11,264 Nutrition5k side streams is such.
 - `scripts/food_two_view.py`: heads that read a dish's overhead and side photos together, against the overhead

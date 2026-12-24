@@ -14,9 +14,14 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Worktree `.worktrees/builder`, branch `builder`: handed over by glucowatch's builder on 2026-12-09, clean; its one
   commit not on main landed as `7182da7`.
 
-- To fix (unattended, before the next food training): `scripts/finetune_food_encoder.py` line 238 exports with
-  PyTorch's legacy TorchScript ONNX path and warns that it is deprecated (seen in job 6819900). Move it to the
-  `dynamo=True` exporter and check the exported model still matches the app check (mae_card against mae_app).
+- Done 2026-12-24: `scripts/finetune_food_encoder.py` exports through `scripts/onnx_export.py`, which runs the
+  torch.export exporter and checks the written file against the model (answers, opset, one self-contained file).
+  Verified by re-exporting the published DINOv2-small food model from its weights: same scores to 5e-5, one file
+  (jobs 7014265, 7014366, 7014484; RUN_LOG "The new ONNX exporter, checked on a model we already published").
+  Three traps live in that exporter's defaults, and each one got past the unit tests and was caught only by the
+  real run: opset 17 asked for gives an opset 18 file; the weights go beside the graph into `.onnx.data`; the
+  answers drift by a few ten-thousandths, which an absolute-only tolerance reads as a broken file. The other
+  nine export sites are RM18, each to be moved with its own model exported and scored again.
 
 - Selfie heart rate for the app (glucowatch RM27, `face_video` input): packed and on the Hub as
   GlucoseDao/face-heart-rate-selfie (`scripts/rppg_face_package.py`, `benchmark/rppg-face-package-v1/`; ME-rPPG +

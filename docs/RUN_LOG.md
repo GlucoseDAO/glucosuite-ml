@@ -1871,3 +1871,30 @@ say: anything about carbohydrates on unseen data, since ECUSTFD gives none. It a
 encoder: only the head was trained.
 
 Data: `benchmark/food-two-view-pe-core-l14-v1/` in the data area (`summary.csv`, predictions per head and test).
+
+## The new ONNX exporter, checked on a model we already published (builder, 2026-12-24)
+
+Why: `finetune_food_encoder.py` wrote its ONNX file with PyTorch's TorchScript exporter, which is deprecated and
+warns from PyTorch 2.9. The move to the torch.export exporter is not a flag: it changes the file. So the same
+saved weights were exported both ways and scored the same way, with the opset-17 file of 2026-12-11 as the
+control (`benchmark/food-finetune-dinov2-small-v1`, fine-tuned DINOv2-small, 8 epochs, seed 7, code
+`72309fda`).
+
+Run on CPU, `--export-only` on a copy of that run's `model.pt`, torch 2.16.0:
+
+| Job | What it did | Outcome |
+|---|---|---|
+| 7014265 | first export through `onnx_export.export` | refused: answers out by 2.75e-4, over a flat tolerance of 1e-4 |
+| 7014366 | the same, tolerance judged beside the answer's size | exported and scored, but 88 of 90 MB went into a `.onnx.data` file beside the graph |
+| 7014484 | the same, one self-contained file asked for | exported, scored, 89,971,964 bytes in one file |
+
+Scores of the final file against the control, on the four test sets it was always scored on (`fpb_test`,
+`n5k_test`, `nv_test`, `omni_test`, 240 photos, 16 numbers in all): the same sets, the same photo counts, and
+the largest change in any number 4.8e-5 of a gram or kilocalorie. Nutrition5k test dishes: mass 18.5 g, kcal
+34.4, carbs 5.2 g, protein 4.8 g, fat 2.6 g, as before.
+
+What it says: the new exporter gives the same model for this architecture, and the three faults above are the
+exporter's defaults, not this model's. What it does not say: anything about the other nine export sites (RM18),
+whose models have other operators; each is checked the same way, by exporting and scoring it, before it moves.
+The published model on the Hub is untouched: this run wrote to
+`benchmark/food-finetune-dinov2-small-v1-reexport-opset18` in the data area and nothing was uploaded.

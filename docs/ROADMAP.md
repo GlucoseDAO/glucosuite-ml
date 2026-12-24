@@ -189,3 +189,16 @@ on the cluster; Samsung Gear S3 and Galaxy Watch 3, 50 Hz, 30 s segments, adjudi
 survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared by the authors on request, no data
 licence in the folder (code MIT); so restricted: research only, never redistributed, aggregates only. Control: the detector's published numbers, quoted as not reproduced
 here, and the majority class.
+
+## RM18 — The other nine ONNX exports move to the checked exporter
+
+State: `unattended`. Owner: `builder`.
+`scripts/onnx_export.py` writes an ONNX file with the torch.export exporter and checks the written file against
+the model before returning it; `scripts/finetune_food_encoder.py` uses it. These still call
+`torch.onnx.export(..., dynamo=False)`, which is deprecated and warns from PyTorch 2.9:
+`export_food_onnx.py`, `faceage_finetune.py`, `faceage_export_mivolo.py`, `finger_hr_export.py`,
+`gait_phone_fda.py`, `kronvit_distill.py`, `kronvit_latency.py`, `mmfit_watch_exercise.py`,
+`rm12_activity_model.py`, and the two exports inside `test_finger_hr_export.py`.
+Each move is only done when that model is exported again and its own scores come out as before, since the new
+exporter gives opset 18 where these ask for 17: a model already published is re-exported with its card's runtime
+line checked, not quietly. Do a model at a time, newest use first.

@@ -21,7 +21,9 @@ cosine decay, `--epochs`, mixed precision (float16 autocast, the 2080 Ti has no 
 224 px (scale 0.5 to 1) and flips; evaluation and export use DINOv2's own preparation (short side 256, centre 224).
 
 Written to OUT_DIR (new): `food_nutrition_dinov2_finetuned.onnx` (input `pixels` [N, 3, 224, 224] RGB in [0, 1],
-output `nutrition` [N, 5] in grams and kcal, never below 0; normalisation inside), `preprocess.json`, `model.pt`,
+output `nutrition` [N, 5] in grams and kcal, never below 0; normalisation inside; written by `onnx_export.export`,
+which checks the file against the model and gives opset 18, where earlier runs of this script gave opset 17),
+`preprocess.json`, `model.pt`,
 `history.json` (loss per epoch), `scores.json` (per test set and output: mean absolute error of the exported file),
 `manifest.json`. Scoring on sets it never saw is `score_food_onnx_unseen.py`'s, run afterwards.
 """
@@ -236,9 +238,9 @@ def main():
         (args.out / "history.json").write_text(json.dumps(history, indent=1) + "\n")
     chain = Chain().eval()
     onnx_path = args.out / "food_nutrition_dinov2_finetuned.onnx"
-    with torch.inference_mode():
-        torch.onnx.export(chain, torch.rand(1, 3, 224, 224), onnx_path, input_names=["pixels"], output_names=["nutrition"],
-                          dynamic_axes={"pixels": {0: "n"}, "nutrition": {0: "n"}}, opset_version=17, dynamo=False)
+    from onnx_export import export as export_onnx  # the torch.export exporter, with the file checked against the model
+    export_report = export_onnx(chain, torch.rand(1, 3, 224, 224), onnx_path,
+                                input_names=["pixels"], output_names=["nutrition"], dynamic={"pixels": {0: "n"}})
     (args.out / "preprocess.json").write_text(json.dumps({**PREP, "range": "RGB in [0, 1], NCHW; normalisation is in the graph"}, indent=1) + "\n")
     import onnxruntime as ort
     from export_food_onnx import prepare
@@ -257,7 +259,7 @@ def main():
     (args.out / "manifest.json").write_text(json.dumps({**{a: (str(v) if isinstance(v, Path) else v) for a, v in vars(args).items()},
                                                         "held_back_groups": len(held), "fit_photos": fit.height,
                                                         "code": f"scripts/finetune_food_encoder.py at {commit}",
-                                                        "torch": torch.__version__}, indent=1) + "\n")
+                                                        "torch": torch.__version__, "onnx_export": export_report}, indent=1) + "\n")
     print(json.dumps({s: {t: round(v["mae"], 1) for t, v in d.items()} for s, d in scores.items()}))
 
 

@@ -1,0 +1,156 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["torch>=2.5", "onnx", "onnxruntime", "onnxscript", "numpy>=2.0"]
+# ///
+"""Export a torch module to one ONNX file with the torch.export exporter, and check the file before returning it.
+
+Every export in this repository goes through `export()` here, rather than calling `torch.onnx.export` itself:
+
+* The TorchScript exporter (`dynamo=False`) is deprecated and warns since PyTorch 2.9; the torch.export one is
+  what stays. The deprecation warning in a script we touch is a blocker (CLAUDE.md §5).
+* An export that runs is not an export that is right. `export()` runs the written file through onnxruntime and
+  compares it with the module itself, on the example and on a second batch of another size where a batch axis is
+  declared dynamic, and refuses the file when they differ by more than `atol`. A silent mismatch between the
+  weights we trained and the file we publish is the one failure a card cannot show.
+* The exporter splits the weights into a `.onnx.data` file beside the graph unless told not to. What we publish
+  is one file, which a phone or a browser loads on its own, so `export()` asks for one and refuses a file whose
+  weights ended up beside it.
+* The exporter may hand back a different opset than the one asked for (asking for 17 makes it down-convert, and
+  the down-conversion can fail quietly). `export()` reads the opset back out of the written file and refuses it
+  when it is not the one asked for, so "opset 17" in a model card is never a guess.
+
+Opset 18 is the default: it is what the torch.export exporter emits without down-converting, and the models we
+publish already run at 18 in the app (face-age-mivolo) and in the browser page.
+
+    from onnx_export import export
+    report = export(chain, torch.rand(1, 3, 224, 224), out / "model.onnx",
+                    input_names=["pixels"], output_names=["nutrition"], dynamic={"pixels": {0: "n"}})
+
+`report` is a plain dict (`opset`, `bytes`, `max_abs_diff`, `checked_batches`), ready to write into a manifest.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import torch
+
+OPSET = 18
+
+
+def _outputs(value: Any) -> list[np.ndarray]:
+    """A module's return, as a flat list of arrays, whatever shape the module returns it in."""
+    if isinstance(value, torch.Tensor):
+        value = [value]
+    elif isinstance(value, Mapping):
+        value = [value[k] for k in sorted(value)]
+    return [v.detach().cpu().numpy() for v in value]
+
+
+def agrees(got: np.ndarray, want: np.ndarray, atol: float, rtol: float) -> tuple[bool, float, float]:
+    """Do the file's answers and the module's agree? Returns (yes or no, worst absolute, worst relative).
+
+    Allowed where every value is within `atol + rtol * |want|`, numpy's rule. Both parts are needed: a food
+    model answers in the hundreds, where float32 added up in two graphs differs by a few ten-thousandths and
+    means nothing, while a relative rule alone would let a wrong zero through. A NaN agrees with nothing.
+    """
+    want, got = np.asarray(want, dtype=np.float64), np.asarray(got, dtype=np.float64)
+    diff = np.abs(got - want)
+    rel = diff / np.maximum(np.abs(want), 1e-12)
+    ok = bool((diff <= atol + rtol * np.abs(want)).all())
+    return ok, float(diff.max(initial=0.0)), float(rel.max(initial=0.0))
+
+
+def _dynamic_shapes(dynamic: Mapping[str, Mapping[int, str]] | None,
+                    input_names: Sequence[str]) -> dict[str, dict[int, Any]] | None:
+    """`{"pixels": {0: "n"}}` as the torch.export exporter wants it, one `Dim` per named axis.
+
+    One `Dim` object per name, so two inputs sharing an axis name are tied together, as `dynamic_axes` tied them.
+    """
+    if not dynamic:
+        return None
+    unknown = sorted(set(dynamic) - set(input_names))
+    if unknown:
+        raise ValueError(f"dynamic names an input that is not in input_names: {unknown}")
+    dims: dict[str, Any] = {}
+    out: dict[str, dict[int, Any]] = {}
+    for name in input_names:
+        axes = dynamic.get(name) or {}
+        out[name] = {int(axis): dims.setdefault(label, torch.export.Dim(label)) for axis, label in axes.items()}
+    return out
+
+
+def _batch_axis(dynamic: Mapping[str, Mapping[int, str]] | None, input_names: Sequence[str]) -> bool:
+    """True where every input has axis 0 dynamic, so a second batch size can be checked."""
+    return bool(dynamic) and all(0 in (dynamic.get(name) or {}) for name in input_names)
+
+
+def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tensor], path: Path | str, *,
+           input_names: Sequence[str], output_names: Sequence[str],
+           dynamic: Mapping[str, Mapping[int, str]] | None = None,
+           opset: int = OPSET, atol: float = 1e-4, rtol: float = 1e-4, check_batch: int = 3,
+           external_data: bool = False) -> dict[str, Any]:
+    """Write `module` to `path` as ONNX and check the written file against the module. Returns a report.
+
+    `example` is one input tensor, or the tuple of them in the order of `input_names`. `dynamic` names the axes
+    that vary, `{"pixels": {0: "n"}}`, as `dynamic_axes` did. Raises `ValueError` when the file's opset is not
+    `opset`, or when onnxruntime's answers differ from the module's by more than `atol + rtol * |answer|`; the
+    file is still written, so a refused export can be looked at.
+
+    One file by default. The torch.export exporter puts the weights in a `.onnx.data` file beside the graph
+    unless told otherwise, and 88 MB of a food model's weights left that way (measured 2026-12-24) would publish
+    a model no phone or browser can load on its own. `external_data=True` allows the split, for a model over the
+    2 GB a single protobuf holds.
+
+    The tolerance has both parts on purpose. A food model answers in grams and kilocalories, so its numbers run
+    into the hundreds, and float32 adds up differently in two graphs: the fine-tuned DINOv2-small model differs
+    by 2.75e-4 in absolute terms and by about a millionth in relative terms (measured 2026-12-24). An absolute
+    tolerance alone would refuse that good file, and a relative one alone would let a wrong zero through.
+    """
+    import onnx
+    import onnxruntime as ort
+
+    path = Path(path)
+    args = (example,) if isinstance(example, torch.Tensor) else tuple(example)
+    if len(args) != len(input_names):
+        raise ValueError(f"{len(args)} example tensors for {len(input_names)} input names")
+    module = module.eval()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with torch.inference_mode():
+        torch.onnx.export(module, args, str(path), input_names=list(input_names), output_names=list(output_names),
+                          dynamic_shapes=_dynamic_shapes(dynamic, input_names), opset_version=opset, dynamo=True,
+                          external_data=external_data)
+    beside = sorted(q.name for q in path.parent.glob(path.name + "*") if q != path)
+    if beside and not external_data:
+        raise ValueError(f"{path.name}: the exporter put the weights beside the file ({', '.join(beside)}); "
+                         f"what we publish is one file a phone or a browser can load on its own")
+
+    written = {d.domain: d.version for d in onnx.load(str(path), load_external_data=False).opset_import}
+    got = written.get("", written.get("ai.onnx"))
+    if got != opset:
+        raise ValueError(f"{path.name}: asked for opset {opset}, the file says {got}; "
+                         f"the exporter could not convert the graph to that opset")
+
+    session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    batches = [args]
+    if check_batch and check_batch != args[0].shape[0] and _batch_axis(dynamic, input_names):
+        batches.append(tuple(torch.rand(check_batch, *a.shape[1:], dtype=a.dtype) for a in args))
+    worst, worst_rel, allowed = 0.0, 0.0, True
+    for batch in batches:
+        with torch.inference_mode():
+            want = _outputs(module(*batch))
+        got_out = session.run(None, {n: a.detach().cpu().numpy() for n, a in zip(input_names, batch)})
+        if len(got_out) != len(want):
+            raise ValueError(f"{path.name}: the file returns {len(got_out)} outputs, the module {len(want)}")
+        for name, a, b in zip(output_names, got_out, want):
+            if a.shape != b.shape:
+                raise ValueError(f"{path.name}: output {name} has shape {a.shape} in the file, {b.shape} in the module")
+            ok, d, rel = agrees(a, b, atol, rtol)
+            allowed, worst, worst_rel = allowed and ok, max(worst, d), max(worst_rel, rel)
+    if not allowed:
+        raise ValueError(f"{path.name}: the exported file and the module disagree, worst {worst:.3g} in absolute "
+                         f"terms and {worst_rel:.3g} relative, over the tolerance {atol:.3g} + {rtol:.3g} of the "
+                         f"answer; it was written anyway, for looking at")
+    return {"opset": opset, "bytes": path.stat().st_size, "max_abs_diff": worst, "max_rel_diff": worst_rel,
+            "checked_batches": [int(b[0].shape[0]) for b in batches], "self_contained": not external_data}
