@@ -23,6 +23,10 @@ For each target and each model, over the meals every model and the reference sha
 A model may be given several folders joined by `+`: the views are read as several photos of one meal and their
 predictions averaged, which is what an app does with a second photo when no model was built to take two.
 
+`--group REGEX` resamples whole groups rather than single meals: the first group of the expression, matched in the
+id, names the group (ECUSTFD's `apple001(2)` belongs to `apple001` with `^([a-z_]+\\d{3})`). Several photos of one
+portion are not independent, and resampling them one by one gives an interval that is too narrow.
+
 `--only TEXT` keeps just the meals whose id holds TEXT, for a set whose parts differ enough to be read apart.
 
 A meal missing from one file, listed twice in one, or with an empty or non-numeric value, is left out of that target for every model, and
@@ -34,6 +38,7 @@ import argparse
 import csv
 import math
 import random
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -122,16 +127,45 @@ def load_views(folders: list[Path], targets: tuple[str, ...]) -> dict:
     return out
 
 
-def paired_interval(diffs: list[float], draws: int, seed: int) -> tuple[float, float]:
-    """95 % percentile interval of the mean of `diffs`, resampled with replacement."""
+def paired_interval(diffs: list[float], draws: int, seed: int,
+                    groups: list[str] | None = None) -> tuple[float, float]:
+    """95 % percentile interval of the mean of `diffs`, resampled with replacement.
+
+    With `groups` (one label per diff), whole groups are resampled: photos of one portion are not independent, and
+    resampling them one by one gives an interval too narrow."""
     rng = random.Random(seed)
-    n = len(diffs)
-    means = sorted(sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(draws))
+    if groups is None:
+        groups = [str(k) for k in range(len(diffs))]
+    by_group: dict[str, list[float]] = {}
+    for g, d in zip(groups, diffs):
+        by_group.setdefault(g, []).append(d)
+    blocks = [(sum(v), len(v)) for _, v in sorted(by_group.items())]
+    k = len(blocks)
+    means = []
+    for _ in range(draws):
+        total = count = 0
+        for _ in range(k):
+            s, c = blocks[rng.randrange(k)]
+            total += s
+            count += c
+        means.append(total / count)
+    means.sort()
     return means[int(0.025 * (draws - 1))], means[int(0.975 * (draws - 1))]
 
 
+def group_of(meal: str, pattern: re.Pattern | None) -> str:
+    """The resampling group a meal id belongs to: the pattern's first group, or the id itself."""
+    if pattern is None:
+        return meal
+    found = pattern.search(meal)
+    if not found:
+        raise SystemExit(f"--group: id {meal!r} does not match {pattern.pattern!r}")
+    return found.group(1) if pattern.groups else found.group(0)
+
+
 def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws: int, seed: int,
-            only: str = "") -> list[dict]:
+            only: str = "", group: str = "") -> list[dict]:
+    pattern = re.compile(group) if group else None
     loaded = {"<ref>": load_views(list(ref), targets) if isinstance(ref, list) else load(ref / "predictions.csv",
                                                                                          targets)}
     for name, folders in models.items():
@@ -161,15 +195,16 @@ def compare(ref: Path, models: dict[str, Path], targets: tuple[str, ...], draws:
         guess_err = [abs(t - mean_truth) for t in truth]
         ref_err = [abs(ref_data[i][1] - ref_data[i][0]) for i in ids]
         guess_mae = sum(guess_err) / len(ids)
+        labels = [group_of(i, pattern) for i in ids]
         for name in ("<ref>", *models):
             data = loaded[name][target]
             err = [abs(data[i][1] - data[i][0]) for i in ids]
             vs_ref = [e - r for e, r in zip(err, ref_err)]
             vs_guess = [e - g for e, g in zip(err, guess_err)]
-            lo_r, hi_r = paired_interval(vs_ref, draws, seed)
-            lo_g, hi_g = paired_interval(vs_guess, draws, seed)
+            lo_r, hi_r = paired_interval(vs_ref, draws, seed, labels)
+            lo_g, hi_g = paired_interval(vs_guess, draws, seed, labels)
             rows.append({
-                "target": target, "model": name, "n": len(ids), "dropped": dropped,
+                "target": target, "model": name, "n": len(ids), "groups": len(set(labels)), "dropped": dropped,
                 "mae": sum(err) / len(ids), "guess_mae": guess_mae,
                 "diff_vs_ref": sum(vs_ref) / len(ids), "ref_lo": lo_r, "ref_hi": hi_r,
                 "diff_vs_guess": sum(vs_guess) / len(ids), "guess_lo": lo_g, "guess_hi": hi_g,
@@ -190,6 +225,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--only", default="", help="keep only the meals whose id holds this text, to compare one "
                                                    "part of a set on its own")
+    parser.add_argument("--group", default="", help="regular expression whose first group names the portion a meal "
+                                                    "id belongs to; the interval then resamples whole portions "
+                                                    "(ECUSTFD: '^([a-z_]+\\d{3})')")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     models = {}
@@ -198,7 +236,7 @@ def main() -> None:
         if not sep:
             raise SystemExit(f"--model {spec!r}: give NAME=DIR")
         models[name] = [Path(f) for f in folder.split("+")]
-    rows = compare([Path(f) for f in str(args.ref).split("+")], models, tuple(args.targets.split(",")), args.draws, args.seed, args.only)
+    rows = compare([Path(f) for f in str(args.ref).split("+")], models, tuple(args.targets.split(",")), args.draws, args.seed, args.only, args.group)
     for row in rows:
         if row["model"] == "<ref>":
             row["model"] = args.ref_name

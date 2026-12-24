@@ -26,8 +26,8 @@ First seated 2026-12-09, on the cluster login node.
 - 6778495 gml-run-fpb-answer: the seat's jobs watcher.
 - 2026-12-24, Anton's two-view question: done, posted 654539188, RUN_LOG "a head that reads the top and the side
   photo together". Top and side together beat overhead alone on ECUSTFD weight by 7.3 g; two side photos did not.
-  Open: 7009450 (four ONNX models per ECUSTFD view) still to add to the RUN_LOG; offered fine-tuning the encoder
-  on both views, waiting on Anton. The builder's uncommitted fetch_nutrition5k_side.py duplicates ours (654514442).
+  7009450 is in the RUN_LOG: the published fine-tuned DINOv2-small, top photo alone, beats the two-view head
+  (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go.
 
 ## Tools, at the first seating
 

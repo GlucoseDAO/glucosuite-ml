@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_paired_compare.py`: `--group REGEX` resamples whole portions for the interval, for sets with
+  several photos of one portion (ECUSTFD), and the output gains a `groups` column with their count.
 - `scripts/onnx_export.py`: one checked way to write an ONNX file, used by every export here from now on.
   It runs the torch.export exporter (the TorchScript one is deprecated and warns since PyTorch 2.9), then reads
   the written file back: it runs it through onnxruntime and compares it with the model itself, on the example

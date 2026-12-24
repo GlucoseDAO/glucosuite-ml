@@ -1872,6 +1872,50 @@ encoder: only the head was trained.
 
 Data: `benchmark/food-two-view-pe-core-l14-v1/` in the data area (`summary.csv`, predictions per head and test).
 
+## Food: the published fine-tuned model on ECUSTFD, one view at a time (2026-12-24)
+
+Why: the two-view heads above train only a head on a frozen encoder. This run scores the models we already have,
+each on ECUSTFD's top photos alone and its side photos alone, so the two-view head can be read against them.
+
+- **Job:** 7009450, `score_food_onnx_unseen.py` (eb65295) with the `ecustfd-top` and `ecustfd-side` loaders, on
+  CPU, 9 hours for eight runs. Weight only, since ECUSTFD gives no nutrients.
+- **Models:** the published fine-tuned DINOv2-small, run finetune-dinov2-small-mm-all-v1
+  (https://huggingface.co/GlucoseDao/food-photo-nutrition-finetuned); its DINOv3-small twin, run
+  finetune-dinov3-small-mm-all-v1; and the frozen-encoder ONNX heads pe-core-all-v2 and dinov2-all-v2. None saw
+  ECUSTFD.
+- **Comparison:** `food_paired_compare.py --group '^([a-z_]+\d{3})'`, which resamples the 159 portions whole. The
+  reference is the two-view head of the section above, which reads the top and the side photo together.
+
+Weight error on 1,476 photo pairs; a negative difference means better than the two-view head:
+
+| Model and photo | Error | Against the two-view head |
+|---|---|---|
+| two-view head, top and side together (reference) | 59.8 g | — |
+| overhead-only head on the same frozen encoder | 67.2 g | +7.3 g [+1.4, +13.2] |
+| fine-tuned DINOv2-small, top photo | 48.7 g | -11.2 g [-17.9, -4.6] |
+| fine-tuned DINOv2-small, top and side averaged | 60.1 g | +0.3 g [-6.6, +7.5] |
+| fine-tuned DINOv2-small, side photo | 82.3 g | +22.4 g [+13.2, +32.9] |
+| fine-tuned DINOv3-small, top photo | 60.5 g | +0.7 g [-6.6, +8.2] |
+| fine-tuned DINOv3-small, side photo | 83.9 g | +24.1 g [+16.0, +32.9] |
+| frozen PE-Core-L ONNX heads, top photo | 141.0 g | +81.1 g |
+| frozen DINOv2-base ONNX heads, top photo | 172.2 g | +112.3 g |
+| guessing ECUSTFD's own mean | 76.0 g | — |
+
+The overhead-only head against the two-view head gives the same answer as `food_two_view.py`'s own interval, which
+is a check that the two tools agree.
+
+What it says: the published fine-tuned DINOv2-small, from the top photo alone, judges weight better than the
+two-view head on a frozen encoder. Its side photo is worse than guessing, and averaging the two photos throws away
+most of what the top photo gives. The two frozen ONNX models put roughly twice the true weight on these portions
+(median ratio 1.9 and 2.2), so their heads do not carry to ECUSTFD at all.
+
+What it does not say: whether the second view would help a fine-tuned encoder. The fine-tuned models were trained
+on other data than the two-view head (MM-Food among it), so the gap mixes the encoder's training with the number
+of views. The test that separates them is a fine-tune that reads both views, which is not run.
+
+Data: `benchmark/food-unseen-ecustfd-{top,side}-<model>-v1/` and
+`benchmark/food-two-view-pe-core-l14-v1/vs-finetuned-ecustfd.csv` in the data area.
+
 ## The new ONNX exporter, checked on a model we already published (builder, 2026-12-24)
 
 Why: `finetune_food_encoder.py` wrote its ONNX file with PyTorch's TorchScript exporter, which is deprecated and

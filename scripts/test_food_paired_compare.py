@@ -138,3 +138,33 @@ def test_compare_takes_several_views_as_one_model(tmp_path):
     assert both["n"] == 3 and one["mae"] == pytest.approx((10 + 10 + 1) / 3)
     assert both["mae"] == pytest.approx((0 + 8 + 1) / 3)
     assert both["diff_vs_ref"] == pytest.approx(both["mae"] - one["mae"])
+
+
+def test_group_resamples_whole_portions(tmp_path):
+    """Ten portions, each photographed ten times, where a portion's photos all err alike: resampling photos one by
+    one counts 100 independent answers and gives too narrow an interval; resampling portions counts ten."""
+    import random as _random
+
+    rng = _random.Random(1)
+    rows_a, rows_b = [], []
+    for p in range(10):
+        shift = rng.uniform(-20, 20)  # this portion's own difference between the two models
+        for k in range(10):
+            truth = 100 + p
+            rows_a.append([f"bowl{p:03d}({k})", truth, truth + 30])
+            rows_b.append([f"bowl{p:03d}({k})", truth, truth + 30 + shift + rng.uniform(-1, 1)])
+    a = _write(tmp_path / "ga", ["id", "mass", "pred_mass"], rows_a)
+    b = _write(tmp_path / "gb", ["id", "mass", "pred_mass"], rows_b)
+    flat = next(r for r in compare(a, {"b": b}, ("mass",), 1000, 0) if r["model"] == "b")
+    grouped = next(r for r in compare(a, {"b": b}, ("mass",), 1000, 0, group=r"^([a-z_]+\d{3})")
+                   if r["model"] == "b")
+    assert flat["groups"] == 100 and grouped["groups"] == 10
+    assert grouped["diff_vs_ref"] == pytest.approx(flat["diff_vs_ref"])
+    assert grouped["ref_hi"] - grouped["ref_lo"] > 2 * (flat["ref_hi"] - flat["ref_lo"])
+    _check_relations(compare(a, {"b": b}, ("mass",), 300, 0, group=r"^([a-z_]+\d{3})"))
+
+
+def test_group_that_does_not_match_an_id_refuses(tmp_path):
+    a = _write(tmp_path / "gc", ["id", "mass", "pred_mass"], [["bowl001(1)", 10, 12], ["Odd-1", 10, 12]])
+    with pytest.raises(SystemExit, match="does not match"):
+        compare(a, {}, ("mass",), 50, 0, group=r"^([a-z_]+\d{3})")
