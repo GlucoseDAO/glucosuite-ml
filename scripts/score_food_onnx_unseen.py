@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["onnxruntime", "numpy>=2.0", "pillow", "pandas>=2.2", "xlrd"]
+# dependencies = ["onnxruntime", "numpy>=2.0", "pillow", "pandas>=2.2", "python-calamine"]
 # ///
 """Score an exported food model on a whole dataset it never trained on (the owner's major rule, CLAUDE.md §8).
 
@@ -21,6 +21,11 @@ Datasets (`--dataset`), each read by a loader into one row per photo with the tr
 - danish-carbs, danish-carbs-ref: the Danish meals shot plain and with a reference object (the folder holding the
   `pairs.csv` that `food_reference_pairs.py build` writes); carbs counted by hand for every dish, mass for the
   weighed ones only. `-ref` reads the photo with the reference object.
+- ecustfd-top, ecustfd-side: ECUSTFD (the folder holding `density.xls` and `JPEGImages/`), 19 single foods shot on
+  a phone in pairs, a top view `NAMEnnnT(k).JPG` and a side view `NAMEnnnS(k).JPG` of one portion, each portion
+  weighed (`density.xls`, one sheet per food; a `mix` portion holds two foods and weighs their sum). Mass only. The
+  id is the portion and its pair, `apple001(3)`, the same in both views, so `food_paired_compare.py` reads the two
+  views meal by meal and `DIR+DIR` averages them.
 
 Every photo with a truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
 run through the ONNX file as it is; nothing is fitted on this data. Per output: the mean absolute error with a 95 %
@@ -35,6 +40,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -50,7 +56,7 @@ def load_dfood(folder: Path):
     """DFood-TJ F-Nutr: one row per photo (id, path, carbs, fat, protein, kcal) and the count of truth rows with no
     photo."""
     import pandas as pd
-    truth = pd.read_excel(folder / "truth/truth.xls").dropna(subset=["Image ID"])
+    truth = pd.read_excel(folder / "truth/truth.xls", engine="calamine").dropna(subset=["Image ID"])
     rows, missing = [], 0
     for _, r in truth.iterrows():
         path = folder / "img" / f"{int(r['Image ID']):06d}.png"
@@ -126,9 +132,55 @@ def load_danish(folder: Path, view: str = "plain"):
     return rows, {f"dishes dropped: {k}": v for k, v in sorted(dropped.items())}
 
 
+ECUSTFD_PHOTO = re.compile(r"^(?P<portion>[a-z_]+\d{3})(?P<view>[TS])\((?P<pair>\d+)\)\.jpe?g$", re.IGNORECASE)
+
+
+def ecustfd_rows(weights: list[tuple[str, float]], names: list[str], view: str):
+    """ECUSTFD's photos paired and weighed: WEIGHTS is (portion, grams) per food row of `density.xls` (a `mix`
+    portion has two rows, summed), NAMES the files of `JPEGImages/`. One row per pair, id `PORTION(PAIR)`, its VIEW
+    (`T` top, `S` side) photo's name and the portion's grams. A name that does not parse, a pair whose portion is not
+    weighed, and a pair that lacks its other view are dropped and counted, so both views score the same pairs."""
+    grams: dict[str, float] = {}
+    for portion, g in weights:
+        grams[portion.lower()] = grams.get(portion.lower(), 0.0) + float(g)
+    seen: dict[tuple[str, int], dict[str, str]] = {}
+    dropped = Counter()
+    for name in names:
+        m = ECUSTFD_PHOTO.match(name)
+        if not m:
+            dropped["photos whose name does not parse"] += 1
+            continue
+        seen.setdefault((m["portion"].lower(), int(m["pair"])), {})[m["view"].upper()] = name
+    rows = []
+    for (portion, pair), views in sorted(seen.items()):
+        if portion not in grams:
+            dropped["pairs whose portion is not weighed"] += 1
+            continue
+        if set(views) != {"T", "S"}:
+            dropped["pairs lacking their other view"] += 1
+            continue
+        rows.append({"id": f"{portion}({pair})", "name": views[view], "mass": grams[portion]})
+    return rows, {f"dropped: {k}": v for k, v in sorted(dropped.items())}
+
+
+def load_ecustfd(folder: Path, view: str):
+    """ECUSTFD from its folder (`density.xls`, one sheet per food, and `JPEGImages/`), read by `ecustfd_rows`."""
+    from python_calamine import CalamineWorkbook
+    book = CalamineWorkbook.from_path(str(folder / "density.xls"))
+    weights = []
+    for sheet in book.sheet_names:
+        header, *table = book.get_sheet_by_name(sheet).to_python()
+        at = {h: k for k, h in enumerate(header)}
+        weights += [(str(r[at["id"]]), float(r[at["weight(g)"]])) for r in table if r[at["id"]] not in ("", None)]
+    rows, counts = ecustfd_rows(weights, sorted(p.name for p in (folder / "JPEGImages").iterdir()), view)
+    return [{"id": r["id"], "path": folder / "JPEGImages" / r["name"], "mass": r["mass"]} for r in rows], counts
+
+
 LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)"),
            "danish-carbs": (load_danish, "Danish carbs set, plain photos"),
-           "danish-carbs-ref": (lambda f: load_danish(f, "ref"), "Danish carbs set, photos with a reference object")}
+           "danish-carbs-ref": (lambda f: load_danish(f, "ref"), "Danish carbs set, photos with a reference object"),
+           "ecustfd-top": (lambda f: load_ecustfd(f, "T"), "ECUSTFD, top views"),
+           "ecustfd-side": (lambda f: load_ecustfd(f, "S"), "ECUSTFD, side views")}
 
 
 DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json

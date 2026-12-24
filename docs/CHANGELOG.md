@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/score_food_onnx_unseen.py`: `--dataset ecustfd-top` and `ecustfd-side` read ECUSTFD, the set that
+  photographs each weighed portion from the top and from the side as a pair. Both views carry the same id, so
+  `food_paired_compare.py` compares them meal by meal; a pair missing one view is dropped from both, counted. The
+  Excel sheets of DFood-TJ and ECUSTFD are now read with calamine, since pandas' xlrd engine is deprecated.
 - `scripts/photo_read.py`: a photo is read upright, as its EXIF tag asks and as every viewer shows it. Pillow's
   `Image.open` does not turn it, so `score_food_onnx_unseen.py` and `food_encoder_embed.py` had been feeding
   models sideways plates: 94 of the 238 Danish home-meal photos of the reference-object run carry a turn. Both

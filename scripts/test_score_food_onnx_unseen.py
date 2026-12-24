@@ -163,3 +163,36 @@ def test_danish_reads_either_view_and_leaves_unweighed_mass_unknown(tmp_path):
     assert [r["path"].name for r in ref] == ["1r.jpeg", "2r.jpeg", "3r.jpeg"]
     assert [r["carbs"] for r in ref] == [19.3, 12.0, 9.0]
     assert math.isnan(ref[0]["mass"]) and [r["mass"] for r in ref[1:]] == [150.0, 90.0]
+
+
+def test_ecustfd_pairs_the_two_views_sums_a_mix_and_counts_what_it_drops():
+    from score_food_onnx_unseen import ecustfd_rows
+    weights = [("apple001", 244.5), ("mix001", 219.0), ("mix001", 197.9), ("egg002", 62.0)]
+    names = ["apple001T(1).JPG", "apple001S(1).JPG", "apple001T(2).JPG",  # pair 2 has no side view
+             "mix001S(1).JPG", "mix001T(1).JPG", "egg002s(3).JPG", "egg002T(3).JPG",  # a lower-case view letter
+             "pear009T(1).JPG", "pear009S(1).JPG",  # a portion the sheet does not weigh
+             "README.md"]
+    top, counts = ecustfd_rows(weights, names, "T")
+    side, side_counts = ecustfd_rows(weights, names, "S")
+    assert [r["id"] for r in top] == [r["id"] for r in side] == ["apple001(1)", "egg002(3)", "mix001(1)"]
+    assert [r["name"] for r in top] == ["apple001T(1).JPG", "egg002T(3).JPG", "mix001T(1).JPG"]
+    assert [r["name"] for r in side] == ["apple001S(1).JPG", "egg002s(3).JPG", "mix001S(1).JPG"]
+    assert [r["mass"] for r in top] == [244.5, 62.0, 219.0 + 197.9]
+    assert counts == side_counts == {"dropped: pairs lacking their other view": 1,
+                                     "dropped: pairs whose portion is not weighed": 1,
+                                     "dropped: photos whose name does not parse": 1}
+
+
+def test_ecustfd_real_views_share_every_id_and_weigh_every_pair():
+    import os
+    from pathlib import Path
+
+    from score_food_onnx_unseen import load_ecustfd
+    folder = Path(os.environ.get("FOOD_DIR", "/nonexistent")) / "ecustfd/master/ECUSTFD-resized--master"
+    if not (folder / "density.xls").is_file():
+        pytest.skip("set FOOD_DIR to the data area food/ holding ECUSTFD")
+    top, _ = load_ecustfd(folder, "T")
+    side, _ = load_ecustfd(folder, "S")
+    assert top and [r["id"] for r in top] == [r["id"] for r in side]
+    assert all(t["mass"] == s["mass"] > 0 for t, s in zip(top, side))
+    assert all(t["path"].is_file() and s["path"].is_file() and t["path"] != s["path"] for t, s in zip(top, side))
