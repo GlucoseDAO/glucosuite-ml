@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finetune_food_encoder.py`: two faults that would have distorted the rendered-photo comparison before
+  it ran, both found by glucowatch/gluco-astra reading the script (654685510). A folder of extra photos may now
+  carry a `group` column naming the dish each photo shows, so twelve rendered views of one plate stay on one side
+  of the split instead of becoming twelve dishes; with no such column every photo is its own group, as before.
+  And each training dataset is now split on its own (`held_back`), so adding a dataset to a run cannot move which
+  dishes of the others are held back: a run with rendered photos added and the real-only run it is compared with
+  fit on the same real dishes. Both guards were checked by breaking the code they guard.
 - `scripts/food_datasets.py`: a `kaggle` route. Each slug in `ref` (one, or a list for a set split in parts) comes
   through the kaggle CLI with the machine's token, is checked to be a zip and is unpacked. With no token it is still
   refused, with the page to open. NutritionVerse-Synth is in the list, CC BY-NC-SA 4.0.

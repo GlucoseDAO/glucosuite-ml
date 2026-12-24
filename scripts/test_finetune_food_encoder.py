@@ -75,3 +75,44 @@ def test_mm_food_names_a_recipe_folder_and_drops_near_duplicates(tmp_path):
     assert frame["mass"].null_count() == len(kept)
     with pytest.raises(SystemExit, match="ids to drop not in labels.csv"):
         mm_food(tmp_path, "foodcom", frozenset({"fc9"}))
+
+
+def test_mm_food_keeps_a_plates_views_in_one_group(tmp_path):
+    """Several photos of one rendered scene share a group, so the split cannot put one view in the fit set and
+    another in the held-back set, which would let the model see the plate it is judged on."""
+    from PIL import Image
+
+    from finetune_food_encoder import mm_food
+    (tmp_path / "img").mkdir()
+    rows = [("s0_v0", "s0"), ("s0_v1", "s0"), ("s1_v0", "s1")]
+    for i, _ in rows:
+        Image.new("RGB", (64, 64)).save(tmp_path / "img" / f"{i}.jpg")
+    (tmp_path / "labels.csv").write_text("id,group,mass,kcal,carbs,protein,fat\n"
+                                         + "".join(f"{i},{g},100,200,10,5,3\n" for i, g in rows))
+    frame, _ = mm_food(tmp_path, "nvsynth")
+    assert frame["group"].to_list() == ["nvsynth/s0", "nvsynth/s0", "nvsynth/s1"]
+
+
+def test_a_dataset_added_does_not_move_another_datasets_held_back_dishes(tmp_path):
+    """The point of splitting each dataset on its own: a run with rendered photos added and the real-only run it is
+    compared with must fit on the same real dishes, or the comparison measures the split as well as the data."""
+    from finetune_food_encoder import held_back
+    real_sets = ["n5k_train"] * 60
+    real_groups = [f"d{i // 3}" for i in range(60)]  # 20 real dishes, 3 photos each
+    alone = held_back(real_sets, real_groups, 0.1, 7)
+    added_sets = real_sets + ["nvsynth_train"] * 120
+    added_groups = real_groups + [f"s{i // 12}" for i in range(120)]
+    both = held_back(added_sets, added_groups, 0.1, 7)
+    assert {g for s, g in both if s == "n5k_train"} == {g for s, g in alone}
+    assert len({g for s, g in both if s == "nvsynth_train"}) == 1  # a tenth of 10 scenes
+    assert all(s in {"n5k_train", "nvsynth_train"} for s, _ in both)
+
+
+def test_held_back_tells_apart_two_datasets_with_the_same_dish_name(tmp_path):
+    """Two datasets may both name a dish `d0`; held_back keys on the pair, so holding one back does not hold the
+    other's back with it."""
+    from finetune_food_encoder import held_back
+    sets = ["a_train"] * 30 + ["b_train"] * 30
+    groups = [f"d{i % 10}" for i in range(30)] + [f"d{i % 10}" for i in range(30)]
+    held = held_back(sets, groups, 0.1, 7)
+    assert len(held) == 2 and len({s for s, _ in held}) == 2

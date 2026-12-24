@@ -11,11 +11,13 @@ The frozen-encoder heads did not carry to food they never saw (DFood-TJ, CGMacro
 encoder itself trains. Photos and labels are `food_encoder_embed.photos(omni=True)` and `food_encoder_heads.labels`:
 every training photo of Nutrition5k, NutritionVerse, the Food Portion Benchmark (weight only) and OmniFood8K, and with
 `--mmfood` a sample of MM-Food-100K (`fetch_mm_food_photos.py`; a big model's estimates, one group per photo), with
-`--extra NAME=DIR` recipe photos in the same shape (`fetch_recipe_photos.py`; per-serving labels), and `--drop ID`
+`--extra NAME=DIR` recipe photos in the same shape (`fetch_recipe_photos.py`; per-serving labels) or rendered scenes
+(`food_nvsynth_pack.py`, whose `group` column keeps a plate's views together), and `--drop ID`
 leaving out a photo that nearly duplicates a never-seen test set. Each
 of the five outputs (mass g, kcal, carbs, protein, fat g) is learned on the log scale, log1p of the value, centred
 and scaled by the training photos', with a Huber loss counted only where that photo has that label. A tenth of the
-training dishes (by group, seed 7) is held back to report progress; the four datasets' own test photos are scored
+dishes of each training dataset (by group, seed 7, each dataset split on its own so adding one does not move
+another's held-back dishes) is held back to report progress; the four datasets' own test photos are scored
 once, at the end, never used to choose anything. Training: AdamW, encoder at `--lr` and head at 20 times that,
 cosine decay, `--epochs`, mixed precision (float16 autocast, the 2080 Ti has no bfloat16), random resized crops of
 224 px (scale 0.5 to 1) and flips; evaluation and export use DINOv2's own preparation (short side 256, centre 224).
@@ -49,10 +51,16 @@ PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic", "mean": MEAN, "s
 def mm_food(folder: Path, name: str = "mm", drop: frozenset[str] = frozenset()
             ) -> tuple[pl.DataFrame, dict[tuple[str, str], Path]]:
     """A photo folder in MM-Food's shape (`img/<id>.jpg`, `labels.csv`), as `fetch_mm_food_photos.py` or
-    `fetch_recipe_photos.py` write it, as training rows (set `<name>_train`, one group per photo) and their paths. Ids
+    `fetch_recipe_photos.py` write it, as training rows (set `<name>_train`) and their paths. Ids
     in `drop` (near-duplicates of a never-seen test set) are left out; refuses a photo listed and missing, and an id to
-    drop the folder does not hold, so a typo cannot leave a duplicate in. Labels there are estimates, not weighed food."""
-    t = pl.read_csv(folder / "labels.csv", schema_overrides={"id": pl.Utf8, **{c: pl.Float64 for c in TARGETS}})
+    drop the folder does not hold, so a typo cannot leave a duplicate in. Labels there are estimates, not weighed food.
+
+    A `group` column, where the folder has one, names the dish each photo shows, so several photos of one plate stay
+    on one side of the split (`food_nvsynth_pack.py` writes the rendered scene's id there). With no such column every
+    photo is its own group, which is right for a folder of unrelated photos and wrong for several views of one dish.
+    """
+    t = pl.read_csv(folder / "labels.csv",
+                    schema_overrides={"id": pl.Utf8, "group": pl.Utf8, **{c: pl.Float64 for c in TARGETS}})
     absent = sorted(drop - set(t["id"]))
     if absent:
         raise SystemExit(f"{folder}: ids to drop not in labels.csv: {absent}")
@@ -64,7 +72,8 @@ def mm_food(folder: Path, name: str = "mm", drop: frozenset[str] = frozenset()
     missing = [str(p) for p in path.values() if not p.is_file()]
     if missing:
         raise SystemExit(f"{len(missing)} photos missing in {folder}, first {missing[:3]}")
-    frame = t.select(pl.lit(key).alias("set"), "id", (f"{name}/" + pl.col("id")).alias("group"), *TARGETS)
+    dish = pl.col("group") if "group" in t.columns else pl.col("id")
+    frame = t.select(pl.lit(key).alias("set"), "id", (f"{name}/" + dish).alias("group"), *TARGETS)
     return frame, path
 
 
@@ -72,6 +81,20 @@ def split_groups(groups: list[str], frac: float, seed: int) -> set[str]:
     """A fixed share of groups (dishes), never a share of photos, so no dish sits on both sides."""
     uniq = np.array(sorted(set(groups)))
     return set(np.random.default_rng(seed).permutation(uniq)[: int(round(len(uniq) * frac))])
+
+
+def held_back(sets: list[str], groups: list[str], frac: float, seed: int) -> set[tuple[str, str]]:
+    """The dishes held back to report progress, each dataset split on its own.
+
+    Splitting every dataset together would let a dataset added to a run move which dishes of the others are held
+    back, and then a run with more data and the run it is compared with no longer fit on the same real dishes. Here
+    the held-back dishes of a dataset depend on that dataset and the seed alone.
+    """
+    out: set[tuple[str, str]] = set()
+    for s in sorted(set(sets)):
+        own = [g for t, g in zip(sets, groups, strict=True) if t == s]
+        out |= {(s, g) for g in split_groups(own, frac, seed)}
+    return out
 
 
 def target_scale(y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -133,9 +156,10 @@ def main():
     if drop - dropped:
         raise SystemExit(f"--drop ids in no --extra folder: {sorted(drop - dropped)}")
     train = lab.filter(pl.col("set").str.ends_with("_train"))
-    held = split_groups(train["group"].to_list(), 0.1, args.seed)
-    fit = train.filter(~pl.col("group").is_in(list(held)))
-    val = train.filter(pl.col("group").is_in(list(held)))
+    held = held_back(train["set"].to_list(), train["group"].to_list(), 0.1, args.seed)
+    pair = pl.col("set") + "\x00" + pl.col("group")
+    keys = sorted(f"{s}\x00{g}" for s, g in held)
+    fit, val = train.filter(~pair.is_in(keys)), train.filter(pair.is_in(keys))
     y_fit = fit.select(TARGETS).to_numpy().astype(np.float64)
     mu, sd = target_scale(y_fit)
     print(f"fit {fit.height} photos, val {val.height}, labelled per output {dict(zip(TARGETS, (~np.isnan(y_fit)).sum(0).tolist()))}", flush=True)
