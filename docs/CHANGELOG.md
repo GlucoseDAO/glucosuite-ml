@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_n5k_side_frames.py`: a stream the bucket holds with no bytes (HTTP 416) is recorded as `empty`,
+  not as an error to retry; one of 11,264 Nutrition5k side streams is such.
 - `scripts/food_two_view.py`: heads that read a dish's overhead and side photos together, against the overhead
   photo alone (the control), a side photo alone, and two side photos (the control for having two pictures at
   all). Trained on Nutrition5k, scored on its test dishes and on ECUSTFD's top and side pairs, with intervals

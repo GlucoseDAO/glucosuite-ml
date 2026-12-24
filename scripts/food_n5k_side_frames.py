@@ -17,9 +17,10 @@ text file with one dish id a line. `--rotate` turns every frame; it is off by de
 not turned alike (in a sample, camera C showed the plate upside down and camera B upright).
 
 Written to OUT_DIR: `dish_ID/camera_X.jpg` and `manifest.csv` (dish, camera, status, bytes, path), where status is
-`ok`, `missing` (the bucket has no such stream: not every dish has all four cameras), `undecodable` (no whole frame
+`ok`, `missing` (the bucket has no such stream: not every dish has all four cameras), `empty` (the stream is there
+but holds no bytes, which the server answers with 416), `undecodable` (no whole frame
 in `--max-bytes`) or `error: <kind>` (the request failed; run again to retry it). A run again skips every pair the
-manifest already holds as `ok` or `missing` and retries the rest. `photos.csv` (set `n5k_side`, id
+manifest already holds as `ok`, `missing` or `empty` and retries the rest. `photos.csv` (set `n5k_side`, id
 `dish_ID/camera_X`, path) lists the frames for `food_encoder_embed.py --photos`.
 """
 from __future__ import annotations
@@ -33,7 +34,7 @@ from pathlib import Path
 BUCKET = "https://storage.googleapis.com/nutrition5k_dataset/nutrition5k_dataset/imagery/side_angles"
 CAMERAS = ("A", "B", "C", "D")
 FIELDS = ["dish", "camera", "status", "bytes", "path"]
-DONE = {"ok", "missing"}
+DONE = {"ok", "missing", "empty"}
 
 
 def stream_url(dish: str, camera: str) -> str:
@@ -66,6 +67,9 @@ def fetch_one(get, dish: str, camera: str, out: Path, first: int, most: int, rot
             return row
         if code == 404:
             row["status"] = "missing"
+            return row
+        if code == 416:  # the server holds the stream but it has no bytes to give: an empty video
+            row["status"] = "empty"
             return row
         if code not in (200, 206):
             row["status"] = f"error: http {code}"

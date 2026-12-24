@@ -72,8 +72,11 @@ def test_missing_streams_and_failed_requests_are_told_apart(tmp_path):
 
     def broken(url, last):
         raise ConnectionError("proxy down")
-    rows = [fetch_one(g, "dish_1", "B", tmp_path, 100, 200, 0) for g in (gone, refused, broken)]
-    assert [r["status"] for r in rows] == ["missing", "error: http 403", "error: ConnectionError"]
+
+    def empty(url, last):
+        return 416, b""
+    rows = [fetch_one(g, "dish_1", "B", tmp_path, 100, 200, 0) for g in (gone, refused, broken, empty)]
+    assert [r["status"] for r in rows] == ["missing", "error: http 403", "error: ConnectionError", "empty"]
 
 
 def test_a_second_run_keeps_ok_and_missing_and_lists_only_ok_frames(tmp_path):
