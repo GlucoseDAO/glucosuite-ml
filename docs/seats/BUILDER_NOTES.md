@@ -83,6 +83,19 @@ roles `trainer` and `runner`. First seated 2026-12-09.
 - Classifiers (face expression, the watch exercise model) get nothing: "usually out by" means nothing for a
   probability, and inventing a shape for it would be worse than the silence.
 
+## Photos were read sideways (found 2026-12-23 night, fixed 6a98072)
+
+- Pillow does not apply a photo's EXIF turn; browsers do. The food scorer, the encoder embedder and the HEIC
+  conversion all read flat, so 94 of the 238 Danish photos went into the models sideways. Found only because the
+  browser check disagreed with Python by up to 28 % on a phone photo, which I first blamed on resampling.
+- Everything now goes through `scripts/photo_read.py`. The Danish run was redone upright (jobs 7008990, 7009071):
+  every line moved by less than its own interval, so the reference-object answer stands (RUN_LOG 802deb3).
+- The Danish set is the only one of ours with turned photos; every other food set is tag-1 in a 300-photo sample.
+  The app already hands the model the turned pixels (glucowatch/lead, 654495435).
+- Two habits this earns: when the browser and Python disagree, check what each one is looking at before blaming
+  how it was resized; and when re-running for comparison, pass `--precision float32` where the first run used it
+  (the heads refused the mixed build, which is the guard working).
+
 ## Jobs not of this repository's prefix
 
 - `6778293 food-r1` (running, gpu10) and `6778294 food-ft-fpb` (afterany on it): submitted by glucowatch's builder,
