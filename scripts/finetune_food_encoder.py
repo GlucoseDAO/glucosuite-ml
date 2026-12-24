@@ -13,7 +13,8 @@ every training photo of Nutrition5k, NutritionVerse, the Food Portion Benchmark 
 `--mmfood` a sample of MM-Food-100K (`fetch_mm_food_photos.py`; a big model's estimates, one group per photo), with
 `--extra NAME=DIR` recipe photos in the same shape (`fetch_recipe_photos.py`; per-serving labels) or rendered scenes
 (`food_nvsynth_pack.py`, whose `group` column keeps a plate's views together), and `--drop ID`
-leaving out a photo that nearly duplicates a never-seen test set. Each
+leaving out a photo that nearly duplicates a never-seen test set. `--only SET` trains on the named training sets
+alone, for a model fitted on one source of food and then judged on another. Each
 of the five outputs (mass g, kcal, carbs, protein, fat g) is learned on the log scale, log1p of the value, centred
 and scaled by the training photos', with a Huber loss counted only where that photo has that label. A tenth of the
 dishes of each training dataset (by group, seed 7, each dataset split on its own so adding one does not move
@@ -83,6 +84,18 @@ def split_groups(groups: list[str], frac: float, seed: int) -> set[str]:
     return set(np.random.default_rng(seed).permutation(uniq)[: int(round(len(uniq) * frac))])
 
 
+def keep_only(train: pl.DataFrame, only: list[str]) -> pl.DataFrame:
+    """The training rows of the named sets alone, for a run fitted on one source of food.
+
+    A name no training set here carries is refused rather than quietly dropped: a typo would otherwise train the
+    model on a different set of photos than the run's own command line says.
+    """
+    absent = sorted(set(only) - set(train["set"]))
+    if absent:
+        raise SystemExit(f"--only names no training set here: {absent}; this run has {sorted(set(train['set']))}")
+    return train.filter(pl.col("set").is_in(sorted(set(only))))
+
+
 def held_back(sets: list[str], groups: list[str], frac: float, seed: int) -> set[tuple[str, str]]:
     """The dishes held back to report progress, each dataset split on its own.
 
@@ -120,6 +133,10 @@ def main():
                         help="also train on this folder in MM-Food's shape (recipe photos, fetch_recipe_photos.py); repeatable")
     parser.add_argument("--drop", action="append", default=[], metavar="ID",
                         help="leave this photo id out of the --extra folders (a near-duplicate of a never-seen set); repeatable")
+    parser.add_argument("--only", action="append", default=[], metavar="SET",
+                        help="train on these training sets alone (by their `set` name, e.g. nvsynth_train), the "
+                             "others loaded but not trained on; the test photos are scored as always. Repeatable. "
+                             "For a model fitted on one source alone, to see what it carries to food of another kind")
     parser.add_argument("--export-only", action="store_true",
                         help="skip training: export and score the model.pt already in OUT_DIR (a run whose export failed)")
     args = parser.parse_args()
@@ -156,6 +173,9 @@ def main():
     if drop - dropped:
         raise SystemExit(f"--drop ids in no --extra folder: {sorted(drop - dropped)}")
     train = lab.filter(pl.col("set").str.ends_with("_train"))
+    if args.only:
+        train = keep_only(train, args.only)
+        print(f"--only: training on {sorted(set(train['set']))}, {train.height} photos", flush=True)
     held = held_back(train["set"].to_list(), train["group"].to_list(), 0.1, args.seed)
     pair = pl.col("set") + "\x00" + pl.col("group")
     keys = sorted(f"{s}\x00{g}" for s, g in held)

@@ -116,3 +116,18 @@ def test_held_back_tells_apart_two_datasets_with_the_same_dish_name(tmp_path):
     groups = [f"d{i % 10}" for i in range(30)] + [f"d{i % 10}" for i in range(30)]
     held = held_back(sets, groups, 0.1, 7)
     assert len(held) == 2 and len({s for s, _ in held}) == 2
+
+
+def test_only_keeps_the_named_training_sets_and_refuses_a_name_with_no_photos():
+    """`--only` is how a model is fitted on one source alone, to see what it carries to food of another kind. A
+    misspelled name must stop the run: silently training on everything would answer a different question."""
+    import polars as pl
+
+    from finetune_food_encoder import keep_only
+    train = pl.DataFrame({"set": ["n5k_train"] * 3 + ["nvsynth_train"] * 2,
+                          "id": list("abcde"), "group": list("abcde")})
+    kept = keep_only(train, ["nvsynth_train"])
+    assert kept["id"].to_list() == ["d", "e"] and set(kept["set"]) == {"nvsynth_train"}
+    assert keep_only(train, ["nvsynth_train", "n5k_train"]).height == 5
+    with pytest.raises(SystemExit, match="names no training set here"):
+        keep_only(train, ["nvsynth-train"])
