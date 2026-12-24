@@ -24,6 +24,12 @@ First seated 2026-12-09, on the cluster login node.
 - 6778293 food-r1 (not `gml-`, the seat's job watcher does not see it): one-shot watcher armed.
 - 6778294 food-ft-fpb (likewise): one-shot watcher armed.
 - 6778495 gml-run-fpb-answer: the seat's jobs watcher.
+- 2026-12-24, Anton's two-view question (654511182, 654513096: "if you averaged than your experiment is shit"):
+  7009450 scores four models on ECUSTFD top and side alone (the per-view baseline); 7009634 fetches one frame per
+  side camera of the 2,818 Nutrition5k dishes (food_n5k_side_frames.py); 7009635, after it, embeds them and
+  ECUSTFD with PE-Core-L on gpu9 and runs food_two_view.py (overhead, side, two_sides, both). Report the `both`
+  head against `overhead` and `two_sides` on ECUSTFD to Anton in the food topic. The builder's uncommitted
+  fetch_nutrition5k_side.py duplicates the fetcher: asked it to drop it (654514442).
 
 ## Tools, at the first seating
 
