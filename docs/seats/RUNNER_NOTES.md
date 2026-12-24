@@ -27,7 +27,8 @@ First seated 2026-12-09, on the cluster login node.
 - 2026-12-24, Anton's two-view question: done, posted 654539188, RUN_LOG "a head that reads the top and the side
   photo together". Top and side together beat overhead alone on ECUSTFD weight by 7.3 g; two side photos did not.
   7009450 is in the RUN_LOG: the published fine-tuned DINOv2-small, top photo alone, beats the two-view head
-  (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go.
+  (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go. Its ONNX goes through
+  onnx_export.export with two inputs (builder 654648523: it ties their batch axis; the manifest shape is to agree).
 
 ## Tools, at the first seating
 
