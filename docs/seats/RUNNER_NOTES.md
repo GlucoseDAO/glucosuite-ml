@@ -30,7 +30,9 @@ First seated 2026-12-09, on the cluster login node.
   (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go. Its ONNX goes through
   onnx_export.export with two inputs (builder 654648523: it ties their batch axis; the manifest shape is to agree).
   Also offered (654684745): fetch NutritionVerse-Synth (Kaggle, ~115 GB, rendered, exact mass) into the fine-tune,
-  scored on ECUSTFD, ACETADA, DFood; waiting on his go.
+  scored on ECUSTFD, ACETADA, DFood. Anton said go (654685139). The builder fetches and trains the three runs;
+  mine is the transfer check: the published DINOv2-small on a rendered sample against the same foods in
+  NutritionVerse-Real, once the builder's download lands (folder food/nutritionverse-synth, 98fb648).
 
 ## Tools, at the first seating
 
