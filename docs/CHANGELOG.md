@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_two_view.py`: heads that read a dish's overhead and side photos together, against the overhead
+  photo alone (the control), a side photo alone, and two side photos (the control for having two pictures at
+  all). Trained on Nutrition5k, scored on its test dishes and on ECUSTFD's top and side pairs, with intervals
+  over dishes or portions rather than photos.
+- `scripts/food_n5k_side_frames.py`: one still frame from each side camera of a Nutrition5k dish, from the first
+  few hundred kilobytes of its video (an HTTP range request) rather than the 192 GB of streams, each pair's
+  outcome kept in a manifest (`ok`, `missing`, `undecodable`, `error`) and a run again retrying only what failed.
+  It feeds a model that reads the overhead and a side photo together (Anton's question, 2026-12-24).
 - `scripts/score_food_onnx_unseen.py`: `--dataset ecustfd-top` and `ecustfd-side` read ECUSTFD, the set that
   photographs each weighed portion from the top and from the side as a pair. Both views carry the same id, so
   `food_paired_compare.py` compares them meal by meal; a pair missing one view is dropped from both, counted. The
