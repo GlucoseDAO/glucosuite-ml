@@ -33,6 +33,8 @@ First seated 2026-12-09, on the cluster login node.
   scored on ECUSTFD, ACETADA, DFood. Anton said go (654685139). The builder fetches and trains the three runs;
   mine is the transfer check: the published DINOv2-small on a rendered sample against the same foods in
   NutritionVerse-Real, once the builder's download lands (folder food/nutritionverse-synth, 98fb648).
+  Offered (654688010): pass barcode lookup via Open Food Facts to glucowatch's lead, and test OFF's
+  nutrition-extractor on label photos; waiting on Anton's pick.
 
 ## Tools, at the first seating
 
