@@ -11,6 +11,14 @@ Newest first.
   And each training dataset is now split on its own (`held_back`), so adding a dataset to a run cannot move which
   dishes of the others are held back: a run with rendered photos added and the real-only run it is compared with
   fit on the same real dishes. Both guards were checked by breaking the code they guard.
+- `scripts/food_nvsynth_pack.py`: NutritionVerse-Synth's rendered scenes packed as training photos in MM-Food's
+  shape, so the fine-tune reads them with `--extra nvsynth=DIR` and nothing else changes. A scene's weight is the
+  sum of its objects' grams, which the scanned foods' own names carry (`id_104_chocolate_granola_bar_35g` is 35 g),
+  and its nutrients are those grams' worth, per gram, from NutritionVerse-Real's dish table — which is exactly
+  consistent, a food's kcal a gram being the same in every row, and the tool refuses the table if that stops
+  being true. It also refuses a scan whose name carries no weight and a plate with no food on it, rather than
+  writing a row that is quietly short. The `group` column is the scene, so a plate's four views cannot straddle
+  the split. CC BY-NC-SA 4.0: non-commercial and share-alike.
 - `scripts/finetune_food_encoder.py`: `--only SET` trains on the named training sets alone, which is how a model
   is fitted on rendered photos alone and then judged on real ones. A name no training set carries stops the run.
 - `scripts/food_datasets.py`: a `kaggle` route. Each slug in `ref` (one, or a list for a set split in parts) comes

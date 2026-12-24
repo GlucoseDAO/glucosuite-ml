@@ -1,0 +1,105 @@
+"""food_nvsynth_pack.py: the weight a scan's name carries, the per-gram table, and a scene's summed label."""
+import csv
+
+import pytest
+
+
+def test_a_scans_name_gives_its_food_and_its_weight():
+    from food_nvsynth_pack import scan_weight
+    assert scan_weight("id_104_chocolate_granola_bar_35g") == ("chocolate_granola_bar", 35.0)
+    assert scan_weight("id_39_costco_california_sushi_roll_1_27g") == ("costco_california_sushi_roll_1", 27.0)
+    assert scan_weight("id_13_salad_beef_strip_1g") == ("salad_beef_strip", 1.0)
+    assert scan_weight("id_7_lasagna_120.5g") == ("lasagna", 120.5)
+
+
+def test_a_scan_whose_name_carries_no_weight_is_refused():
+    """Skipping it would leave the scene's weight lower than the picture shows, with nothing to say so."""
+    from food_nvsynth_pack import Refused, scan_weight
+    for bad in ("plate", "id_13_salad_beef_strip", "salad_beef_strip_12g"):
+        with pytest.raises(Refused, match="does not carry its weight"):
+            scan_weight(bad)
+
+
+def _table(tmp_path, rows):
+    """A dish table in NutritionVerse-Real's shape: per dish, up to two items with weight and nutrients."""
+    cols = ["dish_id"]
+    for i in (1, 2):
+        cols += [f"food_item_type_{i}", f"food_weight_g_{i}", f"calories(kCal)_{i}", f"fat(g)_{i}",
+                 f"carbohydrates(g)_{i}", f"protein(g)_{i}"]
+    path = tmp_path / "dishes.csv"
+    with path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for r in rows:
+            w.writerow(r + [""] * (len(cols) - len(r)))
+    return path
+
+
+def test_per_gram_is_the_row_divided_by_its_weight():
+    """Computed from the fixture at run time, not copied: 92.04 kcal in 156 g is 0.59 kcal a gram."""
+    import pathlib
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = _table(pathlib.Path(d), [[1, "red-apple", 156.0, 92.04, 0.312, 21.9336, 0.4212],
+                                        [2, "red-apple", 78.0, 46.02, 0.156, 10.9668, 0.2106,
+                                         "carrot", 9.0, 3.69, 0.0216, 0.8622, 0.0837]])
+        from food_nvsynth_pack import per_gram
+        table = per_gram(path)
+    assert table["red-apple"]["kcal"] == pytest.approx(92.04 / 156)
+    assert table["carrot"]["protein"] == pytest.approx(0.0837 / 9)
+    assert set(table) == {"red-apple", "carrot"}
+
+
+def test_a_food_with_two_different_figures_per_gram_is_refused():
+    """The real table is exactly consistent. If that ever stopped, a per-gram figure would depend on which row was
+    read first, so the tool refuses the table instead of picking one."""
+    import pathlib
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        path = _table(pathlib.Path(d), [[1, "red-apple", 100.0, 59.0, 0.2, 14.0, 0.3],
+                                        [2, "red-apple", 100.0, 70.0, 0.2, 14.0, 0.3]])
+        from food_nvsynth_pack import Refused, per_gram
+        with pytest.raises(Refused, match="two different figures per gram"):
+            per_gram(path)
+
+
+def test_a_later_scan_of_one_product_uses_the_first_scans_figures():
+    from food_nvsynth_pack import Refused, food_row
+    table = {"costco-california-sushi-roll-1": {"kcal": 1.5}, "carrot": {"kcal": 0.41}}
+    assert food_row("costco_california_sushi_roll_3", table)["kcal"] == 1.5
+    assert food_row("costco_california_sushi_roll_1", table)["kcal"] == 1.5
+    assert food_row("carrot", table)["kcal"] == 0.41
+    with pytest.raises(Refused, match="no nutrients for the scanned food"):
+        food_row("durian", table)
+
+
+def test_a_scenes_label_is_its_objects_grams_and_those_grams_worth_of_nutrients():
+    from food_nvsynth_pack import scene_label
+    table = {"carrot": {"kcal": 0.41, "carbs": 0.096, "protein": 0.0093, "fat": 0.0024},
+             "red-apple": {"kcal": 0.59, "carbs": 0.1406, "protein": 0.0027, "fat": 0.002}}
+    objects = {"UNLABELLED": {"class": "UNLABELLED", "model_label": "UNLABELLED"},
+               "plate": {"class": "plate", "model_label": "plate"},
+               "a": {"class": "carrot", "model_label": "id_1_carrot_50g"},
+               "b": {"class": "red-apple", "model_label": "id_2_red_apple_156g"}}
+    got = scene_label(objects, {**table, "red-apple": table["red-apple"]})
+    assert got["mass"] == 206.0  # the plate is not food and is left out
+    assert got["kcal"] == pytest.approx(50 * 0.41 + 156 * 0.59)
+    assert got["protein"] == pytest.approx(50 * 0.0093 + 156 * 0.0027)
+
+
+def test_an_empty_plate_is_refused_rather_than_labelled_zero():
+    """A zero-gram training row would teach the model that a plate of food weighs nothing."""
+    from food_nvsynth_pack import Refused, scene_label
+    with pytest.raises(Refused, match="no food on the plate"):
+        scene_label({"plate": {"class": "plate", "model_label": "plate"}}, {})
+
+
+def test_views_of_one_scene_are_grouped_by_scene_and_ordered():
+    from food_nvsynth_pack import scene_views
+    split = {"images": [{"file_name": "foodverse/scene288/3_rgb.png"},
+                        {"file_name": "foodverse/scene288/12_rgb.png"},
+                        {"file_name": "foodverse/scene7/4_rgb.png"}]}
+    got = scene_views(split)
+    assert got == {"scene288": ["foodverse/scene288/12_rgb.png", "foodverse/scene288/3_rgb.png"],
+                   "scene7": ["foodverse/scene7/4_rgb.png"]}
+    assert list(got) == ["scene288", "scene7"]  # a stable order, so a run packs the same photos twice
