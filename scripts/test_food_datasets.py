@@ -138,3 +138,60 @@ def test_a_listed_sha256_must_match_the_fetched_file(tmp_path):
         fd.check_sha256(replace(ds, sha256={"set.zip": "0" * 64}), tmp_path, [{"file": "set.zip"}])
     with pytest.raises(fd.Refused, match="not fetched"):
         fd.check_sha256(replace(ds, sha256={"other.zip": good}), tmp_path, files)
+
+
+def _kaggle_set(ref):
+    real = next(x for x in fd.load() if x.route == "kaggle")
+    from dataclasses import replace
+    return replace(real, ref=ref, dir="kaggle-test")
+
+
+def _fake_cli(tmp_path, body: str) -> str:
+    """A stand-in for the kaggle CLI: a small Python program given the same arguments."""
+    prog = tmp_path / "fake_kaggle.py"
+    prog.write_text(body)
+    import sys
+    return f"{sys.executable} {prog}"
+
+
+def test_kaggle_parts_are_downloaded_unpacked_and_recorded(tmp_path, monkeypatch):
+    cli = _fake_cli(tmp_path, '''
+import sys, zipfile, pathlib
+args = sys.argv[1:]
+slug, dest = args[args.index("-d") + 1], pathlib.Path(args[args.index("-p") + 1])
+with zipfile.ZipFile(dest / (slug.split("/")[1] + ".zip"), "w") as z:
+    z.writestr("scene_0000/0000_viewport_1.png", slug)
+''')
+    monkeypatch.setenv("KAGGLE_CLI", cli)
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "x")
+    ds = _kaggle_set(["owner/part-a", "owner/part-b"])
+    rec = fd.fetch(ds, tmp_path)
+    assert {f["file"] for f in rec["files"]} == {"part-a.zip", "part-b.zip"}
+    for part in ("part-a", "part-b"):
+        got = (tmp_path / "kaggle-test" / part / "scene_0000" / "0000_viewport_1.png").read_text()
+        assert got == f"owner/{part}"
+    assert all(f["bytes"] == (tmp_path / "kaggle-test" / f["file"]).stat().st_size for f in rec["files"])
+    assert json.loads((tmp_path / "kaggle-test" / fd.RECORD).read_text())["ref"] == ["owner/part-a", "owner/part-b"]
+
+
+def test_kaggle_without_a_token_or_with_a_failing_cli_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv("KAGGLE_API_TOKEN", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(fd.Refused, match="no Kaggle token"):
+        fd.fetch(_kaggle_set("owner/part-a"), tmp_path)
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "x")
+    monkeypatch.setenv("KAGGLE_CLI", _fake_cli(tmp_path, 'import sys; print("403 Forbidden", file=sys.stderr); sys.exit(1)'))
+    with pytest.raises(fd.Refused, match="exited 1: 403 Forbidden"):
+        fd.fetch(_kaggle_set("owner/part-a"), tmp_path)
+    monkeypatch.setenv("KAGGLE_CLI", _fake_cli(tmp_path, 'pass'))
+    with pytest.raises(fd.Refused, match="no readable zip"):
+        fd.fetch(_kaggle_set("owner/part-a"), tmp_path)
+
+
+def test_a_kaggle_ref_must_be_a_slug_or_a_list_of_slugs(tmp_path):
+    text = fd.LIST.read_text()
+    bad = text.replace('ref = "nutritionverse/nutritionverse-real"', 'ref = []', 1)
+    p = tmp_path / "list.toml"
+    p.write_text(bad)
+    with pytest.raises(ValueError, match="route kaggle needs ref"):
+        fd.load(p)

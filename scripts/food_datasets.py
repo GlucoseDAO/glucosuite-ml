@@ -20,7 +20,12 @@ document, which `doc` writes from it. FOOD_DIR is the data area's `food/` folder
 - gdrive: a shared Google Drive folder (gdown), e.g. a file the owner fetched by hand and put there; the list's
   `sha256` (file name to hash, as the original source lists it) is then checked, so a hand copy is verified;
   a zip fetched by url or zenodo is then unpacked beside itself, once (members that would land outside refused);
-- kaggle, physionet, manual, none: refused, with the page to open. The repository's rule: a refused scripted
+- kaggle: each dataset slug in `ref` (one, or a list for a set Kaggle splits in parts) through the kaggle CLI,
+  which reads the token in `KAGGLE_API_TOKEN` or `~/.kaggle/access_token`; the CLI is run as `KAGGLE_CLI` names it,
+  by default `uvx --python 3.12 --with six --from kaggle kaggle` (Python 3.14 or a missing `six` breaks it). Kaggle
+  lists no checksum, so each zip is checked to open as a zip, then unpacked as below. With no token: refused, with
+  the page to open;
+- physionet, manual, none: refused, with the page to open. The repository's rule: a refused scripted
   download goes to `fetch_with_browser.py` next, and the page goes to the owner to try by hand.
 
 A fetched set gets `.fetched.json` in its folder: when, the route, the reference, each file with its size (and md5
@@ -33,6 +38,8 @@ import argparse
 import hashlib
 import json
 import os
+import shlex
+import subprocess
 import sys
 import tomllib
 import zipfile
@@ -97,7 +104,10 @@ def load(path: Path = LIST) -> list[Dataset]:
         if "sha256" in d and not (isinstance(d["sha256"], dict) and all(
                 isinstance(v, str) and len(v) == 64 for v in d["sha256"].values())):
             problems.append(f"{where}: sha256 must map file names to 64-character hashes")
-        if d["route"] != "url" and not isinstance(d["ref"], str):
+        if d["route"] == "kaggle" and not (isinstance(d["ref"], str) or (
+                isinstance(d["ref"], list) and d["ref"] and all(isinstance(r, str) for r in d["ref"]))):
+            problems.append(f"{where}: route kaggle needs ref as a slug or a list of slugs")
+        elif d["route"] not in ("url", "kaggle") and not isinstance(d["ref"], str):
             problems.append(f"{where}: ref must be one string for route {d['route']}")
         if d["id"] in seen_id:
             problems.append(f"{where}: id used twice")
@@ -179,6 +189,27 @@ def unpack(archive: Path) -> Path | None:
     return out
 
 
+KAGGLE_CLI = "uvx --python 3.12 --with six --from kaggle kaggle"
+
+
+def kaggle_token() -> bool:
+    return bool(os.environ.get("KAGGLE_API_TOKEN")) or (Path.home() / ".kaggle" / "access_token").is_file()
+
+
+def kaggle_download(slug: str, dest: Path) -> dict:
+    """One Kaggle dataset as the zip the CLI writes, `<name>.zip` in dest; refused when no zip comes back."""
+    cli = shlex.split(os.environ.get("KAGGLE_CLI", KAGGLE_CLI))
+    done = subprocess.run([*cli, "datasets", "download", "-d", slug, "-p", str(dest)], capture_output=True,
+                          text=True)
+    archive = dest / f"{slug.rsplit('/', 1)[-1]}.zip"
+    if done.returncode != 0:
+        tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
+        raise Refused(f"kaggle {slug}: the CLI exited {done.returncode}: {tail[0]}")
+    if not zipfile.is_zipfile(archive):
+        raise Refused(f"kaggle {slug}: no readable zip {archive.name} after the download")
+    return {"file": archive.name, "bytes": archive.stat().st_size}
+
+
 def check_sha256(ds: Dataset, dest: Path, files: list[dict]) -> None:
     """Every file the list gives a sha256 for must be fetched and match; the match is written into its entry."""
     for name, want in (ds.sha256 or {}).items():
@@ -196,9 +227,11 @@ def fetch(ds: Dataset, root: Path) -> dict:
     import requests
 
     dest = root / ds.dir
-    if ds.route in ("kaggle", "physionet", "manual", "none"):
-        raise Refused(f"{ds.id}: route {ds.route}; open {ds.ref if isinstance(ds.ref, str) else ds.url}"
-                      + (f" ({ds.blocker})" if ds.blocker else ""))
+    if ds.route in ("physionet", "manual", "none") or (ds.route == "kaggle" and not kaggle_token()):
+        why = ds.blocker or ("no Kaggle token in KAGGLE_API_TOKEN or ~/.kaggle/access_token"
+                             if ds.route == "kaggle" else "")
+        raise Refused(f"{ds.id}: route {ds.route}; open {ds.ref if ds.route != 'kaggle' else ds.url}"
+                      + (f" ({why})" if why else ""))
     dest.mkdir(parents=True, exist_ok=True)
     files: list[dict] = []
     if ds.route == "hf":
@@ -225,6 +258,9 @@ def fetch(ds: Dataset, root: Path) -> dict:
             raise Refused(f"{ds.id}: Google Drive gave no files for {ds.ref}")
         files = [{"file": Path(p).relative_to(dest).as_posix(), "bytes": Path(p).stat().st_size} for p in got]
         revision = ""
+    elif ds.route == "kaggle":
+        files = [kaggle_download(slug, dest) for slug in ([ds.ref] if isinstance(ds.ref, str) else ds.ref)]
+        revision = ""
     else:  # zenodo
         with requests.Session() as session:
             rec = session.get(f"https://zenodo.org/api/records/{ds.ref}", timeout=60)
@@ -235,7 +271,7 @@ def fetch(ds: Dataset, root: Path) -> dict:
                                       checksum=value if algo == "md5" else None))
         revision = str(ds.ref)
     check_sha256(ds, dest, files)
-    if ds.route in ("url", "zenodo", "gdrive"):
+    if ds.route in ("url", "zenodo", "gdrive", "kaggle"):
         for f in files:
             if (folder := unpack(dest / f["file"])) is not None:
                 f["unpacked"] = folder.name

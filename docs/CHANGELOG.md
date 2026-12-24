@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_datasets.py`: a `kaggle` route. Each slug in `ref` (one, or a list for a set split in parts) comes
+  through the kaggle CLI with the machine's token, is checked to be a zip and is unpacked. With no token it is still
+  refused, with the page to open. NutritionVerse-Synth is in the list, CC BY-NC-SA 4.0.
 - `scripts/food_paired_compare.py`: `--group REGEX` resamples whole portions for the interval, for sets with
   several photos of one portion (ECUSTFD), and the output gains a `groups` column with their count.
 - `scripts/onnx_export.py`: one checked way to write an ONNX file, used by every export here from now on.
