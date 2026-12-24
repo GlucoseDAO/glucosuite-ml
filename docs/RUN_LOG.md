@@ -1835,3 +1835,39 @@ better):
 
 Data: `results/danish-vlm-v1/` and `results/danish-onnx-v1/` in the data area, both views, with
 `paired_vs_ft_dinov3.csv` in each view's folder.
+
+## Food: a head that reads the top and the side photo together (2026-12-24)
+
+Anton asked whether several photos of one dish from different sides help (654511182), and that averaging two
+one-photo answers is no test (654513096). This run trains heads that see both photos at once.
+
+- **Encoder:** PE-Core-L (`timm/vit_pe_core_large_patch14_336.fb`), frozen, float32. The overhead photos are the
+  existing build `food-emb-pe-core-l14-omni-v1`. The side frames and the ECUSTFD photos are a new build of the same
+  model, `food-emb-pe-core-l14-two-view-v1` (job 7010456).
+- **Training:** 2,638 Nutrition5k training dishes, one row per dish and side camera (10,004 rows). The side frames
+  are the first frame of each side camera's video, fetched by `food_n5k_side_frames.py` (job 7009634): 10,233
+  frames, 1,030 cameras absent, 1 empty stream.
+- **Heads:** a ridge per target, the penalty chosen by 5-fold cross-validation grouped by dish, all on the same rows:
+  overhead alone (the control), side alone, two side photos (the control for having two pictures), and top and
+  side together.
+- **Tests:** ECUSTFD, never trained on: 1,476 top-and-side pairs of 160 weighed portions, weight only. Also the
+  60 Nutrition5k test dishes, 225 rows. Intervals resample portions or dishes, not photos.
+
+Weight error on ECUSTFD (`food_two_view.py` at ac3ec23); a negative difference means better than overhead alone:
+
+| Head | Error | Against overhead alone |
+|---|---|---|
+| overhead alone (control) | 67.1 g | — |
+| top and side together | 59.8 g | -7.3 g [-13.3, -1.1] |
+| two side photos | 67.1 g | -0.1 g [-9.4, +9.3] |
+| side alone | 80.1 g | +13.0 g [-0.5, +27.0] |
+| guessing the training mean | 102.2 g | — |
+
+On the Nutrition5k test dishes, top and side together is 4.9 g better on weight than overhead alone, with an
+interval from 10.8 g better to 0.9 g worse, so we could not tell. Carbohydrates move by 0.1 g [-0.5, +0.3].
+
+What it says: seeing a second angle helps judge weight, and two pictures of the same angle do not. What it does not
+say: anything about carbohydrates on unseen data, since ECUSTFD gives none. It also does not cover a fine-tuned
+encoder: only the head was trained.
+
+Data: `benchmark/food-two-view-pe-core-l14-v1/` in the data area (`summary.csv`, predictions per head and test).
