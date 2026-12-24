@@ -1583,6 +1583,29 @@ knows on these photos, wrong by 216 g of mass where guessing is wrong by 51 g, a
 catastrophe back to a number still worse than guessing. A difference that large between two photos of the same
 dish is a sign of a model out of its depth, not of a cue being used.
 
+**Run again with the photos upright (2026-12-24).** 94 of the 238 photos carry an EXIF turn, and the scoring code
+read them flat, so the models in the run above saw two photos in five sideways (`photo_read.py`, 6a98072). The
+whole comparison was done again on upright photos, same encoder, same build, same heads:
+
+| What | Sideways | Upright | Guessing |
+|---|---|---|---|
+| Nutrition5k pool, carbs, plain | 16.1 g | 16.3 g | 19.3 g |
+| Nutrition5k pool, carbs, with a card | 16.4 g | 16.3 g | 19.3 g |
+| Nutrition5k pool, weight, plain | 55.4 g | 57.4 g | 51.4 g |
+| Nutrition5k pool, weight, with a card | 56.2 g | 52.4 g | 51.4 g |
+| All-data pool, carbs, plain | 27.9 g | 28.2 g | 19.3 g |
+| All-data pool, carbs, with a card | 17.9 g | 18.7 g | 19.3 g |
+
+Turning the photos changed nothing that matters: every line moves by less than its own interval. The paired
+differences stand as written above. On the Nutrition5k pool the card is worth +0.01 g of carbs [-1.10, +1.11] and
+-5.0 g of weight [-14.6, +4.7], both astride zero; on the all-data pool it is worth -9.5 g of carbs [-13.1, -5.6]
+and -79.2 g of weight [-100.7, -60.3], and the model with the card is still no better than guessing (18.7 g
+against 19.3 g). Jobs 7008990 and 7009071, in `benchmark/food-heads-pe-core-l14-danish-upright-v1`.
+
+The Danish set is the only one of ours with turned photos: ACETADA, CGMacros, DFood-TJ, Nutrition5k,
+NutritionVerse, OmniFood8K, MM-Food, ECUSTFD, Mensa-870 and SimpleFood45 carry no turn in a 300-photo sample
+each, so no other result and no published card moves.
+
 **This does not say reference objects are useless.** It says a frozen general encoder with a ridge head, never
 taught what a card is, does not learn to use one from the photo alone. An app uses the card as geometry: its real
 size is known, so it gives the pixels-per-centimetre of the table. That is a different mechanism and this test
