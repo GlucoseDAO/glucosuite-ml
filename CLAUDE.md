@@ -225,6 +225,11 @@ machine and this project that reading the code does not reveal.
   models in a script. A card says under its title whether GlucoseDAO trained, fine-tuned or only converted the model
   (`**Origin:** ...`); run `uv run --script scripts/hf_origin.py` after any card upload. The owner, 2026-12-16: "do you
   fuckinbg hardcode it? I thought we extract stuff from model cards".
+- A published model is one `.onnx` file: the app's Hugging Face import leaves `.onnx_data` and `.onnx.data` files
+  out (glucowatch's lead, 2026-12-24, `HuggingFaceModel.kt` line 263), so a model whose weights sit beside the
+  graph arrives with none and the session fails to open. The torch.export ONNX exporter splits them out unless
+  told not to; `scripts/onnx_export.py` asks for one file and refuses a split one. The app pins
+  onnxruntime-android 1.28.0, which runs ai.onnx opsets well past the 18 that exporter writes.
 - Code is written to be kept: a reusable tool with tests, its inputs in a data file it reads, run again rather than
   rewritten, never a one-off script for one fetch or one count. Facts about datasets live in one list that the tools
   read and the docs are made from. The owner, 2026-12-23: "try to make more or less production-based code and avoid

@@ -14,7 +14,8 @@ Every export in this repository goes through `export()` here, rather than callin
   weights we trained and the file we publish is the one failure a card cannot show.
 * The exporter splits the weights into a `.onnx.data` file beside the graph unless told not to. What we publish
   is one file, which a phone or a browser loads on its own, so `export()` asks for one and refuses a file whose
-  weights ended up beside it.
+  weights ended up beside it. The app's Hugging Face import leaves those files out altogether (glucowatch's
+  lead, 2026-12-24), so a split model reaches a phone as a graph with no weights and will not open at all.
 * The exporter may hand back a different opset than the one asked for (asking for 17 makes it down-convert, and
   the down-conversion can fail quietly). `export()` reads the opset back out of the written file and refuses it
   when it is not the one asked for, so "opset 17" in a model card is never a guess.

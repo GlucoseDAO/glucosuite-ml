@@ -22,6 +22,10 @@ Newest first.
   test sets score as the opset-17 file of 2026-12-11 did, the largest change in any of its sixteen numbers being
   5e-5 of a gram or kilocalorie. The other nine export sites still call `torch.onnx.export(..., dynamo=False)`;
   they are RM18, and each moves only with its own model exported and scored again, as this one was.
+- `CLAUDE.md`: a published model is one `.onnx` file. Glucowatch's lead confirmed, 2026-12-24, that the app's
+  Hugging Face import leaves `.onnx_data` and `.onnx.data` files out, so a split model arrives as a graph with
+  no weights and the session will not open; and that the app pins onnxruntime-android 1.28.0, which runs opsets
+  well past 18.
 - `scripts/food_n5k_side_frames.py`: a stream the bucket holds with no bytes (HTTP 416) is recorded as `empty`,
   not as an error to retry; one of 11,264 Nutrition5k side streams is such.
 - `scripts/food_two_view.py`: heads that read a dish's overhead and side photos together, against the overhead
