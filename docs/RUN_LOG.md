@@ -1622,9 +1622,12 @@ clear of zero, and nothing we can measure on carbohydrates. On the weaker pool i
 cancels that model's noise, and even so its carbohydrates stay worse than guessing.
 
 What this is not: the second shot is the one with the card beside the plate, taken separately, so it is a second
-look from a slightly different position, not a deliberate other side. A real test of several angles needs
-Nutrition5k's side-angle videos (30° and 60°), which our copy does not hold: we keep one overhead photo and a
-depth map per dish. `food_paired_compare.py --model NAME=DIR+DIR` reads several views as one answer.
+look from a slightly different position, not a deliberate other side. The deliberate test is ECUSTFD, a set of
+top and side photos of weighed single foods that we already hold and no model of ours trained on (the runner,
+654511854; 1,353 matched pairs over 138 portions, gluco-astra 654511570); it carries weight but no
+carbohydrates. The runner holds that run. Nutrition5k's side-angle videos would be the other source and are not
+worth 192 GB of one cafeteria. `food_paired_compare.py --model NAME=DIR+DIR` reads several views as one answer,
+and the control that separates a second photo from a second angle is two overhead shots averaged.
 
 **This does not say reference objects are useless.** It says a frozen general encoder with a ridge head, never
 taught what a card is, does not learn to use one from the photo alone. An app uses the card as geometry: its real
