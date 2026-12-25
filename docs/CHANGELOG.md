@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- RM10: fitting the sleep model for forty rounds instead of twenty buys nothing (job 7031521). Left to choose
+  again, the watched people picked rounds 13 to 23, and the held-back people scored the same, every interval
+  crossing zero. The rerun also measures what one fit leaves open: the same seed does not reproduce the same
+  rounds, and two runs sit within about 0.03 kappa of each other, against the 0.08 the fitted model leads our
+  feature model by. So the result survives training chance.
+
 - RM10: fitting Oxford's SleepNet on DREAMT's own wrist recordings makes it the best sleep reader in this
   repository. Against our LightGBM on wrist features, the control, it is ahead on agreement on all three tasks
   (sleep/wake kappa +0.08, interval 0.05 to 0.11, ahead in 67 people of 100), while the share of epochs it gets

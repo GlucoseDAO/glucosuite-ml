@@ -530,9 +530,16 @@ zero. It also closed the unevenness that made the published model unusable. Slee
 
 What this does not settle:
 
-- **The fitting may not be finished.** Two of five folds kept round 19 of 20, so the watched people were still
-  improving when the rounds ran out. More rounds might buy more; it was not tried.
-- **One fit a fold, one seed**, so some of the gap to the feature model is training chance.
+- **More rounds buy nothing, and that is now tested** (job 7031521, 2 h 23 min, `dreamt-sleepnet-rounds40/`).
+  Two of five folds had kept round 19 of 20, so the cap was raised to forty and the watched people were left to
+  choose again. They chose 13, 15, 15, 21 and 23, and the held-back people scored the same: sleep/wake accuracy
+  -0.005 [-0.014, +0.005] and kappa -0.007 [-0.027, +0.012] against the twenty-round run, every interval across
+  every task crossing zero. Twenty rounds was already enough.
+- **That rerun also measures the training chance the single fit leaves open.** The two runs differ only in the
+  cap and in what the card does differently each time: the same seed did not reproduce the same rounds, so the
+  fitting is not bit-exact (cuDNN). Person by person the two runs sit within about 0.01 of each other on
+  accuracy and 0.03 on kappa, which is much smaller than the 0.08 kappa the fitted model is ahead of the
+  feature model by. The headline survives training chance; it is still one fit a fold.
 - **The published model was not re-scored under this run's cutting.** The fitted model reads an hour at a time
   and the published one read whole nights, so the two differ in context as well as in weights. The comparison
   that is clean is fitted against our feature model, which saw the same epochs.

@@ -181,8 +181,9 @@ Its licence is Oxford's Academic Use Licence, not an open-source one. Anton, 202
 license just train on it and give metrics", so the licence holds nothing up here (D7); publishing anything built
 on it is raised separately, when there is something to publish. Fitted on DREAMT it became the best sleep reader
 here, ahead of our feature model on all three tasks and the most even of them between people (job 7030833, code
-`ed0fd77`). Open: whether more rounds buy more, since two of five folds kept the next to last round of twenty;
-and whether any of this holds on a Wear OS watch, which no dataset here answers.
+`ed0fd77`). Forty rounds were then tried and buy nothing (job 7031521), which also puts run-to-run
+chance at about 0.03 kappa, well under the 0.08 the fitted model leads by. Open: whether any of this holds on a
+Wear OS watch, which no dataset here answers.
 Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
 stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its licence, read 2026-12-09, is the PhysioNet
 Restricted Health Data License 1.5.0: research only, access never shared, no attempt to identify anyone; so it stays
