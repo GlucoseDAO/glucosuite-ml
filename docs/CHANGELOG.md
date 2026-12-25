@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- The MiVOLO face-age export goes through the shared exporter, and the model it writes is the same model. Over
+  the 1,978 APPA-REAL test faces every published score comes out unchanged, and the largest difference in any
+  one face is fifteen millionths of a year; half the faces are identical to the last bit. The file grew by
+  2.3 MB. The published file on the Hub is left alone: it is the one glucowatch's lead has just run in the
+  phone app, and replacing it would throw that check away for no measurable gain.
+
 - The two ONNX exports inside the finger heart-rate tests go through the shared exporter, at opset 18 with the
   sample axis free to vary. They are the two of the eleven deprecated calls that write no published file, so
   the tests passing is the whole check; all fifteen do. Their example is now a real pulse rather than silence,

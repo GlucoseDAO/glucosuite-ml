@@ -199,13 +199,13 @@ survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared 
 licence in the folder (code MIT); so restricted: research only, never redistributed, aggregates only. Control: the detector's published numbers, quoted as not reproduced
 here, and the majority class.
 
-## RM18 — The other nine ONNX exports move to the checked exporter
+## RM18 — The other eight ONNX exports move to the checked exporter
 
 State: `unattended`. Owner: `builder`.
 `scripts/onnx_export.py` writes an ONNX file with the torch.export exporter and checks the written file against
 the model before returning it; `scripts/finetune_food_encoder.py` uses it. These still call
 `torch.onnx.export(..., dynamo=False)`, which is deprecated and warns from PyTorch 2.9:
-`export_food_onnx.py`, `faceage_finetune.py`, `faceage_export_mivolo.py`, `finger_hr_export.py`,
+`export_food_onnx.py`, `faceage_finetune.py`, `finger_hr_export.py`,
 `gait_phone_fda.py`, `kronvit_distill.py`, `kronvit_latency.py`, `mmfit_watch_exercise.py` and
 `rm12_activity_model.py`. The two exports inside `test_finger_hr_export.py` have moved: a test writes no
 published file, so running the tests is the whole check.
@@ -216,3 +216,10 @@ Opset 18 is no longer a risk in theory only: glucowatch's lead installed both fa
 18, in the phone app and ran them with no error from ONNX Runtime 1.28 (its job 7032585, emulator only, app
 build `494d5d5`, 2026-12-25). So the exporter's opset is settled; what each move still has to show is that the
 model's own scores come out as before.
+The MiVOLO face-age export has moved (26 December): every score over the 1,978 test faces came out unchanged,
+the worst single face differing by fifteen millionths of a year. Two lessons for the eight that remain. The
+exporter can pin an axis that was asked to vary when the example has only one along it, so export from an
+example of two; `onnx_export.export` now refuses such a file by name rather than leaving onnxruntime to report
+a dimension mismatch. And a model already on the Hub is not replaced merely because the code that writes it
+moved: the published MiVOLO file stays, since the app has been checked against that file and the new one scores
+the same.

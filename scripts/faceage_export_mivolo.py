@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
 # dependencies = ["numpy>=1.26,<2", "polars>=1.0", "pillow", "torch", "transformers>=4.45,<5", "timm>=0.9,<1.0",
-#                 "huggingface_hub", "opencv-python-headless", "scipy", "onnx", "onnxruntime"]
+#                 "huggingface_hub", "opencv-python-headless", "scipy", "onnx", "onnxruntime", "onnxscript"]
 # ///
 """MiVOLO v2's face-only age as one ONNX file for GlucoPhone's photo input, scored on APPA-REAL as the app feeds it.
 
@@ -34,6 +34,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 import anymodel_error as ae  # noqa: E402
 import faceage_score as fs  # noqa: E402
+from onnx_export import export as export_onnx  # noqa: E402
 
 SIZE, CROP = 384, 0.65
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
@@ -139,9 +140,15 @@ def main() -> None:
     if float((before - after).abs().max()) > 1e-3:
         raise SystemExit(f"MiVOLO with the fold rewrite differs by {float((before - after).abs().max())} years")
     onnx_path = a.out / "faceage_mivolo.onnx"
-    torch.onnx.export(net, (torch.rand(1, 3, SIZE, SIZE),), str(onnx_path), input_names=["pixels"],
-                      output_names=["age_years"], dynamic_axes={"pixels": {0: "N"}, "age_years": {0: "N"}},
-                      opset_version=18, dynamo=False)  # VOLO's outlook attention needs Col2Im (Fold), from opset 18
+    # Opset 18 either way: VOLO's outlook attention needs Col2Im (Fold), which arrives at 18, and 18 is also what
+    # the torch.export exporter emits without down-converting. `export_onnx` checks the written file against the
+    # module before it returns, so a silent mismatch cannot reach the app. The answer is an age in years, so a
+    # hundredth of a year is the tolerance: far below the model's own error of about 4.6 years, and below the
+    # 0.05 the reference picture is already checked to.
+    # Two faces in the example, not one: with a single face the written graph came out with its batch axis
+    # pinned to 1 (job 7033893), which the app would meet as a model that takes one picture and refuses two.
+    report = export_onnx(net, torch.rand(2, 3, SIZE, SIZE), onnx_path, input_names=["pixels"],
+                         output_names=["age_years"], dynamic={"pixels": {0: "N"}}, opset=18, atol=0.01)
     import onnxruntime as ort
     sess = ort.InferenceSession(str(onnx_path))
 
@@ -185,7 +192,8 @@ def main() -> None:
               "onnx_as_app_by_age": {f"{lo}-{hi - 1}": fs.score(onnx_pred[(truth >= lo) & (truth < hi)],
                                                                  truth[(truth >= lo) & (truth < hi)])
                                      for lo, hi in ((0, 20), (20, 40), (40, 60), (60, 120))},
-              "reference_age": round(ref_age, 3), "fold_rewrite_max_gap": gap, "onnx_bytes": onnx_path.stat().st_size}
+              "reference_age": round(ref_age, 3), "fold_rewrite_max_gap": gap, "onnx_bytes": onnx_path.stat().st_size,
+              "export": report}
     (a.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
     print(json.dumps({k: scores[k] for k in ("onnx_as_app", "torch_with_processor", "onnx_bytes")}, indent=1))
 
