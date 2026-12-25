@@ -4,6 +4,15 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/finetune_food_encoder.py`: after a run fitted with `--only`, the model is scored on the datasets' test
+  photos alone. It used to be scored on every set it had not trained on, which under `--only` meant the *training*
+  splits of the datasets the run left out: about a hundred thousand photos, read one at a time on the processor.
+  The rendered-only run finished fitting in 40 minutes and then sat in that loop for eight hours, holding a card
+  it no longer needed, before it was stopped (job 7018139, 2026-12-24). A left-out training split is another run's
+  training data, not a held-back set, and a number for it in `scores.json` would read as though it were one. The
+  manifest now names both what the run trained on and the training splits it left out. The guard was checked by
+  breaking the code it guards.
+
 - `scripts/score_food_onnx_unseen.py`: `--dataset packed-first-view` scores a folder packed for training, such as
   the rendered NutritionVerse-Synth plates, on the first photo of each plate.
 - `scripts/food_nvsynth_pack.py`: the rendered photos are now found by what is on disk, not by the paths the

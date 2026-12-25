@@ -18,8 +18,9 @@ alone, for a model fitted on one source of food and then judged on another. Each
 of the five outputs (mass g, kcal, carbs, protein, fat g) is learned on the log scale, log1p of the value, centred
 and scaled by the training photos', with a Huber loss counted only where that photo has that label. A tenth of the
 dishes of each training dataset (by group, seed 7, each dataset split on its own so adding one does not move
-another's held-back dishes) is held back to report progress; the four datasets' own test photos are scored
-once, at the end, never used to choose anything. Training: AdamW, encoder at `--lr` and head at 20 times that,
+another's held-back dishes) is held back to report progress; the datasets' own test photos are scored
+once, at the end, never used to choose anything. A training split this run left out, under `--only`, is not
+scored here: it is another run's training data, and `scores.json` would read as if it were a held-back set. Training: AdamW, encoder at `--lr` and head at 20 times that,
 cosine decay, `--epochs`, mixed precision (float16 autocast, the 2080 Ti has no bfloat16), random resized crops of
 224 px (scale 0.5 to 1) and flips; evaluation and export use DINOv2's own preparation (short side 256, centre 224).
 
@@ -94,6 +95,18 @@ def keep_only(train: pl.DataFrame, only: list[str]) -> pl.DataFrame:
     if absent:
         raise SystemExit(f"--only names no training set here: {absent}; this run has {sorted(set(train['set']))}")
     return train.filter(pl.col("set").is_in(sorted(set(only))))
+
+
+def test_sets(all_sets: list[str], trained: list[str]) -> list[str]:
+    """The sets to score the exported file on: each dataset's own test photos, never a training split.
+
+    A training split of a dataset this run left out is not a test set. It is the training data of some other run,
+    it is large, and the scoring here reads one photo at a time on the processor: on a run fitted with `--only`,
+    scoring every left-out training split took over eight hours of a card's time after the fitting had finished
+    (job 7018139, 2026-12-24), for numbers nobody asked for. What a model carries to food it never saw is measured
+    by `score_food_onnx_unseen.py` on a dataset outside this run altogether.
+    """
+    return sorted({s for s in all_sets if not s.endswith("_train")} - set(trained))
 
 
 def held_back(sets: list[str], groups: list[str], frac: float, seed: int) -> set[tuple[str, str]]:
@@ -290,7 +303,7 @@ def main():
     from export_food_onnx import prepare
     session = ort.InferenceSession(str(onnx_path))
     scores = {}
-    for name in sorted(set(lab["set"].to_list()) - set(train["set"].to_list())):
+    for name in test_sets(lab["set"].to_list(), train["set"].to_list()):
         part = lab.filter(pl.col("set") == name)
         pred = np.concatenate([session.run(None, {"pixels": prepare(path[(s, i)], PREP)[None]})[0]
                                for s, i in zip(part["set"], part["id"])])
@@ -302,6 +315,9 @@ def main():
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
     (args.out / "manifest.json").write_text(json.dumps({**{a: (str(v) if isinstance(v, Path) else v) for a, v in vars(args).items()},
                                                         "held_back_groups": len(held), "fit_photos": fit.height,
+                                                        "trained_on": sorted(set(train["set"])),
+                                                        "left_out_training_sets": sorted(
+                                                            {s for s in lab["set"] if s.endswith("_train")} - set(train["set"])),
                                                         "code": f"scripts/finetune_food_encoder.py at {commit}",
                                                         "torch": torch.__version__, "onnx_export": export_report}, indent=1) + "\n")
     print(json.dumps({s: {t: round(v["mae"], 1) for t, v in d.items()} for s, d in scores.items()}))

@@ -131,3 +131,19 @@ def test_only_keeps_the_named_training_sets_and_refuses_a_name_with_no_photos():
     assert keep_only(train, ["nvsynth_train", "n5k_train"]).height == 5
     with pytest.raises(SystemExit, match="names no training set here"):
         keep_only(train, ["nvsynth-train"])
+
+
+def test_the_sets_scored_are_test_photos_and_never_a_left_out_training_split():
+    """A run fitted with `--only` leaves other datasets' training splits untrained. Those are not held-back sets:
+    scoring them put a hundred thousand photos through the processor one at a time, eight hours after the fitting
+    had finished, and would have filled `scores.json` with numbers that read like a held-back result."""
+    from finetune_food_encoder import test_sets
+    everything = ["n5k_train", "n5k_test", "nv_train", "nv_test", "nvsynth_train", "omni_test"]
+    assert test_sets(everything, ["nvsynth_train"]) == ["n5k_test", "nv_test", "omni_test"]
+    assert test_sets(everything, ["n5k_train", "nv_train", "nvsynth_train"]) == ["n5k_test", "nv_test", "omni_test"]
+
+
+def test_a_test_set_the_run_trained_on_is_not_scored_as_held_back():
+    """Were a set ever both trained on and scored, its number would be the model's memory, not its reach."""
+    from finetune_food_encoder import test_sets
+    assert test_sets(["n5k_test", "nv_test"], ["n5k_test"]) == ["nv_test"]
