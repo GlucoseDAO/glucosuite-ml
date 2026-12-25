@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `score_food_onnx_unseen.py` runs onnxruntime on the cores the job was given, not on every core of the node.
 - `scripts/finetune_food_encoder.py`: after a run fitted with `--only`, the model is scored on the datasets' test
   photos alone. It used to be scored on every set it had not trained on, which under `--only` meant the *training*
   splits of the datasets the run left out: about a hundred thousand photos, read one at a time on the processor.

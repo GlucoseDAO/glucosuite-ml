@@ -43,6 +43,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -295,7 +296,11 @@ def main():
         raise SystemExit("--model is required unless --export-list is given")
     if not truth:
         raise SystemExit(f"no photo with a truth row in {args.data}: {counts}")
-    session = ort.InferenceSession(str(args.model))
+    # Said outright: left alone, onnxruntime starts a thread per core of the node, not per core this job was given,
+    # and four allotted cores then spend their time switching between dozens of threads.
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = len(os.sched_getaffinity(0))
+    session = ort.InferenceSession(str(args.model), options)
     sidecar = args.model.parent / "preprocess.json"
     prep = json.loads(sidecar.read_text()) if sidecar.is_file() else DINO_PREP
     print(f"preparation: {prep['resize']} px short side, {prep['crop']} px crop, {prep['interpolation']}"
