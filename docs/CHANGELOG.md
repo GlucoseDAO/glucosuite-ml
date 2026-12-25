@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `docs/COLLECTION_REVIEW.md`: every published model measured against one bar, on the owner's word that we should
+  cut the weak ones from the Hub collection. Six keep, two are marked as unproven beyond their own dataset, three
+  are proposed for cutting, and one belongs to kron-fm. Nothing was removed: the list waits on the owner.
+
 - `docs/RUN_LOG.md`: the three NutritionVerse-Synth runs on ACETADA and DFood-TJ too. Rendered plates added to real photos give a mixed result over four unseen sets (carbs 0.7 g better on one, 1.1 g worse on another), so they do not replace the model trained on real photos.
 - `scripts/food_nvsynth_pack.py`: `--max-mass G` packs only the rendered plates of at most G grams, and the
   manifest counts the heavier plates left out.
