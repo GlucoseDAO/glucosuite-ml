@@ -173,6 +173,17 @@ def run_asleep(frame: pl.DataFrame, sid: str, work: Path, binary: Path) -> Path:
     return out / sid
 
 
+def clear_away(keep_windows: bool) -> tuple[str, ...]:
+    """The pipeline's bulky leftovers to delete per person once the scoring has read what it needs.
+
+    The parsed recording is about 100 MB a person and the windows about 25 MB, so a hundred people fill some
+    12 GB with files nothing reads again. The windows (`data2model.npy`, the 30 Hz accelerometer the model
+    sees) are the exception when something will train on them: they are what the pipeline's own preprocessing
+    produced, and rebuilding them means running the whole pipeline again.
+    """
+    return ("raw.csv",) if keep_windows else ("raw.csv", "data2model.npy")
+
+
 def sleep_fraction(folder: Path) -> float | None:
     """The share of the recording the first stage, the activity model, called sleep; None if it left no file."""
     path = folder / "ssl_sleep.npy"
@@ -230,6 +241,8 @@ def main():
     parser.add_argument("--people", help="comma-separated participant ids; all of them by default")
     parser.add_argument("--asleep-version", default="0.5.1")
     parser.add_argument("--env", type=Path, help="the pipeline's own environment, built once; WORK/asleep-env by default")
+    parser.add_argument("--keep-windows", action="store_true",
+                        help="keep each person's 30 Hz windows (about 100 MB each), for training on later")
     parser.add_argument("--draws", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -284,7 +297,7 @@ def run_everyone(args) -> tuple[list[dict], dict[str, float | None], dict[str, i
         mine, unworn[sid] = person_rows(epochs.filter(pl.col("sid") == sid).select("epoch", "stage"), predicted, sid)
         rows.extend(mine)
         fractions[sid] = sleep_fraction(folder)
-        for big in ("raw.csv", "data2model.npy"):
+        for big in clear_away(args.keep_windows):
             (folder / big).unlink(missing_ok=True)
         if not mine:
             failed[sid] = "the pipeline called every labelled epoch not worn"

@@ -4,6 +4,17 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm10_sleepnet_finetune.py` (RM10): Oxford's SleepNet fitted on DREAMT's wrist recordings and scored
+  in the controls' own schema, on Anton's word that the licence holds nothing up (D7). It trains on the windows
+  the pipeline's own preprocessing produced, so the published weights and the fitted ones see the same pixels
+  and the gap between them is the fitting alone. The published head already predicts five stages, which is
+  DREAMT's own set, so one run answers all three tasks our controls answer. Nights are cut into hour-long
+  chunks, since a thousand windows through a ResNet does not fit one card. Four guards checked by breaking the
+  code, among them that a window takes its own epoch's stage whatever order the labels arrive in.
+
+- `rm10_asleep_score.py --keep-windows` keeps each person's 30 Hz windows instead of deleting them, for
+  training on later. Without it a hundred people leave 12 GB that nothing reads again.
+
 - RM10 answered for the open sleep model: Oxford's `asleep`, run as published on all 100 DREAMT people, lands
   between our two controls. It agrees with the sleep lab better than the Cole-Kripke movement rule (kappa 0.39
   against 0.32) and gets slightly fewer epochs right; our own small feature model gets 3 points more epochs

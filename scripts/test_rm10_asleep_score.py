@@ -208,3 +208,9 @@ def test_an_installation_without_the_package_is_refused(tmp_path):
     (tmp_path / "bin").mkdir()
     with pytest.raises(SystemExit, match="no asleep package"):
         asleep.hub_cache(tmp_path / "bin" / "get_sleep")
+
+
+def test_the_windows_are_deleted_unless_something_will_train_on_them():
+    assert "data2model.npy" in asleep.clear_away(keep_windows=False)
+    assert "data2model.npy" not in asleep.clear_away(keep_windows=True)
+    assert "raw.csv" in asleep.clear_away(keep_windows=True)  # nothing reads the parsed csv again either way
