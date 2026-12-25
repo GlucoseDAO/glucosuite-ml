@@ -8,7 +8,7 @@ First seated 2026-12-09, on the cluster login node.
 
 - `$DATA_ROOT` is `glucowatch-data` in the account's large-file area (kept the name from glucowatch; not
   moved). Food tests under `food/`, job logs `jobs/logs/`, job scripts `jobs/tmp/`.
-- Jobs run from builder's worktree `.worktrees/builder` (branch `builder`, `21de07e` not on `main` yet).
+- Jobs run from this clone on `main` (the builder works in the same clone; commit with `--only`).
 - Card launcher: `$DATA_ROOT/jobs/gpu-run.sbatch DIR CMD...` claims a free 2080 Ti under a node lock and touches
   it in its first seconds. Kept: it does what the kit's `gpu-probe.sh` guard does, for these cards.
 
