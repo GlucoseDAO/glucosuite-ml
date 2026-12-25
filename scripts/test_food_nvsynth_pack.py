@@ -172,3 +172,12 @@ def test_a_photo_whose_mask_does_not_hold_the_objects_is_refused(tmp_path):
     elsewhere = _split([(25.0, 26.0, 10.0, 8.0)])
     with pytest.raises(Refused, match="is not the scene its label would come from"):
         mapping_checked(tmp_path / "masks", elsewhere, index, picks=1, seed=1)
+
+
+def test_max_mass_keeps_plates_up_to_the_limit_and_refuses_a_limit_of_zero():
+    from food_nvsynth_pack import Refused, within_mass
+    plates = [{"mass": m} for m in (63.0, 299.9, 300.0, 300.1, 812.0)]
+    assert [within_mass(p, 300) for p in plates] == [True, True, True, False, False]
+    assert all(within_mass(p, None) for p in plates)
+    with pytest.raises(Refused, match="above 0"):
+        within_mass(plates[0], 0)

@@ -4,7 +4,7 @@
 # ///
 """NutritionVerse-Synth's rendered scenes packed as training photos with their weight and nutrients.
 
-    uv run --script scripts/food_nvsynth_pack.py --food FOOD_DIR --out DIR [--views 4] [--scenes N]
+    uv run --script scripts/food_nvsynth_pack.py --food FOOD_DIR --out DIR [--views 4] [--scenes N] [--max-mass G]
 
 FOOD_DIR is the data area's `food/` folder, with `nutritionverse-synth/` fetched and unpacked
 (`food_datasets.py fetch nutritionverse-synth`). The output folder is in MM-Food's shape, so the fine-tune reads it
@@ -140,6 +140,13 @@ def scene_label(objects: dict, table: dict[str, dict[str, float]]) -> dict[str, 
     return out
 
 
+def within_mass(label: dict[str, float], max_mass: float | None) -> bool:
+    """Whether a scene is packed under `--max-mass`: its plate weighs at most MAX_MASS grams (no limit when None)."""
+    if max_mass is not None and max_mass <= 0:
+        raise Refused(f"--max-mass {max_mass}: give a weight in grams above 0")
+    return max_mass is None or label["mass"] <= max_mass
+
+
 def scene_views(split: dict) -> dict[int, list[int]]:
     """Scene number to its viewpoint numbers, read from the names the dataset's own split file uses.
 
@@ -256,6 +263,9 @@ def main():
     parser.add_argument("--check", type=int, default=8,
                         help="check the scene mapping on this many photos against the masks before packing")
     parser.add_argument("--seed", type=int, default=11, help="which photos the mapping check picks")
+    parser.add_argument("--max-mass", type=float, default=None,
+                        help="pack only the plates weighing at most this many grams, to train on the weights real "
+                             "test dishes have; the plates left out are counted in the manifest")
     args = parser.parse_args()
 
     from fetch_mm_food_photos import shrink
@@ -280,13 +290,16 @@ def main():
         views = dict(sorted(views.items())[: args.scenes])
     (args.out / "img").mkdir(parents=True, exist_ok=True)
 
-    rows, missing = [], []
+    rows, missing, heavier = [], [], 0
     for scene, view_numbers in views.items():
         meta = meta_root / f"scene_{scene:04d}" / f"{scene:04d}_metadata.json"
         if not meta.is_file():
             missing.append(str(meta))
             continue
         label = scene_label(json.loads(meta.read_text()), table)
+        if not within_mass(label, args.max_mass):
+            heavier += 1
+            continue
         for view in view_numbers[: args.views]:
             src = index.get(scene, {}).get(view)
             if src is None:
@@ -303,6 +316,7 @@ def main():
         w.writerows(rows)
     report = {"photos": len(rows), "scenes": len({r["group"] for r in rows}), "split": args.split,
               "views_per_scene": args.views, "short_side": args.short, "not_found": len(missing),
+              "max_mass_g": args.max_mass, "scenes_heavier_left_out": heavier,
               "mean_mass_g": round(sum(r["mass"] for r in rows) / len(rows), 1),
               "nutrients_from": "nutritionverse-real/data/nutritionverse_dish_metadata3.csv, per gram",
               "mapping_check": {"photos": args.check, "object_boxes_matched": boxes, "seed": args.seed},

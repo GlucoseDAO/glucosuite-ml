@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_nvsynth_pack.py`: `--max-mass G` packs only the rendered plates of at most G grams, and the
+  manifest counts the heavier plates left out.
 - `docs/RUN_LOG.md`: the three NutritionVerse-Synth runs and what they say. A model fitted on the rendered plates
   alone is worse than guessing, reading a real plate as about twice its weight; added to the real training sets the
   plates improve ECUSTFD weight by 3 g, with a paired interval that excludes zero, and change nothing we can
