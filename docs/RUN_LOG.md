@@ -913,6 +913,56 @@ also says nothing about DINOv3 fine-tuned, which had never been tried for food.
 Not shown by this: whether one person's kitchen behaves like one dataset. The factor here is fitted per dataset,
 over many cooks and cameras, so a per-person factor could be better or worse.
 
+### Do rendered plates help a food model? (NutritionVerse-Synth, three runs)
+
+`scripts/finetune_food_encoder.py` (3e629f4 for the first two, 35959a6 for the third), photos packed by
+`scripts/food_nvsynth_pack.py` into `food/nutritionverse-synth/packed-train-v1`: 16,996 rendered photos, 4,249
+plates, four viewpoints each, mean plate 317 g. A plate's four views stay on one side of the split, so no plate is
+both fitted and held back. Every run is 8 epochs of the same recipe and differs only in what it saw.
+
+- **real food only**, the control: the published recipe re-run under the new per-dataset split, 93,916 photos fit
+  from Nutrition5k, NutritionVerse, the Food Portion Benchmark, OmniFood8K and the MM-Food-100K sample, no rendered
+  plates. Job 7018138, `benchmark/food-finetune-real-only-v1`.
+- **rendered food only**: the 16,996 rendered photos and nothing real, 15,296 fit. Job 7018139,
+  `benchmark/food-finetune-rendered-only-v1`.
+- **real plus rendered**: the control's data with the rendered plates added, 109,212 fit. Job 7024535,
+  `benchmark/food-finetune-real-plus-rendered-v1`.
+
+Scored on two sets no run trained on, by `scripts/score_food_onnx_unseen.py`: ECUSTFD's 1,477 weighed top views,
+and the Danish set's plain photos (60 weighed dishes, 119 with carbs). Mean absolute error in grams, lower better;
+the guess is that set's own mean, the floor a model must beat.
+
+| What it was trained on | ECUSTFD weight | Danish weight | Danish carbs |
+|---|---|---|---|
+| guessing the set's mean | 76 | 51 | 19 |
+| real food only (control) | 52 | 89 | 14.3 |
+| rendered food only | 152 | 288 | 31.2 |
+| real plus rendered | 49 | 94 | 14.6 |
+
+Paired bootstrap against the control, `scripts/food_paired_compare.py`, resampling whole ECUSTFD portions (160) and
+whole Danish dishes. Adding the rendered plates changes ECUSTFD weight by -3.1 g, interval -5.9 to -0.3, which
+excludes zero: a real improvement, and a small one. On the Danish dishes it changes weight by +5.5 g, interval
+-2.7 to +13.7, and carbs by +0.3 g, interval -0.8 to +1.4: on 60 and 119 dishes we cannot tell those from no
+change. The own-set test photos move the same way: the Food Portion Benchmark improves from 129 to 112 g and
+NutritionVerse from 75 to 69 g, while Nutrition5k and OmniFood8K stay where they were.
+
+Reading: rendered plates are not a substitute for real ones and are a mild help beside them. The renders-only model
+is worse than having no model, reading a real plate as about twice its weight on ECUSTFD and three times on the
+Danish dishes; its training plates average 317 g, heavier than the dishes in both test sets. The runner's mirror
+check (job 7024000) found our published real-only model reads light renders about right and heavy ones far too
+light, so both models stay inside the weights they were trained on. That points at the plates' weights rather than
+at how the renders look, and is a reading of two results, not a tested claim. Untested next step, the runner's:
+add only the renders under about 300 g and compare with adding them all.
+
+**Not publishable as it stands.** NutritionVerse-Synth is CC BY-NC-SA 4.0, so any model fitted on it, the combined
+one included, waits on the owner's word before it goes to the Hub or the app. The control is unaffected.
+
+Two faults found by running this, both fixed: a rendered photo was resolved by a path the archives do not contain
+(3e629f4), and a run fitted with `--only` was scored on the training splits it had left out, a hundred thousand
+photos one at a time on the processor, which cost eight hours of a card after job 7018139 had finished fitting
+(35959a6). The combined run was also restarted to move it off a shared card, which gained nothing: at 9 % card use
+it was waiting on four cores to decode photos, not on the card, and the restart cost about 40 minutes.
+
 ## RM13: heart rate from a fingertip on the phone camera (BUT PPG)
 
 `scripts/finger_hr_butppg.py` at 6e27592, job 6822286, `results/finger-hr-butppg-v2/` (v1 is void: its reader
