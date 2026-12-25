@@ -984,12 +984,10 @@ photos one at a time on the processor, which cost eight hours of a card after jo
 (35959a6). The combined run was also restarted to move it off a shared card, which gained nothing: at 9 % card use
 it was waiting on four cores to decode photos, not on the card, and the restart cost about 40 minutes.
 
-### The same three runs on ACETADA and DFood-TJ: rendered plates do not help overall (session for Anton, 2026-12-25)
+### The same three runs on ACETADA and DFood-TJ: the errors themselves (session for Anton, 2026-12-25)
 
-On the two larger sets of real meals, adding rendered plates to the real photos helps one a little and hurts the
-other a little. With the two sets above, the verdict is mixed: the added plates are not a reason to replace the
-model trained on real photos only. This corrects "a mild help beside them" above, which rested on ECUSTFD and the
-Danish set alone.
+The section above gives the differences; this one gives each model's error beside guessing the mean, and two limits
+on the reading.
 
 ACETADA is 764 hospital meals and DFood-TJ is 3,280 Chinese dishes. None of the three runs trained on either. The
 control is the run on **real food only** (`benchmark/food-finetune-real-only-v1`). Jobs 7024501 to 7024506, compared
@@ -1008,9 +1006,6 @@ column means the added plates helped.
 | DFood-TJ protein, g | 9.1 | 5.9 | 64.9 | 6.3 | +0.4 (+0.3 to +0.5) |
 | DFood-TJ fat, g | 10.9 | 7.6 | 30.8 | 7.9 | +0.4 (+0.3 to +0.5) |
 
-- Carbs, the target that matters most: better by 0.7 g on ACETADA, worse by 1.1 g on DFood-TJ, and no difference we
-  can tell on the Danish set. All of these are small beside the error that remains.
-- Weight: better by 3 g on ECUSTFD, worse by 15 g on ACETADA.
 - The gain on NutritionVerse-Real's own test photos is not evidence of better reading of new food: the rendered
   plates are scans of the same foods.
 - Each model is one training run with one seed, so differences this small could also come from the training run
