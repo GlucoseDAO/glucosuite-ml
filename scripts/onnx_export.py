@@ -19,6 +19,9 @@ Every export in this repository goes through `export()` here, rather than callin
 * The exporter may hand back a different opset than the one asked for (asking for 17 makes it down-convert, and
   the down-conversion can fail quietly). `export()` reads the opset back out of the written file and refuses it
   when it is not the one asked for, so "opset 17" in a model card is never a guess.
+* An axis asked to vary can come out pinned to a number, and the file then works at the example's size and
+  refuses every other one. `export()` reads the written graph's own input shapes and names the pinned axis,
+  rather than leaving it to surface as a dimension mismatch from onnxruntime with no hint of its cause.
 
 Opset 18 is the default: it is what the torch.export exporter emits without down-converting, and the models we
 publish already run at 18 in the app (face-age-mivolo) and in the browser page.
@@ -82,6 +85,33 @@ def _dynamic_shapes(dynamic: Mapping[str, Mapping[int, str]] | None,
     return out
 
 
+def _axes_that_did_not_vary(model: Any, dynamic: Mapping[str, Mapping[int, str]] | None) -> list[str]:
+    """Which axes asked to vary came out pinned to a number in the written graph, as sentences.
+
+    The exporter can quietly turn a size into a constant: a module that reads an axis as a Python integer, or a
+    `Dim` the tracer decided could only ever be what the example had. The file then loads and answers correctly
+    at the example's size and refuses every other size, which onnxruntime reports as a dimension mismatch far
+    from its cause. Asking the graph what it actually declares turns that into one sentence naming the axis.
+    """
+    if not dynamic:
+        return []
+    shapes = {i.name: i.type.tensor_type.shape.dim for i in model.graph.input}
+    said = []
+    for name in sorted(dynamic):
+        dims = shapes.get(name)
+        if dims is None:
+            said.append(f"input {name} is not in the written graph, so its varying axes cannot be checked")
+            continue
+        for axis, label in sorted((dynamic.get(name) or {}).items()):
+            if axis >= len(dims):
+                said.append(f"input {name} has {len(dims)} axes in the written graph, so axis {axis} ({label}) "
+                            f"is not there")
+            elif not dims[axis].dim_param:
+                said.append(f"input {name} axis {axis}, asked to vary as {label}, is fixed at "
+                            f"{dims[axis].dim_value} in the written graph")
+    return said
+
+
 def _batch_axis(dynamic: Mapping[str, Mapping[int, str]] | None, input_names: Sequence[str]) -> bool:
     """True where every input has axis 0 dynamic, so a second batch size can be checked."""
     return bool(dynamic) and all(0 in (dynamic.get(name) or {}) for name in input_names)
@@ -127,11 +157,17 @@ def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tenso
         raise ValueError(f"{path.name}: the exporter put the weights beside the file ({', '.join(beside)}); "
                          f"what we publish is one file a phone or a browser can load on its own")
 
-    written = {d.domain: d.version for d in onnx.load(str(path), load_external_data=False).opset_import}
+    model = onnx.load(str(path), load_external_data=False)
+    written = {d.domain: d.version for d in model.opset_import}
     got = written.get("", written.get("ai.onnx"))
     if got != opset:
         raise ValueError(f"{path.name}: asked for opset {opset}, the file says {got}; "
                          f"the exporter could not convert the graph to that opset")
+    fixed = _axes_that_did_not_vary(model, dynamic)
+    if fixed:
+        raise ValueError(f"{path.name}: {'; '.join(fixed)}. The graph pinned an axis that was asked to vary, so "
+                         f"the file takes one input size only. Give an example tensor with more than one along "
+                         f"that axis, or find what in the module turned the size into a constant")
 
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     batches = [args]

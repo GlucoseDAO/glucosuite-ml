@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- The shared ONNX exporter now checks that an axis asked to vary really varies in the file it wrote. The
+  exporter could pin such an axis to a number, and the file then worked at the example's size and refused every
+  other one; the first sign was onnxruntime reporting a dimension mismatch, which names neither the axis nor
+  the request. `onnx_export.export` reads the written graph's own input shapes and refuses the file with the
+  input and axis named. Found while moving the MiVOLO face-age export onto it (job 7033893): that graph came
+  out taking one picture only.
+
 - RM10: fitting the sleep model for forty rounds instead of twenty buys nothing (job 7031521). Left to choose
   again, the watched people picked rounds 13 to 23, and the held-back people scored the same, every interval
   crossing zero. The rerun also measures what one fit leaves open: the same seed does not reproduce the same

@@ -200,3 +200,59 @@ def test_a_module_with_no_dynamic_axis_is_checked_on_the_example_alone(tmp_path)
     report = ox.export(Chain(), torch.rand(2, 3, 64, 64), tmp_path / "fixed.onnx",
                        input_names=["pixels"], output_names=["nutrition"])
     assert report["checked_batches"] == [2]
+
+
+def test_an_axis_the_graph_pinned_is_named_rather_than_left_to_onnxruntime(tmp_path):
+    """The failure this guards: MiVOLO's face-age export (job 7033893, 25 December) wrote a graph whose batch
+    axis was a constant 1, though the call asked it to vary. Before the guard, the first sign was onnxruntime
+    refusing the second batch with "Got: 3 Expected: 1", which names neither the axis nor the asking.
+
+    Exported with no dynamic axis at all, so the written graph really does pin the batch, then asked the
+    question the guard asks: a real file, a real graph, nothing mocked.
+    """
+    import onnx
+    path = tmp_path / "pinned.onnx"
+    ox.export(Chain(), torch.rand(2, 3, 64, 64), path, input_names=["pixels"], output_names=["nutrition"])
+    said = ox._axes_that_did_not_vary(onnx.load(str(path)), {"pixels": {0: "n"}})
+    assert len(said) == 1
+    assert "pixels axis 0" in said[0] and "n" in said[0] and "fixed at 2" in said[0]
+
+
+def test_an_axis_that_does_vary_draws_no_complaint(tmp_path):
+    """The other side of the guard: a graph that really varies must pass it, or every export would be refused."""
+    import onnx
+    path = tmp_path / "varies.onnx"
+    ox.export(Chain(), torch.rand(2, 3, 64, 64), path, input_names=["pixels"], output_names=["nutrition"],
+              dynamic={"pixels": {0: "n"}})
+    assert ox._axes_that_did_not_vary(onnx.load(str(path)), {"pixels": {0: "n"}}) == []
+
+
+def test_an_axis_beyond_the_written_graph_is_said_as_that(tmp_path):
+    """A rank that does not match is a different fault from a pinned axis, and says so rather than crashing."""
+    import onnx
+    path = tmp_path / "rank.onnx"
+    ox.export(Chain(), torch.rand(2, 3, 64, 64), path, input_names=["pixels"], output_names=["nutrition"])
+    said = ox._axes_that_did_not_vary(onnx.load(str(path)), {"pixels": {9: "nowhere"}})
+    assert len(said) == 1 and "4 axes" in said[0] and "axis 9" in said[0]
+
+
+class ReadsTheBatchAsANumber(torch.nn.Module):
+    """A miniature of what pinned MiVOLO's face-age graph: a shape read out as a Python integer.
+
+    `faceage_export_mivolo.py` rewrites `fold` as a transposed convolution and reads shapes with `int()` to keep
+    the weights constant; one of those reads turns the batch into a constant too. Here it is in three lines.
+    """
+
+    def forward(self, pixels):
+        n = int(pixels.shape[0])
+        return pixels.reshape(n, -1).sum(1, keepdim=True)
+
+
+def test_export_refuses_a_module_that_turns_a_varying_axis_into_a_number(tmp_path):
+    """End to end: the refusal comes from export() itself, naming the input and the axis, before any caller sees
+    a dimension mismatch from onnxruntime."""
+    with pytest.raises(ValueError) as e:
+        ox.export(ReadsTheBatchAsANumber(), torch.rand(2, 3, 4, 4), tmp_path / "pinned_by_module.onnx",
+                  input_names=["pixels"], output_names=["total"], dynamic={"pixels": {0: "n"}})
+    assert "pixels axis 0" in str(e.value) and "fixed at 2" in str(e.value)
+    assert (tmp_path / "pinned_by_module.onnx").exists(), "the refused file is kept, for looking at"
