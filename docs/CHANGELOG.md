@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- The DINOv2 food export goes through the shared exporter, and the model it writes is the same model. On
+  Nutrition5k's 60 held-out dishes all five mean errors agree with the earlier run to five decimal places, the
+  largest shift being three hundredths of a kilocalorie; the fitted heads are identical. The file grew 1.3 MB.
+  This is the second move of the nine, on a graph quite unlike the first: an encoder with ridge heads folded in
+  rather than an attention model with a rewritten fold.
+
 - The MiVOLO face-age export goes through the shared exporter, and the model it writes is the same model. Over
   the 1,978 APPA-REAL test faces every published score comes out unchanged, and the largest difference in any
   one face is fifteen millionths of a year; half the faces are identical to the last bit. The file grew by

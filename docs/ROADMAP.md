@@ -199,13 +199,13 @@ survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared 
 licence in the folder (code MIT); so restricted: research only, never redistributed, aggregates only. Control: the detector's published numbers, quoted as not reproduced
 here, and the majority class.
 
-## RM18 — The other eight ONNX exports move to the checked exporter
+## RM18 — The other seven ONNX exports move to the checked exporter
 
 State: `unattended`. Owner: `builder`.
 `scripts/onnx_export.py` writes an ONNX file with the torch.export exporter and checks the written file against
 the model before returning it; `scripts/finetune_food_encoder.py` uses it. These still call
 `torch.onnx.export(..., dynamo=False)`, which is deprecated and warns from PyTorch 2.9:
-`export_food_onnx.py`, `faceage_finetune.py`, `finger_hr_export.py`,
+`faceage_finetune.py`, `finger_hr_export.py`,
 `gait_phone_fda.py`, `kronvit_distill.py`, `kronvit_latency.py`, `mmfit_watch_exercise.py` and
 `rm12_activity_model.py`. The two exports inside `test_finger_hr_export.py` have moved: a test writes no
 published file, so running the tests is the whole check.
@@ -223,3 +223,8 @@ example of two; `onnx_export.export` now refuses such a file by name rather than
 a dimension mismatch. And a model already on the Hub is not replaced merely because the code that writes it
 moved: the published MiVOLO file stays, since the app has been checked against that file and the new one scores
 the same.
+The DINOv2 food export has moved too (26 December): on Nutrition5k's 60 test dishes all five mean errors agree
+to five decimal places and the fitted heads are identical. Worth knowing for the rest: its worst single answer
+moved by 5e-4, over the absolute tolerance, and passed on the relative one, which is why the exporter needs
+both. Its model, food-photo-nutrition-dinov2, is one of the three the collection review cut, so this move keeps
+the code current rather than a recommended model.

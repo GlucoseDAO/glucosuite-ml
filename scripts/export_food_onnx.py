@@ -35,6 +35,7 @@ import polars as pl
 
 sys.path.insert(0, str(Path(__file__).parent))
 from food_encoder_heads import TARGETS, fit_ridge, labels  # noqa: E402
+from onnx_export import export as export_onnx  # noqa: E402
 
 MODELS = ("facebook/dinov2-small", "facebook/dinov2-base", "timm/vit_pe_core_large_patch14_336.fb")  # read from the embeddings
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
@@ -141,9 +142,10 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     onnx_path = args.out / ("food_nutrition_dinov2.onnx" if not use_timm else "food_nutrition.onnx")
     (args.out / "preprocess.json").write_text(json.dumps({**prep, "range": "RGB in [0, 1], NCHW; normalisation is in the graph"}, indent=1) + "\n")
-    with torch.inference_mode():
-        torch.onnx.export(chain, torch.rand(1, 3, prep["crop"], prep["crop"]), onnx_path, input_names=["pixels"], output_names=["nutrition"],
-                          dynamic_axes={"pixels": {0: "n"}, "nutrition": {0: "n"}}, opset_version=17, dynamo=False)
+    # Two photos in the example, not one: the torch.export exporter treats a size-one axis as a constant, and
+    # the written graph then takes one photo and refuses a second (seen on the face-age export, job 7033893).
+    export_report = export_onnx(chain, torch.rand(2, 3, prep["crop"], prep["crop"]), onnx_path,
+                                input_names=["pixels"], output_names=["nutrition"], dynamic={"pixels": {0: "n"}})
     import onnxruntime as ort
     session = ort.InferenceSession(str(onnx_path))
     test = sorted({r["dish"]: r for r in csv.DictReader((args.food / "nutrition5k/estimates.csv").open())}.values(),
@@ -163,7 +165,8 @@ def main():
     (args.out / "example.py").write_text(EXAMPLE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
     (args.out / "manifest.json").write_text(json.dumps({"code": f"scripts/export_food_onnx.py at {commit}", "emb": str(args.emb),
-                                                        "onnx_bytes": onnx_path.stat().st_size}, indent=1) + "\n")
+                                                        "onnx_bytes": onnx_path.stat().st_size,
+                                                        "export": export_report}, indent=1) + "\n")
     print(json.dumps(scores, indent=1))
 
 
