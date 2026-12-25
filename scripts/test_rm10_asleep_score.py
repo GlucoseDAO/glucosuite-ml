@@ -78,15 +78,16 @@ def guesses(pairs: list[tuple[str, str]], first: int = 0) -> pl.DataFrame:
 
 
 def test_a_perfect_guess_scores_one_on_both_tasks():
-    rows = asleep.person_rows(truth(["W", "N2", "N3", "R"]),
-                              guesses([("wake", "wake"), ("sleep", "NREM"), ("sleep", "NREM"), ("sleep", "REM")]),
-                              "S999")
+    rows, not_worn = asleep.person_rows(
+        truth(["W", "N2", "N3", "R"]),
+        guesses([("wake", "wake"), ("sleep", "NREM"), ("sleep", "NREM"), ("sleep", "REM")]), "S999")
+    assert not_worn == 0
     assert {row["task"]: round(row["kappa"], 9) for row in rows} == {"2": 1.0, "3": 1.0}
     assert all(row["accuracy"] == 1.0 and row["epochs"] == 4 and row["method"] == "asleep" for row in rows)
 
 
 def test_calling_the_whole_night_wake_scores_zero_kappa_and_the_waking_share():
-    rows = asleep.person_rows(truth(["W", "N2", "N2", "R"]), guesses([("wake", "wake")] * 4), "S999")
+    rows, _ = asleep.person_rows(truth(["W", "N2", "N2", "R"]), guesses([("wake", "wake")] * 4), "S999")
     by_task = {row["task"]: row for row in rows}
     assert by_task["2"]["accuracy"] == pytest.approx(0.25)
     assert by_task["2"]["kappa"] == pytest.approx(0.0)
@@ -94,14 +95,30 @@ def test_calling_the_whole_night_wake_scores_zero_kappa_and_the_waking_share():
 
 
 def test_only_the_epochs_both_sides_hold_are_scored():
-    rows = asleep.person_rows(truth(["W", "N2", "N2"], first=10), guesses([("wake", "wake")] * 2, first=11), "S999")
+    rows, _ = asleep.person_rows(truth(["W", "N2", "N2"], first=10),
+                                 guesses([("wake", "wake")] * 2, first=11), "S999")
     assert {row["epochs"] for row in rows} == {2}
     assert {row["task"]: row["accuracy"] for row in rows}["2"] == pytest.approx(0.0)
 
 
+def test_an_epoch_the_pipeline_calls_not_worn_is_counted_and_never_scored():
+    """It refused to read that epoch; calling it wake would credit the model for a refusal."""
+    rows, not_worn = asleep.person_rows(
+        truth(["W", "N2", "N2", "N2"]),
+        guesses([("wake", "wake"), ("non_wear", "non_wear"), ("non_wear", "non_wear"), ("sleep", "NREM")]), "S999")
+    assert not_worn == 2
+    assert {row["epochs"] for row in rows} == {2}
+    assert {row["task"]: row["accuracy"] for row in rows} == {"2": 1.0, "3": 1.0}
+
+
+def test_a_night_the_pipeline_refuses_entirely_gives_no_score_at_all():
+    rows, not_worn = asleep.person_rows(truth(["W", "N2"]), guesses([("non_wear", "non_wear")] * 2), "S999")
+    assert rows == [] and not_worn == 2
+
+
 def test_a_label_the_pipeline_is_not_known_to_write_is_refused():
-    with pytest.raises(ValueError, match="non_wear"):
-        asleep.person_rows(truth(["W", "N2"]), guesses([("wake", "wake"), ("non_wear", "non_wear")]), "S999")
+    with pytest.raises(ValueError, match="dozing"):
+        asleep.person_rows(truth(["W", "N2"]), guesses([("wake", "wake"), ("dozing", "dozing")]), "S999")
 
 
 def test_the_activity_models_share_is_read_from_its_own_file(tmp_path):
@@ -124,15 +141,17 @@ def part(root: Path, name: str, people: list[str], fractions: dict | None = None
     pl.DataFrame([dict(person=p, task=t, method="asleep", epochs=10, accuracy=0.5, kappa=0.1, macro_f1=0.2)
                   for p in people for t in ("2", "3")]).write_csv(folder / "scores.csv")
     if fractions is not None:
-        (folder / "run.json").write_text(json.dumps(dict(ssl_sleep_fraction=fractions)))
+        (folder / "run.json").write_text(json.dumps(dict(
+            ssl_sleep_fraction=fractions, epochs_called_not_worn={p: 1 for p in people})))
 
 
 def test_the_parts_of_a_split_run_are_read_back_as_one(tmp_path):
     part(tmp_path, "b", ["S004"], {"S004": 0.4})
     part(tmp_path, "a", ["S002", "S003"], {"S002": 0.1, "S003": 0.2})
-    scores, fractions = asleep.gather(tmp_path)
+    scores, fractions, unworn = asleep.gather(tmp_path)
     assert scores["person"].to_list() == ["S002", "S002", "S003", "S003", "S004", "S004"]
     assert fractions == {"S002": 0.1, "S003": 0.2, "S004": 0.4}
+    assert unworn == {"S002": 1, "S003": 1, "S004": 1}
 
 
 def test_a_person_scored_in_two_parts_stops_the_merge(tmp_path):

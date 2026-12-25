@@ -24,6 +24,10 @@ blocks of the recording that look like sleep, then SleepNet stages the epochs in
 picked block is wake by construction, so `ssl_sleep_fraction` in `run.json` says how much of each night the first
 stage kept.
 
+An epoch the pipeline calls `non_wear` is not an answer of wake or sleep but a refusal to give one, so it is left
+out of the score and counted in `epochs_called_not_worn`; a person it refuses entirely is counted as a failure,
+never as a score of zero.
+
 Scored on the two tasks `asleep` can answer, in the schema `rm10_sleep_score.py` writes, so the two runs'
 `scores.csv` can be read together: `2` sleep against wake, `3` wake / NREM / REM. Per person: accuracy, Cohen's
 kappa, macro F1. The control is our own run of 2026-12-09 (`results/dreamt-sleep-v1`, code `4480660`): majority,
@@ -77,13 +81,21 @@ def predicted_epochs(predictions: Path, start: datetime = START) -> pl.DataFrame
     return frame.select(offset.alias("epoch"), "sleep_wake", "sleep_stage").sort("epoch")
 
 
-def person_rows(truth: pl.DataFrame, predicted: pl.DataFrame, sid: str) -> list[dict]:
-    """One row per task for this person, over the epochs that are both labelled and predicted.
+def person_rows(truth: pl.DataFrame, predicted: pl.DataFrame, sid: str) -> tuple[list[dict], int]:
+    """One row per task for this person, and how many epochs the pipeline called not worn.
 
-    An epoch `asleep` did not predict (its recording is cut to whole 30-second windows, and a labelled epoch can
-    fall past the last one) is left out of that person's score, and counted in the manifest; never guessed at.
+    Scored over the epochs that are both labelled and predicted. An epoch `asleep` did not predict (its
+    recording is cut to whole 30-second windows, and a labelled epoch can fall past the last one) is left out of
+    that person's score, and counted in the manifest; never guessed at. So is an epoch it called `non_wear`,
+    which is not an answer of wake or sleep but a refusal to give one: scoring it as wake would credit the
+    pipeline for a night it declined to read, and scoring it as sleep would do the opposite.
     """
     both = truth.join(predicted, on="epoch", how="inner").sort("epoch")
+    worn = both.filter(pl.col("sleep_wake") != "non_wear")
+    not_worn = both.height - worn.height
+    both = worn
+    if both.height == 0:  # a night it declined to read at all: no score, not a score of zero
+        return [], not_worn
     rows = []
     for task, (stage_to_truth, theirs_to_truth, column) in TASKS.items():
         y = np.array(both["stage"].replace_strict(stage_to_truth).to_list())
@@ -95,7 +107,7 @@ def person_rows(truth: pl.DataFrame, predicted: pl.DataFrame, sid: str) -> list[
         rows.append(dict(person=sid, task=task, method=METHOD, epochs=int(both.height),
                          accuracy=float(np.mean(y == guess)), kappa=kappa(y, guess),
                          macro_f1=macro_f1(y, guess, labels)))
-    return rows
+    return rows, not_worn
 
 
 def asleep_command(env: Path, version: str) -> Path:
@@ -134,7 +146,7 @@ def sleep_fraction(folder: Path) -> float | None:
     return float(np.mean(labels == 3))
 
 
-def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None]]:
+def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None], dict[str, int]]:
     """Every part run's people, read from the `scores.csv` and `run.json` its folder holds, in one table.
 
     A run of a hundred people takes hours on one core, so the people are split over a job array, a folder each;
@@ -149,11 +161,14 @@ def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None]]:
     if twice:
         raise SystemExit(f"scored in more than one part: {', '.join(twice)}")
     fractions: dict[str, float | None] = {}
+    unworn: dict[str, int] = {}
     for folder in folders:
         manifest = folder / "run.json"
         if manifest.exists():
-            fractions.update(json.loads(manifest.read_text()).get("ssl_sleep_fraction", {}))
-    return scores.sort("person", "task"), fractions
+            written = json.loads(manifest.read_text())
+            fractions.update(written.get("ssl_sleep_fraction", {}))
+            unworn.update(written.get("epochs_called_not_worn", {}))
+    return scores.sort("person", "task"), fractions, unworn
 
 
 def people_of(epochs: pl.DataFrame, wanted: list[str] | None) -> list[str]:
@@ -183,13 +198,13 @@ def main():
 
     args.out.mkdir(parents=True, exist_ok=True)
     if args.merge:
-        scores, fractions = gather(args.merge)
+        scores, fractions, unworn = gather(args.merge)
         failed: dict[str, str] = {}
         rows = scores.to_dicts()
     else:
         if not (args.src and args.epochs):
             parser.error("--src and --epochs are needed unless --merge is given")
-        rows, fractions, failed = run_everyone(args)
+        rows, fractions, unworn, failed = run_everyone(args)
     if not rows:
         raise SystemExit("no person was scored")
     scores = pl.DataFrame(rows)
@@ -200,13 +215,15 @@ def main():
         asleep_version=args.asleep_version, epochs=args.epochs.name if args.epochs else None,
         people=len(set(scores["person"])), failed=failed, merged_from=str(args.merge) if args.merge else None,
         start_clock=START.isoformat(), draws=args.draws, seed=args.seed,
-        ssl_sleep_fraction={sid: value for sid, value in sorted(fractions.items())}), indent=2) + "\n")
+        ssl_sleep_fraction={sid: value for sid, value in sorted(fractions.items())},
+        epochs_called_not_worn={sid: value for sid, value in sorted(unworn.items())}), indent=2) + "\n")
     with pl.Config(tbl_rows=50, tbl_cols=20, tbl_width_chars=250, float_precision=3):
         print(summary)
 
 
-def run_everyone(args) -> tuple[list[dict], dict[str, float | None], dict[str, str]]:
-    """Every person asked for, through the pipeline; their score rows, the activity model's share, the failures."""
+def run_everyone(args) -> tuple[list[dict], dict[str, float | None], dict[str, int], dict[str, str]]:
+    """Every person asked for, through the pipeline: the score rows, the activity model's share, the epochs it
+    called not worn, and the failures."""
     epochs = pl.read_parquet(args.epochs)
     people = people_of(epochs, args.people.split(",") if args.people else None)
     work = args.work or args.out / "work"
@@ -214,6 +231,7 @@ def run_everyone(args) -> tuple[list[dict], dict[str, float | None], dict[str, s
 
     rows: list[dict] = []
     fractions: dict[str, float | None] = {}
+    unworn: dict[str, int] = {}
     failed: dict[str, str] = {}
     for sid in people:
         whole_df = args.src / "data_64Hz" / f"{sid}_whole_df.csv"
@@ -226,13 +244,16 @@ def run_everyone(args) -> tuple[list[dict], dict[str, float | None], dict[str, s
             failed[sid] = f"the pipeline exited {error.returncode}"
             continue
         predicted = predicted_epochs(folder / "predictions.csv")
-        rows.extend(person_rows(epochs.filter(pl.col("sid") == sid).select("epoch", "stage"), predicted, sid))
+        mine, unworn[sid] = person_rows(epochs.filter(pl.col("sid") == sid).select("epoch", "stage"), predicted, sid)
+        rows.extend(mine)
         fractions[sid] = sleep_fraction(folder)
         for big in ("raw.csv", "data2model.npy"):
             (folder / big).unlink(missing_ok=True)
-        print(f"{sid}: {rows[-1]['epochs']} epochs scored, "
+        if not mine:
+            failed[sid] = "the pipeline called every labelled epoch not worn"
+        print(f"{sid}: {mine[0]['epochs'] if mine else 0} epochs scored, {unworn[sid]} called not worn, "
               f"the activity model called {fractions[sid]:.1%} of the night sleep", flush=True)
-    return rows, fractions, failed
+    return rows, fractions, unworn, failed
 
 
 if __name__ == "__main__":

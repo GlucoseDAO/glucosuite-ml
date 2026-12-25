@@ -11,7 +11,10 @@ Newest first.
   run also records how much of each night the pipeline's first stage, an activity model, called sleep, since
   everything outside a picked block is wake whatever the stager says. Five guards checked by breaking the code:
   the E4's units, the epochs lined up by the clock and not by row number, only epochs both sides hold scored, an
-  unknown label refused, the activity model's share read from its own file.
+  unknown label refused, the activity model's share read from its own file. An epoch the pipeline calls
+  not worn is a refusal to answer, not an answer of wake: it is left out of the score and counted, and a
+  night it refuses entirely is a failure rather than a score of zero (found by the first run: three of ten
+  array tasks stopped on it).
 
 - `docs/RUN_LOG.md`: the explanation offered for why rendered plates do not help, that they are heavier than real
   dishes, is tested and wrong. Keeping only the plates of 300 g or less made the model worse still (the runner's
