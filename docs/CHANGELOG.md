@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Hub cards: the two app-facing accuracy lines that claimed more than the model had shown now say what it has.
+  The watch activity model's said it names the right activity three times in four, which is its own scripted
+  recordings; it now says that, and that on an ordinary day the model finds only walking. The food fine-tune's
+  named carbohydrate alone; it now says the model cannot weigh a plate. Both cards pass `hf_collection.py`.
+
 - `docs/COLLECTION_REVIEW.md`: every published model measured against one bar, on the owner's word that we should
   cut the weak ones from the Hub collection. Six keep, two are marked as unproven beyond their own dataset, three
   are proposed for cutting, and one belongs to kron-fm. Nothing was removed: the list waits on the owner.
