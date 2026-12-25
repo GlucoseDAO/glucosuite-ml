@@ -9,8 +9,8 @@ Newest first.
   manifest counts the heavier plates left out.
 - `docs/RUN_LOG.md`: the three NutritionVerse-Synth runs and what they say. A model fitted on the rendered plates
   alone is worse than guessing, reading a real plate as about twice its weight; added to the real training sets the
-  plates improve ECUSTFD weight by 3 g and make ACETADA weight 15 g worse, and every nutrient of DFood-TJ, the
-  largest set scored, comes out worse by a small but clear margin. Taken over the four sets, adding them does not
+  plates improve ECUSTFD weight by 3 g and make ACETADA weight 15 g worse, while carbohydrate, protein and fat on
+  DFood-TJ, the largest set scored, come out worse by a small but clear margin. Taken over the four sets, adding them does not
   help. Any model fitted on these plates waits on the owner's word before publication:
   NutritionVerse-Synth is CC BY-NC-SA 4.0.
 

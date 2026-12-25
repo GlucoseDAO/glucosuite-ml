@@ -946,7 +946,8 @@ excludes zero: a real improvement, and a small one. On the Danish dishes it chan
 change. The own-set test photos move the same way: the Food Portion Benchmark improves from 129 to 112 g and
 NutritionVerse from 75 to 69 g, while Nutrition5k and OmniFood8K stay where they were.
 
-Scored afterwards on two further sets by the runner, jobs 7024501-7024506: ACETADA (764 dishes) and DFood-TJ
+Scored afterwards on two further sets by the other session working here, jobs 7024501-7024506: ACETADA (764
+dishes) and DFood-TJ
 (3,280 dishes), neither in any training set. These change the verdict, so they are given before the reading.
 Paired differences of the combined run against the control, negative meaning the rendered plates helped:
 
@@ -966,8 +967,8 @@ Paired differences of the combined run against the control, negative meaning the
 
 Reading: rendered plates are not a substitute for real ones, and adding them to real food does not help overall.
 The first two sets alone read as a mild help, which is how this was first reported to the owner on 2026-12-25;
-the two larger sets reverse that. The clearest numbers are the ones that hurt: every nutrient of DFood-TJ, the
-largest set here, and ACETADA's weight. Where the plates help, they help by less. The renders-only model
+the two larger sets reverse that. The clearest numbers are the ones that hurt: carbohydrate, protein and fat on
+DFood-TJ, the largest set here, and ACETADA's weight. DFood-TJ's calories we cannot tell apart. Where the plates help, they help by less. The renders-only model
 is worse than having no model, reading a real plate as about twice its weight on ECUSTFD and three times on the
 Danish dishes; its training plates average 317 g, heavier than the dishes in both test sets. The runner's mirror
 check (job 7024000) found our published real-only model reads light renders about right and heavy ones far too
