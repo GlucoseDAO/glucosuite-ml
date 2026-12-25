@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `docs/RUN_LOG.md`: the explanation offered for why rendered plates do not help, that they are heavier than real
+  dishes, is tested and wrong. Keeping only the plates of 300 g or less made the model worse still (the runner's
+  job 7026451). Why the renders fail is open.
+
 - `hf_collection.py` takes a model out of the collection when its own card says `collection: false`, and says so;
   an item added by hand, whose card has no glucosuite block, is still left alone. Both guards were checked by
   breaking the code. Used at once on the owner's word: the two frozen-head food models and the watch activity

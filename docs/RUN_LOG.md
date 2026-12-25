@@ -972,9 +972,14 @@ DFood-TJ, the largest set here, and ACETADA's weight. DFood-TJ's calories we can
 is worse than having no model, reading a real plate as about twice its weight on ECUSTFD and three times on the
 Danish dishes; its training plates average 317 g, heavier than the dishes in both test sets. The runner's mirror
 check (job 7024000) found our published real-only model reads light renders about right and heavy ones far too
-light, so both models stay inside the weights they were trained on. That points at the plates' weights rather than
-at how the renders look, and is a reading of two results, not a tested claim. Untested next step, the runner's:
-add only the renders under about 300 g and compare with adding them all.
+light, so both models stay inside the weights they were trained on. That reading suggested the plates' weights
+were the cause rather than how the renders look.
+
+**That explanation has since been tested and is wrong** (the runner, job 7026451). Training on the real photos plus
+only the 2,450 rendered plates of 300 g or less, the same recipe, made the model worse than adding all of them and
+worse than the control: ECUSTFD weight 63 g against the control's 52 g, worse by 10 g with an interval of 7 to 14,
+and Danish carbs worse by 1.2 g. So the renders do not fail because they are too heavy. Why they fail is open. Each
+of these runs is one training run with one seed, so some of the gap could be training chance.
 
 **Not publishable as it stands.** NutritionVerse-Synth is CC BY-NC-SA 4.0, so any model fitted on it, the combined
 one included, waits on the owner's word before it goes to the Hub or the app. The control is unaffected.
