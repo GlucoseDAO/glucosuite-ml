@@ -256,3 +256,44 @@ def test_export_refuses_a_module_that_turns_a_varying_axis_into_a_number(tmp_pat
                   input_names=["pixels"], output_names=["total"], dynamic={"pixels": {0: "n"}})
     assert "pixels axis 0" in str(e.value) and "fixed at 2" in str(e.value)
     assert (tmp_path / "pinned_by_module.onnx").exists(), "the refused file is kept, for looking at"
+
+
+class OverTime(torch.nn.Module):
+    """A signal model: the varying axis is the length, not the batch, as the fingertip heart-rate graph is."""
+
+    def __init__(self):
+        super().__init__()
+        torch.manual_seed(0)
+        self.f = torch.nn.Conv1d(1, 4, 5, padding=2)
+
+    def forward(self, signal):
+        return self.f(signal).mean(1)
+
+
+def test_a_model_that_varies_in_time_is_checked_at_a_second_length(tmp_path):
+    """Before this, a model with no varying batch axis was checked at the one size its example had, so the file
+    could refuse every other length and the export would still pass."""
+    report = ox.export(OverTime(), torch.rand(1, 1, 600), tmp_path / "time.onnx",
+                       input_names=["signal"], output_names=["level"], dynamic={"signal": {2: "T"}})
+    assert report["checked_shapes"] == [[[1, 1, 600]], [[1, 1, 601]]]
+
+
+def test_two_inputs_sharing_a_label_are_varied_together(tmp_path):
+    """The second size keeps the tie the graph keeps: one size per label, not per input."""
+    class Pair(torch.nn.Module):
+        def forward(self, left, right):
+            return (left + right).sum(1)
+
+    report = ox.export(Pair(), (torch.rand(2, 7), torch.rand(2, 7)), tmp_path / "pair.onnx",
+                       input_names=["left", "right"], output_names=["total"],
+                       dynamic={"left": {0: "n"}, "right": {0: "n"}}, check_batch=5)
+    assert report["checked_shapes"] == [[[2, 7], [2, 7]], [[5, 7], [5, 7]]]
+
+
+def test_the_second_size_can_be_turned_off(tmp_path):
+    """A model that only accepts certain sizes keeps the escape hatch it had: check_batch=0 checks the example
+    alone, and the report says so rather than implying a second size was tried."""
+    report = ox.export(OverTime(), torch.rand(1, 1, 600), tmp_path / "once.onnx",
+                       input_names=["signal"], output_names=["level"], dynamic={"signal": {2: "T"}},
+                       check_batch=0)
+    assert report["checked_shapes"] == [[[1, 1, 600]]]

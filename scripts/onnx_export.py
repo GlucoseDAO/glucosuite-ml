@@ -22,6 +22,8 @@ Every export in this repository goes through `export()` here, rather than callin
 * An axis asked to vary can come out pinned to a number, and the file then works at the example's size and
   refuses every other one. `export()` reads the written graph's own input shapes and names the pinned axis,
   rather than leaving it to surface as a dimension mismatch from onnxruntime with no hint of its cause.
+  It then runs the file at a second size on every axis asked to vary, not only on the batch: a model whose
+  varying axis is the length of a signal was checked at one length before.
 
 Opset 18 is the default: it is what the torch.export exporter emits without down-converting, and the models we
 publish already run at 18 in the app (face-age-mivolo) and in the browser page.
@@ -112,9 +114,36 @@ def _axes_that_did_not_vary(model: Any, dynamic: Mapping[str, Mapping[int, str]]
     return said
 
 
-def _batch_axis(dynamic: Mapping[str, Mapping[int, str]] | None, input_names: Sequence[str]) -> bool:
-    """True where every input has axis 0 dynamic, so a second batch size can be checked."""
-    return bool(dynamic) and all(0 in (dynamic.get(name) or {}) for name in input_names)
+def _second_size(args: Sequence[torch.Tensor], dynamic: Mapping[str, Mapping[int, str]] | None,
+                 input_names: Sequence[str], check_batch: int) -> tuple[torch.Tensor, ...] | None:
+    """A second set of inputs, every axis asked to vary at a different size. None where there is nothing to vary.
+
+    A model whose varying axis is not the batch used to go unchecked at its only varying axis: the fingertip
+    heart-rate graph takes any number of samples, and the export checked the one length the example had. Each
+    label gets one size, so two inputs sharing a label stay tied as the graph ties them. Axis 0 takes
+    `check_batch`, the caller's batch size; any other axis takes one more than the example, which is a
+    different length without demanding that the model accept a much longer one.
+    """
+    if not dynamic or not check_batch:
+        return None
+    sizes: dict[str, int] = {}
+    for name, axes in sorted(dynamic.items()):
+        if name not in input_names:
+            continue
+        a = args[list(input_names).index(name)]
+        for axis, label in sorted(axes.items()):
+            want = check_batch if axis == 0 else int(a.shape[axis]) + 1
+            sizes[label] = min(sizes[label], want) if label in sizes else want
+    if not sizes:
+        return None
+    second, moved = [], False
+    for name, a in zip(input_names, args):
+        shape = list(a.shape)
+        for axis, label in (dynamic.get(name) or {}).items():
+            if shape[axis] != sizes[label]:
+                shape[axis], moved = sizes[label], True
+        second.append(torch.rand(*shape, dtype=a.dtype) if shape != list(a.shape) else a)
+    return tuple(second) if moved else None
 
 
 def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tensor], path: Path | str, *,
@@ -171,8 +200,9 @@ def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tenso
 
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     batches = [args]
-    if check_batch and check_batch != args[0].shape[0] and _batch_axis(dynamic, input_names):
-        batches.append(tuple(torch.rand(check_batch, *a.shape[1:], dtype=a.dtype) for a in args))
+    second = _second_size(args, dynamic, input_names, check_batch)
+    if second is not None:
+        batches.append(second)
     worst, worst_rel, allowed = 0.0, 0.0, True
     for batch in batches:
         with torch.inference_mode():
@@ -190,4 +220,5 @@ def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tenso
                          f"terms and {worst_rel:.3g} relative, over the tolerance {atol:.3g} + {rtol:.3g} of the "
                          f"answer; it was written anyway, for looking at")
     return {"opset": opset, "bytes": path.stat().st_size, "max_abs_diff": worst, "max_rel_diff": worst_rel,
-            "checked_batches": [int(b[0].shape[0]) for b in batches], "self_contained": not external_data}
+            "checked_batches": [int(b[0].shape[0]) for b in batches], "self_contained": not external_data,
+            "checked_shapes": [[list(t.shape) for t in b] for b in batches]}

@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- The shared ONNX exporter checks a second size on every axis asked to vary, not only on the batch. A model
+  whose varying axis is the length of a signal was checked at the one length its example had, so a file that
+  refused every other length would still have passed: the fingertip heart-rate graph, whose whole point is any
+  length from 10 to 60 seconds, was exported that way. Axes sharing a label are varied together, as the graph
+  ties them, and `check_batch=0` still checks the example alone. The report now carries `checked_shapes`, the
+  actual shapes run, rather than only their first number.
+
 - The fingertip heart-rate export goes through the shared exporter. On BUT PPG's 1,926 recordings from 30
   people every published score is unchanged, to every digit the file carries. The script exported against
   silence, which the new exporter refuses: the quality head divides by the spread of the signal, so a flat
