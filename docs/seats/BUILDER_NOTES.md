@@ -586,3 +586,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
     reasoning, so the next mover does not have to guess a number.
   - The script change stays uncommitted until the scores come back, since an unverified move is exactly what
     the roadmap item forbids.
+  - **The move landed and the model is the same** (job 7034068, 26 December): every score unchanged, worst face
+    1.5e-5 years, half the faces bit-identical. The first attempt (7033893) died because the new exporter pins
+    a size-one axis where the old one did not, so a one-face example wrote a graph that refuses two faces.
+    **Export from an example of two.** The exporter now refuses such a file by name; that guard cost one run
+    and saves eight.
+  - **A published file is not replaced because the code that writes it moved.** The MiVOLO file on the Hub
+    stays: it scores the same, and the app was checked against that exact file. Re-uploading would throw the
+    app check away for nothing measurable.
