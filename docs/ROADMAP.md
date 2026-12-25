@@ -211,3 +211,7 @@ the model before returning it; `scripts/finetune_food_encoder.py` uses it. These
 Each move is only done when that model is exported again and its own scores come out as before, since the new
 exporter gives opset 18 where these ask for 17: a model already published is re-exported with its card's runtime
 line checked, not quietly. Do a model at a time, newest use first.
+Opset 18 is no longer a risk in theory only: glucowatch's lead installed both face-age models, written at opset
+18, in the phone app and ran them with no error from ONNX Runtime 1.28 (its job 7032585, emulator only, app
+build `494d5d5`, 2026-12-25). So the exporter's opset is settled; what each move still has to show is that the
+model's own scores come out as before.
