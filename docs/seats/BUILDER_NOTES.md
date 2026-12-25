@@ -558,3 +558,20 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - On the first two people the two stages behaved very differently: one night the activity model called 0.9 %
     sleep against 64 % by polysomnography, the next 70 %. **A model that fails on one person is not a broken
     pipeline**: our own Cole-Kripke control reads the same accelerometer at 0.80 accuracy, so the signal is there.
+- 2026-12-25 afternoon, the sleep comparison finished and the fine-tune started (63d0735, ed0fd77).
+  - **Oxford's `asleep`, as published on 100 DREAMT people:** between our two controls. Better agreement than
+    Cole-Kripke (kappa 0.39 against 0.32), fewer epochs right; behind our LightGBM on epochs right, level on
+    agreement. The spread between people is the real finding: ten of a hundred below kappa 0.1, the worst
+    -0.86. **Carry this:** a wide spread between people is a reason not to ship, whatever the mean says.
+  - **My two-person peek pointed the wrong way** (0.9 % of a night called sleep). The median over a hundred is
+    69 %. Two people are not a pilot; they are an anecdote. I nearly posted the anecdote.
+  - **The run reproduced itself digit for digit** when rerun to keep the windows (7030610 against 7029882). A
+    free determinism check, taken as that and not dressed up as planned.
+  - **Measure a round before buying five folds.** A 20-person timing job (7030750) put a round at ten seconds,
+    not the minutes I assumed; that turned "pick 8 rounds and hope" into a proper watched split of twelve
+    people per fold. The cheap probe bought the better design, not just the schedule.
+  - `--keep-windows` exists because I deleted the windows as scoring leftovers, then needed them to train on.
+    **Before deleting a run's by-products, ask what the next question would need.**
+  - The fine-tune reads chunks of an hour, and the model reads a chunk in both directions, so the chunk is its
+    whole context. The published model was not re-scored under the same cutting: say that beside any comparison
+    rather than implying the two are matched.
