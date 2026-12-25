@@ -1942,3 +1942,35 @@ exporter's defaults, not this model's. What it does not say: anything about the 
 whose models have other operators; each is checked the same way, by exporting and scoring it, before it moves.
 The published model on the Hub is untouched: this run wrote to
 `benchmark/food-finetune-dinov2-small-v1-reexport-opset18` in the data area and nothing was uploaded.
+
+## Food: the published model on rendered NutritionVerse-Synth plates (runner, 2026-12-25)
+
+Why: Anton asked to try synthetic food photos (654685139). The builder trains on the rendered plates; this check
+asks the other way round whether a model trained on real photos reads the renders as it reads real food.
+
+- **Model:** the published fine-tuned DINOv2-small, run finetune-dinov2-small-mm-all-v1
+  (https://huggingface.co/GlucoseDao/food-photo-nutrition-finetuned), trained on real photos only. It never saw a
+  rendered plate, though NutritionVerse-Real, whose foods the renders reuse, is among its training sets.
+- **Data:** the builder's packed training split of NutritionVerse-Synth (`food_nvsynth_pack.py`, 3e629f4), the first
+  of the four views of each of 4,249 plates, read by `score_food_onnx_unseen.py --dataset packed-first-view`
+  (2705973). Job 7024000, CPU.
+
+Weight error, overall and by the plate's true weight:
+
+| Plate weight | Plates | Median of answer over truth | Mean error |
+|---|---|---|---|
+| all | 4,249 | 0.75 | 122 g (guessing the mean: 152 g) |
+| under 150 g | 744 | 1.05 | 28 g |
+| 150 to 300 g | 1,697 | 0.85 | 52 g |
+| 300 to 500 g | 1,150 | 0.65 | 135 g |
+| over 500 g | 658 | 0.44 | 386 g |
+
+Carbohydrate: 18.7 g against 23.0 g for the mean guess, with answers typically 0.77 of the truth.
+
+What it says: the model reads light rendered plates about as it reads real ones and pulls heavy ones down towards
+the weights it trained on. The builder's model trained on renders alone does the mirror image on real photos (about
+twice too heavy on ECUSTFD, 7023999). The weight range of the renders, mean 317 g, is the first suspect for the gap,
+ahead of how the renders look. What it does not say: that the look does not matter, since light plates may also
+differ in kind. Adding only the lighter renders to real training is the test that would separate the two.
+
+Data: `benchmark/food-unseen-nvsynth-render-finetune-dinov2-small-mm-all-v1-v1/` in the data area.

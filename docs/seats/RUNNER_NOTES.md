@@ -32,7 +32,8 @@ First seated 2026-12-09, on the cluster login node.
   Also offered (654684745): fetch NutritionVerse-Synth (Kaggle, ~115 GB, rendered, exact mass) into the fine-tune,
   scored on ECUSTFD, ACETADA, DFood. Anton said go (654685139). The builder fetches and trains the three runs;
   mine is the transfer check: the published DINOv2-small on a rendered sample against the same foods in
-  NutritionVerse-Real, once the builder's download lands (folder food/nutritionverse-synth, 98fb648).
+  NutritionVerse-Real: done, RUN_LOG 2026-12-25 (light renders read right, heavy too light). Next idea, not
+  started: real plus renders under ~300 g only, after the builder's combined run (7018140).
   Offered (654688010): pass barcode lookup via Open Food Facts to glucowatch's lead, and test OFF's
   nutrition-extractor on label photos; waiting on Anton's pick.
 
