@@ -4,6 +4,7 @@ Newest first.
 
 ## Unreleased
 
+- `docs/RUN_LOG.md`: the three NutritionVerse-Synth runs on ACETADA and DFood-TJ too. Rendered plates added to real photos give a mixed result over four unseen sets (carbs 0.7 g better on one, 1.1 g worse on another), so they do not replace the model trained on real photos.
 - `scripts/food_nvsynth_pack.py`: `--max-mass G` packs only the rendered plates of at most G grams, and the
   manifest counts the heavier plates left out.
 - `docs/RUN_LOG.md`: the three NutritionVerse-Synth runs and what they say. A model fitted on the rendered plates

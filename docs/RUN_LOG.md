@@ -946,7 +946,28 @@ excludes zero: a real improvement, and a small one. On the Danish dishes it chan
 change. The own-set test photos move the same way: the Food Portion Benchmark improves from 129 to 112 g and
 NutritionVerse from 75 to 69 g, while Nutrition5k and OmniFood8K stay where they were.
 
-Reading: rendered plates are not a substitute for real ones and are a mild help beside them. The renders-only model
+Scored afterwards on two further sets by the runner, jobs 7024501-7024506: ACETADA (764 dishes) and DFood-TJ
+(3,280 dishes), neither in any training set. These change the verdict, so they are given before the reading.
+Paired differences of the combined run against the control, negative meaning the rendered plates helped:
+
+| Test set | What | Change from adding renders | Interval | Verdict |
+|---|---|---|---|---|
+| ECUSTFD | weight | -3.1 g | -5.9 to -0.3 | helps a little |
+| Danish | weight | +5.5 g | -2.7 to +13.7 | cannot tell |
+| Danish | carbs | +0.3 g | -0.8 to +1.4 | cannot tell |
+| ACETADA | weight | +14.6 g | +11.1 to +18.0 | hurts |
+| ACETADA | carbs | -0.7 g | -1.3 to -0.0 | helps a little |
+| ACETADA | protein | -0.5 g | -0.9 to -0.2 | helps a little |
+| ACETADA | calories | -2.4 kcal | -7.1 to +2.6 | cannot tell |
+| DFood-TJ | carbs | +1.1 g | +0.8 to +1.3 | hurts |
+| DFood-TJ | protein | +0.4 g | +0.3 to +0.5 | hurts |
+| DFood-TJ | fat | +0.4 g | +0.3 to +0.5 | hurts |
+| DFood-TJ | calories | +1.2 kcal | -0.1 to +2.5 | cannot tell |
+
+Reading: rendered plates are not a substitute for real ones, and adding them to real food does not help overall.
+The first two sets alone read as a mild help, which is how this was first reported to the owner on 2026-12-25;
+the two larger sets reverse that. The clearest numbers are the ones that hurt: every nutrient of DFood-TJ, the
+largest set here, and ACETADA's weight. Where the plates help, they help by less. The renders-only model
 is worse than having no model, reading a real plate as about twice its weight on ECUSTFD and three times on the
 Danish dishes; its training plates average 317 g, heavier than the dishes in both test sets. The runner's mirror
 check (job 7024000) found our published real-only model reads light renders about right and heavy ones far too
@@ -962,6 +983,38 @@ Two faults found by running this, both fixed: a rendered photo was resolved by a
 photos one at a time on the processor, which cost eight hours of a card after job 7018139 had finished fitting
 (35959a6). The combined run was also restarted to move it off a shared card, which gained nothing: at 9 % card use
 it was waiting on four cores to decode photos, not on the card, and the restart cost about 40 minutes.
+
+### The same three runs on ACETADA and DFood-TJ: rendered plates do not help overall (session for Anton, 2026-12-25)
+
+On the two larger sets of real meals, adding rendered plates to the real photos helps one a little and hurts the
+other a little. With the two sets above, the verdict is mixed: the added plates are not a reason to replace the
+model trained on real photos only. This corrects "a mild help beside them" above, which rested on ECUSTFD and the
+Danish set alone.
+
+ACETADA is 764 hospital meals and DFood-TJ is 3,280 Chinese dishes. None of the three runs trained on either. The
+control is the run on **real food only** (`benchmark/food-finetune-real-only-v1`). Jobs 7024501 to 7024506, compared
+with `food_paired_compare.py` (2,000 resamples over photos, seed 0). Mean absolute error; below 0 in the last
+column means the added plates helped.
+
+| Set and target | Guessing the mean | Real only (control) | Rendered only | Real plus rendered | Real plus rendered minus control |
+|---|---|---|---|---|---|
+| ACETADA carbs, g | 35.5 | 29.1 | 51.2 | 28.5 | -0.7 (-1.3 to -0.04) |
+| ACETADA mass, g | 249 | 243 | 347 | 258 | +14.6 (+11.1 to +18.0) |
+| ACETADA kcal | 303 | 235 | 305 | 232 | -2.4 (-7.1 to +2.6) |
+| ACETADA protein, g | 21.2 | 18.7 | 25.9 | 18.2 | -0.5 (-0.9 to -0.2) |
+| ACETADA fat, g | 12.5 | 9.8 | 11.9 | 9.5 | -0.3 (-0.6 to +0.02) |
+| DFood-TJ carbs, g | 27.7 | 16.1 | 37.2 | 17.2 | +1.1 (+0.8 to +1.3) |
+| DFood-TJ kcal | 196 | 102 | 538 | 103 | +1.2 (-0.1 to +2.5) |
+| DFood-TJ protein, g | 9.1 | 5.9 | 64.9 | 6.3 | +0.4 (+0.3 to +0.5) |
+| DFood-TJ fat, g | 10.9 | 7.6 | 30.8 | 7.9 | +0.4 (+0.3 to +0.5) |
+
+- Carbs, the target that matters most: better by 0.7 g on ACETADA, worse by 1.1 g on DFood-TJ, and no difference we
+  can tell on the Danish set. All of these are small beside the error that remains.
+- Weight: better by 3 g on ECUSTFD, worse by 15 g on ACETADA.
+- The gain on NutritionVerse-Real's own test photos is not evidence of better reading of new food: the rendered
+  plates are scans of the same foods.
+- Each model is one training run with one seed, so differences this small could also come from the training run
+  itself. The intervals cover the choice of photos only.
 
 ## RM13: heart rate from a fingertip on the phone camera (BUT PPG)
 
