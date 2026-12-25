@@ -10,7 +10,10 @@ Newest first.
   and the gap between them is the fitting alone. The published head already predicts five stages, which is
   DREAMT's own set, so one run answers all three tasks our controls answer. Nights are cut into hour-long
   chunks, since a thousand windows through a ResNet does not fit one card. Four guards checked by breaking the
-  code, among them that a window takes its own epoch's stage whatever order the labels arrive in.
+  code, among them that a window takes its own epoch's stage whatever order the labels arrive in. How many
+  rounds to fit for is not guessed: each fold keeps twelve of its training people out of the fitting and out
+  of the test alike and keeps the round that read them best. A timing run on twenty people (job 7030750) put
+  a round at about ten seconds, so the five folds cost a card an hour and a half, not a day.
 
 - `rm10_asleep_score.py --keep-windows` keeps each person's 30 Hz windows instead of deleting them, for
   training on later. Without it a hundred people leave 12 GB that nothing reads again.

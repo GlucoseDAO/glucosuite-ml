@@ -18,6 +18,9 @@ on folds grouped by person, so no person is in their own training data, and writ
 schema as the method `sleepnet-finetuned`. The folds are not the control's own: the comparison is made person
 by person, and every person is held back once on either side, which is what that needs.
 
+How many rounds to fit for is not guessed: each fold keeps a few of its training people out of the fitting and
+out of the test alike, measures the model on them after every round, and keeps the round that read them best.
+
 A night is too long for one card: a thousand windows through a ResNet before the recurrent layer sees anything.
 So nights are cut into chunks of `--chunk` epochs, an hour by default, at fitting and at prediction alike. The
 model reads a chunk in both directions, so a chunk is its whole context: cutting changes what it can know, and
@@ -96,6 +99,21 @@ def folds_by_person(people: list[str], folds: int, seed: int) -> list[list[str]]
     return [sorted(order[i::folds]) for i in range(folds)]
 
 
+def watched_people(rest: list[str], wanted: int, seed: int) -> list[str]:
+    """The people kept out of the fitting to choose the round by, drawn from the fold's training people.
+
+    They are in neither the fitting nor the test, so choosing the round cannot borrow from the people the
+    result is read off. Asking for more than there are, or for all of them, is refused rather than quietly
+    leaving nothing to fit on.
+    """
+    if wanted <= 0:
+        return []
+    if wanted >= len(rest):
+        raise SystemExit(f"--watch {wanted} leaves nothing to fit on: the fold has {len(rest)} people")
+    rng = np.random.default_rng(seed)
+    return sorted(rng.choice(sorted(rest), size=wanted, replace=False).tolist())
+
+
 def stage_rows(sid: str, truth: np.ndarray, guess: np.ndarray) -> list[dict]:
     """One row per task for this person, from the five-stage answer, in the controls' own schema."""
     rows = []
@@ -130,15 +148,24 @@ def forward(model, pieces: list[np.ndarray], device: str):
     return model(x, lengths)
 
 
-def fit(model, train: list[tuple[np.ndarray, np.ndarray]], rounds: int, batch: int, lr: float, seed: int,
-        device: str, log=print) -> None:
-    """Fit on the training chunks, plain cross-entropy, no class weights, as the control model has none."""
+def fit(model, train: list[tuple[np.ndarray, np.ndarray]], check: list[tuple[np.ndarray, np.ndarray]],
+        rounds: int, batch: int, lr: float, seed: int, device: str, log=print) -> int:
+    """Fit on the training chunks and keep the round that reads the watched people best; that round's number.
+
+    Plain cross-entropy, no class weights, as the control model has none. How many rounds to fit is not a thing
+    to guess: `check` holds people kept out of the fitting and out of the test alike, and after every round the
+    model is measured on them. The weights that come back are the best of those rounds, not the last. With no
+    watched people the last round is kept, which is only for a run that is measuring its own speed.
+    """
+    import copy
+
     import torch
 
     torch.manual_seed(seed)
     optimiser = torch.optim.Adam(model.parameters(), lr=lr)
     loss_of = torch.nn.CrossEntropyLoss()
     rng = np.random.default_rng(seed)
+    best, best_round, best_state = -2.0, rounds, None
     model.train()
     for round_number in range(rounds):
         order = rng.permutation(len(train))
@@ -153,8 +180,24 @@ def fit(model, train: list[tuple[np.ndarray, np.ndarray]], rounds: int, batch: i
             optimiser.step()
             total += float(loss.item()) * len(y)
             seen += len(y)
+        agreement = watch(model, check, batch, device) if check else None
         log(f"  round {round_number + 1}/{rounds}: loss {total / max(seen, 1):.4f}, "
+            f"{'watched kappa %.3f, ' % agreement if agreement is not None else ''}"
             f"{time.time() - started:.0f} s", flush=True)
+        if agreement is not None and agreement > best:
+            best, best_round, best_state = agreement, round_number + 1, copy.deepcopy(model.state_dict())
+        model.train()
+    if best_state is not None:
+        model.load_state_dict(best_state)
+        log(f"  kept round {best_round}, watched kappa {best:.3f}", flush=True)
+    return best_round
+
+
+def watch(model, check: list[tuple[np.ndarray, np.ndarray]], batch: int, device: str) -> float:
+    """How well the model reads the watched people now, as kappa over the five stages it predicts."""
+    truth = np.concatenate([label for _, label in check])
+    guess = predict(model, [piece for piece, _ in check], batch, device)
+    return kappa(truth, guess)
 
 
 def predict(model, pieces: list[np.ndarray], batch: int, device: str) -> np.ndarray:
@@ -179,9 +222,13 @@ def main():
     parser.add_argument("--only-fold", type=int, help="fit one fold and score it, for a first measurement")
     parser.add_argument("--chunk", type=int, default=120)
     parser.add_argument("--batch", type=int, default=2)
-    parser.add_argument("--rounds", type=int, default=8)
+    parser.add_argument("--rounds", type=int, default=20)
+    parser.add_argument("--watch", type=int, default=12,
+                        help="people kept out of the fitting to choose the round by; 0 keeps the last round")
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--sample-people", type=int, metavar="N",
+                        help="use only the first N people, to measure what a fold costs before asking for five")
     parser.add_argument("--draws", type=int, default=5000)
     args = parser.parse_args()
 
@@ -190,6 +237,8 @@ def main():
     epochs = pl.read_parquet(args.epochs)
     folders = person_folders(args.windows)
     people = sorted(set(folders) & set(epochs["sid"].unique().to_list()))
+    if args.sample_people:
+        people = people[:args.sample_people]
     if not people:
         raise SystemExit(f"no person has both windows under {args.windows} and labels in {args.epochs}")
     print(f"{len(people)} people, device {device}", flush=True)
@@ -200,20 +249,21 @@ def main():
         x, index = windows(folders[sid])
         prepared[sid] = labelled(x, index, epochs.filter(pl.col("sid") == sid).select("epoch", "stage"))
 
-    rows, done = [], []
+    rows, done, kept_rounds = [], [], {}
     for fold, test_people in enumerate(held):
         if args.only_fold is not None and fold != args.only_fold:
             continue
-        train_pieces = []
-        for sid in people:
-            if sid in set(test_people):
-                continue
-            x, y = prepared[sid]
-            train_pieces += [(x[a:b], y[a:b]) for a, b in chunks(len(y), args.chunk)]
-        print(f"fold {fold}: {len(train_pieces)} chunks from {len(people) - len(test_people)} people, "
-              f"{len(test_people)} held back", flush=True)
+        rest = [sid for sid in people if sid not in set(test_people)]
+        watched = watched_people(rest, args.watch, args.seed + fold)
+        pieces_of = {sid: [(prepared[sid][0][a:b], prepared[sid][1][a:b])
+                           for a, b in chunks(len(prepared[sid][1]), args.chunk)] for sid in rest}
+        train_pieces = [piece for sid in rest if sid not in set(watched) for piece in pieces_of[sid]]
+        check_pieces = [piece for sid in watched for piece in pieces_of[sid]]
+        print(f"fold {fold}: {len(train_pieces)} chunks from {len(rest) - len(watched)} people fitted, "
+              f"{len(watched)} watched, {len(test_people)} held back", flush=True)
         model = published_model(len(STAGES), device)
-        fit(model, train_pieces, args.rounds, args.batch, args.lr, args.seed + fold, device)
+        kept_rounds[str(fold)] = fit(model, train_pieces, check_pieces, args.rounds, args.batch, args.lr,
+                                     args.seed + fold, device)
         for sid in test_people:
             x, y = prepared[sid]
             pieces = [x[a:b] for a, b in chunks(len(y), args.chunk)]
@@ -226,8 +276,10 @@ def main():
     summary = summarise(scores, args.draws, args.seed)
     summary.write_csv(args.out / "summary.csv")
     (args.out / "run.json").write_text(json.dumps(dict(
-        method=METHOD, published_weights=PUBLISHED, people=len(set(scores["person"])), folds=args.folds,
-        folds_fitted=done, chunk=args.chunk, batch=args.batch, rounds=args.rounds, lr=args.lr, seed=args.seed,
+        method=METHOD, published_weights=PUBLISHED, people=len(set(scores["person"])),
+        people_offered=len(people), folds=args.folds,
+        folds_fitted=done, rounds_kept=kept_rounds, watch=args.watch, chunk=args.chunk, batch=args.batch,
+        rounds=args.rounds, lr=args.lr, seed=args.seed,
         device=device, cores=len(os.sched_getaffinity(0))), indent=2) + "\n")
     with pl.Config(tbl_rows=50, tbl_cols=20, tbl_width_chars=250, float_precision=3):
         print(summary)

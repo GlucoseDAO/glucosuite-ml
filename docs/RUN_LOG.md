@@ -478,6 +478,10 @@ Faults found and fixed along the way, both in our code, not the pipeline's:
   other a half-written folder, which killed S004 and S006. Torch now reads the weights each installation already
   holds. Both people then ran clean, which is the check on the diagnosis.
 
+The whole run was then repeated to keep each person's windows for the fine-tune (job 7030610), and every number
+above came out the same to the last digit. That was not the point of the rerun, but it is a free check that the
+pipeline is deterministic and that our side of it does not drift.
+
 Its licence is Oxford's Academic Use Licence. Anton, 2026-12-25: "I don't give a shit on license just train on
 it and give metrics" (D7), so the next step is to fine-tune it on DREAMT and score it the same way.
 

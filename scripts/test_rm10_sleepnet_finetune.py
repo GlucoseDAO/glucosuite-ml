@@ -118,3 +118,20 @@ def test_a_real_person_lines_up_window_for_window_with_their_labels():
     kept, y = ft.labelled(x, index, epochs.filter(pl.col("sid") == sid).select("epoch", "stage"))
     assert 0 < len(y) <= len(index)
     assert set(y.tolist()) <= set(range(len(ft.STAGES)))
+
+
+def test_the_watched_people_come_out_of_the_fitting_and_are_stable_for_a_seed():
+    rest = [f"S{i:03d}" for i in range(40)]
+    watched = ft.watched_people(rest, 12, 0)
+    assert len(watched) == 12 and len(set(watched)) == 12
+    assert set(watched) <= set(rest)
+    assert ft.watched_people(rest, 12, 0) == watched
+    assert ft.watched_people(rest, 12, 1) != watched
+
+
+def test_watching_nobody_is_allowed_and_watching_everybody_is_not():
+    rest = [f"S{i:03d}" for i in range(10)]
+    assert ft.watched_people(rest, 0, 0) == []
+    for wanted in (10, 11):
+        with pytest.raises(SystemExit, match="nothing to fit on"):
+            ft.watched_people(rest, wanted, 0)
