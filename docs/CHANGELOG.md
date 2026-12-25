@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- The fingertip heart-rate export goes through the shared exporter. On BUT PPG's 1,926 recordings from 30
+  people every published score is unchanged, to every digit the file carries. The script exported against
+  silence, which the new exporter refuses: the quality head divides by the spread of the signal, so a flat
+  input makes the module and its file disagree over a nothing. It now exports against a simulated pulse, and
+  that generator moved out of the test file into the script, where it is the documented example; the test
+  calls it instead of keeping a second copy.
+
 - The DINOv2 food export goes through the shared exporter, and the model it writes is the same model. On
   Nutrition5k's 60 held-out dishes all five mean errors agree with the earlier run to five decimal places, the
   largest shift being three hundredths of a kilocalorie; the fitted heads are identical. The file grew 1.3 MB.

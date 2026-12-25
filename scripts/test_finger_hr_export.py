@@ -15,12 +15,8 @@ import finger_hr_export as fx  # noqa: E402
 
 
 def red(bpm: float, seconds: float = 10, noise: float = 0.05, seed: int = 0) -> np.ndarray:
-    """A camera's red mean under a fingertip: near saturation, dipping with each beat, drifting, noisy."""
-    t = np.arange(int(seconds * fx.FS)) / fx.FS
-    f = bpm / 60
-    rng = np.random.default_rng(seed)
-    pulse = np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t + 0.7)
-    return 240 - 1.5 * pulse - 2 * t / seconds + noise * rng.standard_normal(len(t))
+    """A camera's red mean under a fingertip, as the script itself builds its export example."""
+    return fx.example_signal(bpm, seconds, noise, seed)
 
 
 def example(net, path, samples: int):

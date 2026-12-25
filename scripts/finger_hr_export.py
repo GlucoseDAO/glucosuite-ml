@@ -1,6 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "scipy", "polars>=1.0", "wfdb>=6.3", "scikit-learn", "torch", "onnx", "onnxruntime"]
+# dependencies = ["numpy>=1.26,<2", "scipy", "polars>=1.0", "wfdb>=6.3", "scikit-learn", "torch", "onnx", "onnxruntime",
+#                 "onnxscript"]
 # ///
 """Fingertip heart rate as one ONNX graph for the app's camera input, scored and exported from BUT PPG.
 
@@ -125,6 +126,19 @@ class Steadiest(torch.nn.Module):
         return beat, torch.max(q_w)[None]
 
 
+def example_signal(bpm: float = 75, seconds: float = 20, noise: float = 0.05, seed: int = 0) -> np.ndarray:
+    """A fingertip's red channel under the torch: near saturation, dipping with each beat, drifting, noisy.
+
+    The graph is exported against this rather than against silence. The quality head divides by the spread of
+    the signal, so on a flat input the module and its ONNX copy differ over a nothing and the export is refused.
+    """
+    t = np.arange(int(seconds * FS)) / FS
+    f = bpm / 60
+    rng = np.random.default_rng(seed)
+    pulse = np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t + 0.7)
+    return 240 - 1.5 * pulse - 2 * t / seconds + noise * rng.standard_normal(len(t))
+
+
 def app_events(beat: np.ndarray) -> np.ndarray:
     """The app's rule: local maxima above THRESHOLD, of two closer than MIN_GAP the higher kept (scipy's)."""
     peaks, _ = signal.find_peaks(beat, height=THRESHOLD, distance=MIN_GAP)
@@ -198,9 +212,10 @@ def main() -> None:
 
     onnx_path = a.out / "finger_hr.onnx"
     exported = Steadiest(net).eval() if a.steadiest else net
-    torch.onnx.export(exported, (torch.zeros(1, 1, 600),), str(onnx_path), input_names=["ppg"],
-                      output_names=["beat", "quality"], dynamic_axes={"ppg": {2: "T"}, "beat": {1: "T"}},
-                      opset_version=17, dynamo=False)
+    from onnx_export import export as export_onnx
+    export_report = export_onnx(exported, torch.tensor(example_signal(), dtype=torch.float32)[None, None, :],
+                                onnx_path, input_names=["ppg"], output_names=["beat", "quality"],
+                                dynamic={"ppg": {2: "T"}})
 
     # the reference: the good recording whose quality is highest, as the app would record it (all three channels)
     import onnxruntime as ort
@@ -241,6 +256,7 @@ def main() -> None:
         "output": {"kind": "events", "tensor": "beat", "threshold": THRESHOLD, "min_gap_samples": MIN_GAP,
                    "event": "beat"},
         "quality": {"tensor": "quality", "min": QUALITY_MIN, "show_from": QUALITY_SHOW_FROM}}, indent=2) + "\n")
+    scores["export"] = export_report
     (a.out / "scores.json").write_text(json.dumps(scores, indent=1) + "\n")
     print(json.dumps(scores, indent=1))
 
