@@ -978,8 +978,11 @@ were the cause rather than how the renders look.
 **That explanation has since been tested and is wrong** (the runner, job 7026451). Training on the real photos plus
 only the 2,450 rendered plates of 300 g or less, the same recipe, made the model worse than adding all of them and
 worse than the control: ECUSTFD weight 63 g against the control's 52 g, worse by 10 g with an interval of 7 to 14,
-and Danish carbs worse by 1.2 g. So the renders do not fail because they are too heavy. Why they fail is open. Each
-of these runs is one training run with one seed, so some of the gap could be training chance.
+and Danish carbs worse by 1.2 g. ACETADA and DFood-TJ agree (job 7026449): weight there is 19 g worse, calories 11
+worse, and on DFood-TJ carbohydrate, calories, protein and fat are all worse. Over the four sets no number
+improved. So the renders do not fail because they are too heavy. Why they fail is open, and the rendered-plate line of work stops
+here: three fits on four test sets have found nothing the plates add. Each of these runs is one training run with
+one seed, so some of the gap could be training chance.
 
 **Not publishable as it stands.** NutritionVerse-Synth is CC BY-NC-SA 4.0, so any model fitted on it, the combined
 one included, waits on the owner's word before it goes to the Hub or the app. The control is unaffected.
