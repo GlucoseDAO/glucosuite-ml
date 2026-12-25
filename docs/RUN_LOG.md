@@ -2073,3 +2073,30 @@ ahead of how the renders look. What it does not say: that the look does not matt
 differ in kind. Adding only the lighter renders to real training is the test that would separate the two.
 
 Data: `benchmark/food-unseen-nvsynth-render-finetune-dinov2-small-mm-all-v1-v1/` in the data area.
+
+## Food: real photos plus only the rendered plates of 300 g or less (runner, 2026-12-25)
+
+Why: the transfer check above found a real-trained model reads light renders right and heavy ones too light, and
+the builder's all-renders run hurt on ACETADA and DFood-TJ. If the renders' weight range were the cause, keeping only
+the lighter plates should remove the harm.
+
+- **Data:** NutritionVerse-Synth's training plates of at most 300 g, `food_nvsynth_pack.py --max-mass 300` (35f8e14),
+  job 7026391: 2,450 of 4,249 plates, 9,800 photos, mean 185 g (all plates: 317 g).
+- **Training:** the builder's recipe unchanged (`nvsynth_runs.sbatch` RUN=both: DINOv2-small, 8 epochs, seed 7, the
+  real sets plus the MM-Food sample), with the light plates as `--extra nvsynth`. Job 7026451 on a 2080 Ti, 8 cores.
+  Output `benchmark/food-finetune-real-plus-rendered-light300-v1`.
+- **Control:** the builder's real-only run, job 7018138 (`food-finetune-real-only-v1`, the same recipe with no
+  renders). Also shown: its all-renders run, job 7024535.
+- **Comparison:** `food_paired_compare.py`, ECUSTFD resampled by portion.
+
+| Test set | What | Real only (control) | All renders | Light renders, against the control |
+|---|---|---|---|---|
+| ECUSTFD top, 160 portions | weight | 52.4 g | 49.2 g | 62.7 g, +10.4 [+7.0, +14.0] |
+| Danish plain, 60 dishes | weight | 88.8 g | 94.3 g | 96.8 g, +8.0 [-0.0, +16.8] |
+| Danish plain, 119 dishes | carbs | 14.3 g | 14.6 g | 15.5 g, +1.2 [+0.2, +2.3] |
+
+What it says: dropping the heavy plates made weight worse on ECUSTFD and carbs worse on the Danish photos, so the
+weight range of the renders is not why they fail to help; the reading in the transfer-check section was wrong on
+that point. What it does not say: each recipe was trained once, so part of each gap may be training chance. ACETADA
+and DFood-TJ for this run are queued (jobs 7026448, 7026449, the unseated session's) and go here when scored. The
+model is trained on CC BY-NC-SA renders and is not published.

@@ -21,18 +21,11 @@ First seated 2026-12-09, on the cluster login node.
 
 ## Running jobs and their watchers (2026-12-25 08:50)
 
-- 7026451 gml-run-food-nvsynth-light-train, gpu8 card 2, 8 cores: real food plus rendered NutritionVerse-Synth
-  plates of at most 300 g (packed by 7026391: 2,450 plates, 9,800 photos, mean 185 g), the builder's recipe
-  (nvsynth_runs.sbatch RUN=both). Out `benchmark/food-finetune-real-plus-rendered-light300-v1`; it scores itself on
-  ECUSTFD top and Danish plain (`food-unseen-{ecustfd-top,danish-carbs}-real-plus-rendered-light300-v1`). The
-  unseated session scores ACETADA and DFood-TJ (7026448-9) behind it: do not submit those. The seat's jobs watcher
-  reports its end.
-- When it ends: read it against the builder's real-only control (7018138, `food-finetune-real-only-v1`) and its
-  all-renders run (7024535, `food-finetune-real-plus-rendered-v1`) with `food_paired_compare.py`, on all four sets
-  (`--group '^([a-z_]+\d{3})'` for ECUSTFD). The question: does leaving out the heavy plates remove the harm all
-  renders did (ACETADA weight +14.6 g, DFood-TJ carbs, protein, fat worse; RUN_LOG, builder c97cd56)? Post to
-  `#glucosuite-ml>food`, then a RUN_LOG section beside "the published model on rendered NutritionVerse-Synth plates".
-  The model trained on renders is CC BY-NC-SA: never publish it (desk #252, Anton's call; builder's default: no).
+- 7026451 (real plus renders of at most 300 g) is done and posted (654961211), RUN_LOG "real photos plus only
+  the rendered plates of 300 g or less": worse than the control on ECUSTFD weight and Danish carbs. Left: add
+  ACETADA and DFood-TJ when the unseated session's jobs 7026448-9 finish (folders
+  `benchmark/food-unseen-{acetada,dfood-tj}-real-plus-rendered-light300-v1`), with `food_paired_compare.py`
+  against `-real-only-v1`, to that RUN_LOG section and the food topic.
 
 ## Open with Anton
 
