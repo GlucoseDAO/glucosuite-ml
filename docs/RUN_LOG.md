@@ -466,7 +466,7 @@ and the published model is level with guessing on staging accuracy.
 The pipeline works in two stages, and the first one carries the result: an activity model picks the parts of the
 night that look like sleep, and everything outside them is wake whatever the stager says. Over 100 people that
 first stage called a median 69 % of the night sleep (quartiles 52 % and 74 %), but two people under 10 % and
-five under 25 %. The spread per person is wide: ten people have a sleep/wake kappa below 0.1, and the worst is
+five under 25 %. The spread per person is wide: eleven people have a sleep/wake kappa below 0.1, and the worst is
 -0.86. A model this uneven between people is not one to put in front of a user as it stands.
 
 Faults found and fixed along the way, both in our code, not the pipeline's:
@@ -483,7 +483,62 @@ above came out the same to the last digit. That was not the point of the rerun, 
 pipeline is deterministic and that our side of it does not drift.
 
 Its licence is Oxford's Academic Use Licence. Anton, 2026-12-25: "I don't give a shit on license just train on
-it and give metrics" (D7), so the next step is to fine-tune it on DREAMT and score it the same way.
+it and give metrics" (D7), so it was then fitted on DREAMT, below.
+
+### SleepNet fitted on DREAMT (2026-12-25)
+
+**Fitting the open model on our own wrist recordings makes it the best sleep reader we have: it beats our
+feature model on all three tasks and is the most even of them between people.** Run with
+`scripts/rm10_sleepnet_finetune.py` (code `ed0fd77`), job 7030833, one 2080 Ti, 1 h 12 min for five folds over
+100 people. Results in `results/dreamt-sleepnet-v1/`.
+
+Five folds grouped by person, 68 people fitted, 12 watched and 20 held back in each. The watched people choose
+how many rounds to fit for, and are in neither the fitting nor the test, so that choice borrows nothing from
+the people the numbers are read off; the rounds kept were 13, 16, 17, 19 and 19 of 20.
+
+| Task | Method | Epochs right | Kappa |
+|---|---|---|---|
+| sleep / wake | Cole-Kripke | 0.798 | 0.321 |
+| sleep / wake | `asleep`, as published | 0.772 | 0.392 |
+| sleep / wake | features (LightGBM) | 0.807 | 0.414 |
+| sleep / wake | SleepNet fitted here | 0.832 [0.809, 0.853] | 0.496 [0.449, 0.542] |
+| wake / NREM / REM | `asleep`, as published | 0.633 | 0.279 |
+| wake / NREM / REM | features (LightGBM) | 0.700 | 0.298 |
+| wake / NREM / REM | SleepNet fitted here | 0.713 [0.692, 0.732] | 0.372 [0.335, 0.410] |
+| wake / light / deep / REM | features (LightGBM) | 0.666 | 0.273 |
+| wake / light / deep / REM | SleepNet fitted here | 0.682 [0.662, 0.701] | 0.342 [0.307, 0.379] |
+
+Person by person against the feature model, the control, on the same nights (`paired.csv`; positive means the
+fitted model came out ahead):
+
+| Task | Epochs right | Kappa | Ahead in |
+|---|---|---|---|
+| sleep / wake | +0.025 [+0.004, +0.047] | +0.082 [+0.050, +0.114] | 67 of 100 |
+| wake / NREM / REM | +0.013 [-0.010, +0.037] | +0.074 [+0.042, +0.108] | 68 of 100 |
+| wake / light / deep / REM | +0.016 [-0.007, +0.039] | +0.069 [+0.037, +0.101] | 68 of 100 |
+
+So the gain is in agreement rather than in raw epochs: on the two harder tasks the share of epochs it gets
+right is not clearly better, while the agreement measures are, on every task, with the interval well above
+zero. It also closed the unevenness that made the published model unusable. Sleep against wake, per person:
+
+| Method | Median kappa | Worst person | People under 0.1 |
+|---|---|---|---|
+| Cole-Kripke | 0.311 | -0.01 | 14 of 100 |
+| `asleep`, as published | 0.416 | -0.86 | 11 of 100 |
+| features (LightGBM) | 0.437 | -0.02 | 6 of 100 |
+| SleepNet fitted here | 0.509 | -0.01 | 4 of 100 |
+
+What this does not settle:
+
+- **The fitting may not be finished.** Two of five folds kept round 19 of 20, so the watched people were still
+  improving when the rounds ran out. More rounds might buy more; it was not tried.
+- **One fit a fold, one seed**, so some of the gap to the feature model is training chance.
+- **The published model was not re-scored under this run's cutting.** The fitted model reads an hour at a time
+  and the published one read whole nights, so the two differ in context as well as in weights. The comparison
+  that is clean is fitted against our feature model, which saw the same epochs.
+- **The device is not one of ours.** DREAMT is an Empatica E4 on sleep-clinic patients, not a Wear OS watch on
+  an ordinary night. This says the signal carries the stages and that fitting helps; it does not say what the
+  app would get.
 
 Its published numbers, not reproduced here, quoted from Yuan et al., npj Digital Medicine 2024 (doi 10.1038/s41746-024-01065-0;
 read from the abstract, not checked against its tables): macro F1 0.75 +- 0.10 sleep/wake and 0.57 +- 0.11
