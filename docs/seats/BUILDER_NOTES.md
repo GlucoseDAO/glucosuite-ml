@@ -575,3 +575,14 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - The fine-tune reads chunks of an hour, and the model reads a chunk in both directions, so the chunk is its
     whole context. The published model was not re-scored under the same cutting: say that beside any comparison
     rather than implying the two are matched.
+- 2026-12-25 night, the ONNX exporter moves begin (the other nine export sites).
+  - First mover: `faceage_export_mivolo.py`, chosen because it is the newest-used of the nine **and** the model
+    glucowatch's lead has just run in the phone app. It already asked for opset 18, so this move changes the
+    exporter and nothing else: the cleanest possible first case.
+  - Job `gml-build-mivolo-export` writes to `results/faceage-mivolo-onnx-v2`, to be compared against
+    `faceage-mivolo-onnx-v1` (12 December, the published file). **The control is that run**, not a rerun.
+  - Tolerance for the new exporter's own check: 0.01 years, chosen against the model's own error of 4.6 years
+    and the 0.05 the reference picture was already checked to. Written in the code beside the call, with the
+    reasoning, so the next mover does not have to guess a number.
+  - The script change stays uncommitted until the scores come back, since an unverified move is exactly what
+    the roadmap item forbids.
