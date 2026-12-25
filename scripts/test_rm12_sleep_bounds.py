@@ -63,6 +63,8 @@ def test_a_night_with_no_onset_found_is_counted_not_filled():
 
 @real
 def test_on_dreamt_every_person_is_scored_once_per_method_and_errors_are_minutes():
+    pytest.importorskip("lightgbm")  # the feature method needs it; the data alone is not enough to run this
+    pytest.importorskip("sklearn")
     epochs = pl.read_parquet(EPOCHS)
     people = epochs["sid"].unique().sort().to_list()[:15]
     table, out, latency = sb.guesses(epochs.filter(pl.col("sid").is_in(people)), 3, 0)

@@ -427,9 +427,61 @@ the controls and a plain reference; the roadmap's question, whether the survey's
 rule, waits on one wired in (builder's, on request). The test's polars deprecation (`is_in` with a Series) fixed in the
 next commit.
 
-The survey's open model, Oxford's `asleep` (SleepNet), is not run: it loads outside code and a pickled model at
-run time, and this repository keeps no trust register; desk #159, default skip (builder, 2026-12-09). Its published
-numbers, not reproduced here, quoted from Yuan et al., npj Digital Medicine 2024 (doi 10.1038/s41746-024-01065-0;
+### Oxford's `asleep` on DREAMT, run as published (2026-12-25)
+
+**The open model lands between our two controls: it agrees with the sleep lab better than the old movement rule
+and gets slightly fewer epochs right.** Anton allowed the outside code on 2026-12-10
+([desk #159](https://github.com/longevity-genie/desk/issues/159)); it had stayed skipped until now. Run with
+`scripts/rm10_asleep_score.py` (code `a58e4ac`), `asleep` 0.5.1 in a virtual environment of its own, on all 100
+people of `dreamt-epochs-v1`, jobs 7029882, 7029972 and 7029999, about five minutes a task of ten people.
+Results in `results/dreamt-asleep-v1/`.
+
+Mean over 100 people, 95 % bootstrap interval over people. The control is our own run of 2026-12-09 above
+(`dreamt-sleep-v1`, code `4480660`): the same epochs, the same people, the same measures.
+
+| Task | Method | Epochs right | Kappa |
+|---|---|---|---|
+| sleep / wake | majority | 0.748 | 0 |
+| sleep / wake | Cole-Kripke | 0.798 [0.766, 0.825] | 0.321 [0.284, 0.359] |
+| sleep / wake | `asleep`, as published | 0.772 [0.738, 0.803] | 0.392 [0.342, 0.439] |
+| sleep / wake | features (LightGBM) | 0.807 [0.781, 0.832] | 0.414 [0.377, 0.451] |
+| wake / NREM / REM | majority | 0.644 | 0 |
+| wake / NREM / REM | `asleep`, as published | 0.633 [0.605, 0.660] | 0.279 [0.237, 0.319] |
+| wake / NREM / REM | features (LightGBM) | 0.700 [0.678, 0.720] | 0.298 [0.267, 0.328] |
+
+Person by person, against `asleep` on the same nights (`scripts/sleep_paired_compare.py`, `paired.csv`; a
+positive number means the control came out ahead, and the interval is the bootstrap over people):
+
+| Task | Control | Epochs right | Kappa | Ahead in |
+|---|---|---|---|---|
+| sleep / wake | Cole-Kripke | +0.025 [-0.002, +0.054] | -0.071 [-0.119, -0.023] | 35 of 100 |
+| sleep / wake | features | +0.035 [+0.010, +0.061] | +0.022 [-0.021, +0.065] | 52 of 100 |
+| wake / NREM / REM | features | +0.066 [+0.039, +0.095] | +0.018 [-0.021, +0.059] | 51 of 100 |
+
+So our own small model on wrist features gets more epochs right than the published model, by 3 points on
+sleep/wake and 7 on staging, while on agreement the two cannot be told apart. The movement rule is the mirror
+image: more epochs right, worse agreement. All three are far above guessing the commonest stage on agreement,
+and the published model is level with guessing on staging accuracy.
+
+The pipeline works in two stages, and the first one carries the result: an activity model picks the parts of the
+night that look like sleep, and everything outside them is wake whatever the stager says. Over 100 people that
+first stage called a median 69 % of the night sleep (quartiles 52 % and 74 %), but two people under 10 % and
+five under 25 %. The spread per person is wide: ten people have a sleep/wake kappa below 0.1, and the worst is
+-0.86. A model this uneven between people is not one to put in front of a user as it stands.
+
+Faults found and fixed along the way, both in our code, not the pipeline's:
+
+- `non_wear` is a third label the pipeline writes, and it means it declined to read that epoch. Four of ten
+  array tasks stopped on it. Those epochs are now left out and counted (1,308 epochs over 4 of 100 people),
+  since scoring them as wake would credit the model for a refusal.
+- Two array tasks unpacked the same torch download into the shared home cache at the same moment and left each
+  other a half-written folder, which killed S004 and S006. Torch now reads the weights each installation already
+  holds. Both people then ran clean, which is the check on the diagnosis.
+
+Its licence is Oxford's Academic Use Licence. Anton, 2026-12-25: "I don't give a shit on license just train on
+it and give metrics" (D7), so the next step is to fine-tune it on DREAMT and score it the same way.
+
+Its published numbers, not reproduced here, quoted from Yuan et al., npj Digital Medicine 2024 (doi 10.1038/s41746-024-01065-0;
 read from the abstract, not checked against its tables): macro F1 0.75 +- 0.10 sleep/wake and 0.57 +- 0.11
 wake/NREM/REM on 1,373 internal PSG nights; 0.67 +- 0.11 sleep/wake on 53 external nights. Ours on DREAMT: 0.69
 and 0.49. Different people (a general cohort against sleep-clinic patients), different devices (wrist accelerometer

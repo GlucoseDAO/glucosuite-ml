@@ -16,8 +16,9 @@ recording's start.
 `asleep` (OxWearables) is outside code: it loads a pickled sleep-window model and fetches weights over the
 network at run time, so it runs in an environment of its own, pinned by version, and never in ours. Anton allowed
 it for this comparison on 2026-12-10 (desk question 159, https://github.com/longevity-genie/desk/issues/159).
-Its licence is Oxford's Academic Use Licence, not an open-source one: the numbers it gives here are a comparison
-only, and nothing of it is published or built into an app.
+Its licence is Oxford's Academic Use Licence, not an open-source one. Anton decided on 2026-12-25 that this holds
+nothing up: the model is run, fine-tuned where that answers a question, and its numbers reported like any
+other's (D7). Publishing anything built on it is a separate step, raised when there is something to publish.
 
 Two stages, and this records both, because they fail differently: a self-supervised activity model picks the
 blocks of the recording that look like sleep, then SleepNet stages the epochs inside them. Everything outside a
@@ -45,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -118,11 +120,45 @@ def asleep_command(env: Path, version: str) -> Path:
     person rather than built per run.
     """
     binary = env / "bin" / "get_sleep"
-    if not binary.exists():
+    fresh = not binary.exists()
+    if fresh:
         subprocess.run(["uv", "venv", "--quiet", "--python", "3.10", str(env)], check=True)
         subprocess.run(["uv", "pip", "install", "--quiet", "--python", str(env / "bin" / "python"),
                         f"asleep=={version}"], check=True)
+    point_torch_at_the_package(binary, download=fresh)
     return binary
+
+
+def hub_cache(binary: Path) -> Path:
+    """The weights folder inside the pipeline's own package, which it fills and reads by itself."""
+    env = binary.parent.parent
+    found = sorted(env.glob("lib/python*/site-packages/asleep"))
+    if not found:
+        raise SystemExit(f"no asleep package under {env}")
+    return found[0] / "torch_hub_cache"
+
+
+def point_torch_at_the_package(binary: Path, download: bool) -> None:
+    """Make torch's own default cache this installation's package folder, and fill it once.
+
+    The pipeline keeps its weights in its package folder, but torch, where the pipeline does not say otherwise,
+    caches in the home folder instead, which every task of a job array shares. Two tasks that unpacked the same
+    repository there at the same moment left each other a half-written folder and the second died (job 7029882,
+    S004 and S006). Torch reads `TORCH_HOME/hub`, so that path is made a link to the package folder: both ways
+    in then lead to one warm cache, filled before any person is run.
+    """
+    home = binary.parent.parent / "torch"
+    home.mkdir(exist_ok=True)
+    link = home / "hub"
+    if not link.is_symlink():
+        link.symlink_to(hub_cache(binary))
+    if download:
+        subprocess.run([str(binary), "--download-models"], check=True, env=environment(binary))
+
+
+def environment(binary: Path) -> dict[str, str]:
+    """The pipeline's own environment, with torch pointed at the weights this installation already holds."""
+    return {**os.environ, "TORCH_HOME": str(binary.parent.parent / "torch")}
 
 
 def run_asleep(frame: pl.DataFrame, sid: str, work: Path, binary: Path) -> Path:
@@ -132,7 +168,7 @@ def run_asleep(frame: pl.DataFrame, sid: str, work: Path, binary: Path) -> Path:
     frame.write_csv(source)
     out = work / "out"
     subprocess.run([str(binary), str(source), "--outdir", str(out), "--pytorch_device", "cpu"],
-                   check=True, cwd=work)
+                   check=True, cwd=work, env=environment(binary))
     source.unlink()
     return out / sid
 
@@ -146,7 +182,7 @@ def sleep_fraction(folder: Path) -> float | None:
     return float(np.mean(labels == 3))
 
 
-def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None], dict[str, int]]:
+def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None], dict[str, int], dict[str, str]]:
     """Every part run's people, read from the `scores.csv` and `run.json` its folder holds, in one table.
 
     A run of a hundred people takes hours on one core, so the people are split over a job array, a folder each;
@@ -162,13 +198,15 @@ def gather(parts: Path) -> tuple[pl.DataFrame, dict[str, float | None], dict[str
         raise SystemExit(f"scored in more than one part: {', '.join(twice)}")
     fractions: dict[str, float | None] = {}
     unworn: dict[str, int] = {}
+    failed: dict[str, str] = {}
     for folder in folders:
         manifest = folder / "run.json"
         if manifest.exists():
             written = json.loads(manifest.read_text())
             fractions.update(written.get("ssl_sleep_fraction", {}))
             unworn.update(written.get("epochs_called_not_worn", {}))
-    return scores.sort("person", "task"), fractions, unworn
+            failed.update(written.get("failed", {}))
+    return scores.sort("person", "task"), fractions, unworn, failed
 
 
 def people_of(epochs: pl.DataFrame, wanted: list[str] | None) -> list[str]:
@@ -198,8 +236,7 @@ def main():
 
     args.out.mkdir(parents=True, exist_ok=True)
     if args.merge:
-        scores, fractions, unworn = gather(args.merge)
-        failed: dict[str, str] = {}
+        scores, fractions, unworn, failed = gather(args.merge)
         rows = scores.to_dicts()
     else:
         if not (args.src and args.epochs):

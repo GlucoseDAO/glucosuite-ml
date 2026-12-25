@@ -58,3 +58,17 @@ base says a repository gets one only on his request.
 Rejected: skipping the model and quoting its published numbers, which was the default while the question waited.
 Its published numbers are on other people, other devices and other nights, so they cannot say whether it works on
 the data our app would give it.
+
+## D7 — the licence of an outside model is not a reason to hold up its numbers (2026-12-25)
+
+D6 said that Oxford's Academic Use Licence made `asleep` a comparison only, and raised the question whether
+anything built on it could ship. Anton, in the repository's general chat, answering the run's first numbers: "I
+don't give a shit on license just train on it and give metrics". So the licence stops nothing here: the model is
+run, fine-tuned on our data where that answers a question, and its numbers are reported like any other's. D6 is
+amended to that extent; what it says about the outside code's isolation still holds.
+
+Publishing weights derived from it on the Hub is a separate step and is not decided by this: it is raised once,
+with the licence quoted, when there is something to publish, and never used as a reason to delay measurement.
+
+Rejected: treating the licence as a blocker, which had already cost fifteen days on a question (desk #159) whose
+answer changed nothing we do.

@@ -142,16 +142,18 @@ def part(root: Path, name: str, people: list[str], fractions: dict | None = None
                   for p in people for t in ("2", "3")]).write_csv(folder / "scores.csv")
     if fractions is not None:
         (folder / "run.json").write_text(json.dumps(dict(
-            ssl_sleep_fraction=fractions, epochs_called_not_worn={p: 1 for p in people})))
+            ssl_sleep_fraction=fractions, epochs_called_not_worn={p: 1 for p in people},
+            failed={f"{name}-refused": "the pipeline exited 1"})))
 
 
 def test_the_parts_of_a_split_run_are_read_back_as_one(tmp_path):
     part(tmp_path, "b", ["S004"], {"S004": 0.4})
     part(tmp_path, "a", ["S002", "S003"], {"S002": 0.1, "S003": 0.2})
-    scores, fractions, unworn = asleep.gather(tmp_path)
+    scores, fractions, unworn, failed = asleep.gather(tmp_path)
     assert scores["person"].to_list() == ["S002", "S002", "S003", "S003", "S004", "S004"]
     assert fractions == {"S002": 0.1, "S003": 0.2, "S004": 0.4}
     assert unworn == {"S002": 1, "S003": 1, "S004": 1}
+    assert failed == {"a-refused": "the pipeline exited 1", "b-refused": "the pipeline exited 1"}
 
 
 def test_a_person_scored_in_two_parts_stops_the_merge(tmp_path):
@@ -175,3 +177,34 @@ def test_a_real_recording_converts_to_a_file_of_the_right_length_and_scale():
     assert frame.height == pytest.approx(seconds * 64, rel=0.01)
     magnitude = (frame["x"] ** 2 + frame["y"] ** 2 + frame["z"] ** 2).sqrt()
     assert 0.8 < magnitude.median() < 1.2  # a wrist at rest reads one g
+
+
+def installation(tmp_path: Path) -> Path:
+    """A folder shaped like the pipeline's own virtual environment, with nothing in it that runs."""
+    (tmp_path / "bin").mkdir()
+    binary = tmp_path / "bin" / "get_sleep"
+    binary.write_text("")
+    (tmp_path / "lib" / "python3.10" / "site-packages" / "asleep").mkdir(parents=True)
+    return binary
+
+
+def test_torch_is_pointed_at_the_installations_own_weights_and_not_the_home_folder(tmp_path):
+    """A shared home cache is what two array tasks raced over; this is the fix for it."""
+    binary = installation(tmp_path)
+    asleep.point_torch_at_the_package(binary, download=False)
+    home = Path(asleep.environment(binary)["TORCH_HOME"])
+    assert (home / "hub").resolve() == asleep.hub_cache(binary).resolve()
+    assert tmp_path in home.parents or home.parent == tmp_path
+
+
+def test_pointing_torch_twice_is_harmless(tmp_path):
+    binary = installation(tmp_path)
+    asleep.point_torch_at_the_package(binary, download=False)
+    asleep.point_torch_at_the_package(binary, download=False)
+    assert (Path(asleep.environment(binary)["TORCH_HOME"]) / "hub").is_symlink()
+
+
+def test_an_installation_without_the_package_is_refused(tmp_path):
+    (tmp_path / "bin").mkdir()
+    with pytest.raises(SystemExit, match="no asleep package"):
+        asleep.hub_cache(tmp_path / "bin" / "get_sleep")

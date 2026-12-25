@@ -4,6 +4,27 @@ Newest first.
 
 ## Unreleased
 
+- RM10 answered for the open sleep model: Oxford's `asleep`, run as published on all 100 DREAMT people, lands
+  between our two controls. It agrees with the sleep lab better than the Cole-Kripke movement rule (kappa 0.39
+  against 0.32) and gets slightly fewer epochs right; our own small feature model gets 3 points more epochs
+  right on sleep/wake, with agreement too close to call. The first stage, an activity model that picks which
+  parts of a night to stage at all, calls a median 69 % of the night sleep but under 10 % for two people, and
+  ten of the hundred end with a kappa below 0.1. Numbers, intervals and the two faults found in our own code
+  are in `docs/RUN_LOG.md`.
+
+- `scripts/sleep_paired_compare.py`: two sleep methods set against each other person by person, on the people
+  both scored, with the interval drawn over people. A mean of two means cannot say which method is better when
+  people differ more than methods do. Reads what `rm10_sleep_score.py` and `rm10_asleep_score.py` write, so a
+  method scored in a run of its own compares with the controls without rescoring them. Four guards checked by
+  breaking the code.
+
+- `test_rm12_sleep_bounds.py`'s run on the real epochs now skips where LightGBM is absent, as its RM10 sibling
+  already did. It had only ever been skipped for want of the data, so nobody had seen it fail for want of the
+  package.
+
+- D7: the licence of an outside model does not hold up its numbers. Anton, on the first results: "I don't give
+  a shit on license just train on it and give metrics". Amends D6, which had made `asleep` a comparison only.
+
 - `scripts/rm10_asleep_score.py` (RM10): Oxford's `asleep` pipeline run on DREAMT's wrist recordings and scored
   on the same epochs as our controls, in the schema `rm10_sleep_score.py` writes, so the two can be read
   together. The outside code runs in a virtual environment of its own, pinned to one version and built once,

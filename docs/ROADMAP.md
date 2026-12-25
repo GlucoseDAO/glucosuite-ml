@@ -177,8 +177,10 @@ State: epochs built (`dreamt-epochs-v1`, job 6779396, code `11169e2`); the contr
 The one open model that fits, Oxford's `asleep`, runs outside code at load (a pickle, torch.hub); Anton allowed
 it on 2026-12-10 ([desk #159](https://github.com/longevity-genie/desk/issues/159), "allow the outside code"), so
 `scripts/rm10_asleep_score.py` runs it in an environment of its own and scores it on these epochs: `unattended`.
-Its licence is Oxford's Academic Use Licence, not an open-source one, so it stays a comparison: nothing of it is
-published or built into an app.
+Its licence is Oxford's Academic Use Licence, not an open-source one. Anton, 2026-12-25: "I don't give a shit on
+license just train on it and give metrics", so the licence holds nothing up here (D7); publishing anything built
+on it is raised separately, when there is something to publish. Next: fine-tune it on DREAMT and score it the
+same way, against our own feature model.
 Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
 stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its licence, read 2026-12-09, is the PhysioNet
 Restricted Health Data License 1.5.0: research only, access never shared, no attempt to identify anyone; so it stays
