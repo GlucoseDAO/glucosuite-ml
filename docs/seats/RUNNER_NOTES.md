@@ -21,11 +21,9 @@ First seated 2026-12-09, on the cluster login node.
 
 ## Running jobs and their watchers (2026-12-25 08:50)
 
-- 7026451 (real plus renders of at most 300 g) is done and posted (654961211), RUN_LOG "real photos plus only
-  the rendered plates of 300 g or less": worse than the control on ECUSTFD weight and Danish carbs. Left: add
-  ACETADA and DFood-TJ when the unseated session's jobs 7026448-9 finish (folders
-  `benchmark/food-unseen-{acetada,dfood-tj}-real-plus-rendered-light300-v1`), with `food_paired_compare.py`
-  against `-real-only-v1`, to that RUN_LOG section and the food topic.
+- Synthetic food is closed: the light-renders run is worse on all four sets (RUN_LOG, posted 654961211 and after).
+- The herdr server is at protocol 20 under a client at 22, so `watchdog.sh clear` fails; told the tooling seat
+  (654970986) and Anton (654970994): the clear is his step, `/clear` then `/seats:seat runner` in this pane.
 
 ## Open with Anton
 

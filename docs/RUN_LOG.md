@@ -2103,5 +2103,22 @@ the lighter plates should remove the harm.
 What it says: dropping the heavy plates made weight worse on ECUSTFD and carbs worse on the Danish photos, so the
 weight range of the renders is not why they fail to help; the reading in the transfer-check section was wrong on
 that point. What it does not say: each recipe was trained once, so part of each gap may be training chance. ACETADA
-and DFood-TJ for this run are queued (jobs 7026448, 7026449, the unseated session's) and go here when scored. The
-model is trained on CC BY-NC-SA renders and is not published.
+The model is trained on CC BY-NC-SA renders and is not published.
+
+ACETADA (764 meals) and DFood-TJ (3,280 dishes), scored by the unseated session's jobs 7026448 and 7026449,
+against the same control, intervals over meals:
+
+| Test set | What | Light renders, against the control | All renders, against the control |
+|---|---|---|---|
+| ACETADA | weight | +19.1 g [+15.7, +22.6] | +14.6 g [+11.1, +18.0] |
+| ACETADA | kcal | +10.7 [+6.0, +15.5] | -2.4 [-7.1, +2.6] |
+| ACETADA | carbs | -0.0 g [-0.7, +0.6] | -0.7 g [-1.3, -0.0] |
+| ACETADA | protein | -0.0 g [-0.4, +0.3] | -0.5 g [-0.9, -0.2] |
+| ACETADA | fat | +0.3 g [+0.1, +0.6] | -0.3 g [-0.6, +0.0] |
+| DFood-TJ | carbs | +1.0 g [+0.7, +1.3] | +1.1 g [+0.8, +1.3] |
+| DFood-TJ | kcal | +3.8 [+2.5, +5.1] | +1.2 [-0.1, +2.5] |
+| DFood-TJ | protein | +0.6 g [+0.4, +0.7] | +0.4 g [+0.3, +0.5] |
+| DFood-TJ | fat | +0.4 g [+0.3, +0.5] | +0.4 g [+0.3, +0.5] |
+
+Over the four sets the light renders improve no number and worsen most. Rendered plates of any weight are not worth
+adding to this model's training.
