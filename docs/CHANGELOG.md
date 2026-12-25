@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- RM10: fitting Oxford's SleepNet on DREAMT's own wrist recordings makes it the best sleep reader in this
+  repository. Against our LightGBM on wrist features, the control, it is ahead on agreement on all three tasks
+  (sleep/wake kappa +0.08, interval 0.05 to 0.11, ahead in 67 people of 100), while the share of epochs it gets
+  right is only clearly better on sleep against wake. It also closed the unevenness that made the published
+  model unusable: four people under kappa 0.1 against eleven, and a worst person of -0.01 against -0.86. Five
+  folds over 100 people cost one 2080 Ti an hour and a quarter (job 7030833). What it does not settle, the
+  rounds that may not have finished and the device that is not ours, is in `docs/RUN_LOG.md`.
+
 - `scripts/rm10_sleepnet_finetune.py` (RM10): Oxford's SleepNet fitted on DREAMT's wrist recordings and scored
   in the controls' own schema, on Anton's word that the licence holds nothing up (D7). It trains on the windows
   the pipeline's own preprocessing produced, so the published weights and the fitted ones see the same pixels

@@ -179,8 +179,10 @@ it on 2026-12-10 ([desk #159](https://github.com/longevity-genie/desk/issues/159
 `scripts/rm10_asleep_score.py` runs it in an environment of its own and scores it on these epochs: `unattended`.
 Its licence is Oxford's Academic Use Licence, not an open-source one. Anton, 2026-12-25: "I don't give a shit on
 license just train on it and give metrics", so the licence holds nothing up here (D7); publishing anything built
-on it is raised separately, when there is something to publish. Next: fine-tune it on DREAMT and score it the
-same way, against our own feature model.
+on it is raised separately, when there is something to publish. Fitted on DREAMT it became the best sleep reader
+here, ahead of our feature model on all three tasks and the most even of them between people (job 7030833, code
+`ed0fd77`). Open: whether more rounds buy more, since two of five folds kept the next to last round of twenty;
+and whether any of this holds on a Wear OS watch, which no dataset here answers.
 Question: do the open sleep and actigraphy models of the survey beat a plain movement rule on laboratory sleep
 stages from a wrist? Data: DREAMT 2.2.0 (37 GB on the cluster); its licence, read 2026-12-09, is the PhysioNet
 Restricted Health Data License 1.5.0: research only, access never shared, no attempt to identify anyone; so it stays
