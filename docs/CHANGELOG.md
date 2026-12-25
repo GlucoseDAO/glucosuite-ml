@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- The two ONNX exports inside the finger heart-rate tests go through the shared exporter, at opset 18 with the
+  sample axis free to vary. They are the two of the eleven deprecated calls that write no published file, so
+  the tests passing is the whole check; all fifteen do. Their example is now a real pulse rather than silence,
+  since the quality head divides by the spread of the signal and two graphs disagree over a flat input.
+
 - The shared ONNX exporter now checks that an axis asked to vary really varies in the file it wrote. The
   exporter could pin such an axis to a number, and the file then worked at the example's size and refused every
   other one; the first sign was onnxruntime reporting a dimension mismatch, which names neither the axis nor

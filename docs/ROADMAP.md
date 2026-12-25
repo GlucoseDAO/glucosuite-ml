@@ -206,8 +206,9 @@ State: `unattended`. Owner: `builder`.
 the model before returning it; `scripts/finetune_food_encoder.py` uses it. These still call
 `torch.onnx.export(..., dynamo=False)`, which is deprecated and warns from PyTorch 2.9:
 `export_food_onnx.py`, `faceage_finetune.py`, `faceage_export_mivolo.py`, `finger_hr_export.py`,
-`gait_phone_fda.py`, `kronvit_distill.py`, `kronvit_latency.py`, `mmfit_watch_exercise.py`,
-`rm12_activity_model.py`, and the two exports inside `test_finger_hr_export.py`.
+`gait_phone_fda.py`, `kronvit_distill.py`, `kronvit_latency.py`, `mmfit_watch_exercise.py` and
+`rm12_activity_model.py`. The two exports inside `test_finger_hr_export.py` have moved: a test writes no
+published file, so running the tests is the whole check.
 Each move is only done when that model is exported again and its own scores come out as before, since the new
 exporter gives opset 18 where these ask for 17: a model already published is re-exported with its card's runtime
 line checked, not quietly. Do a model at a time, newest use first.

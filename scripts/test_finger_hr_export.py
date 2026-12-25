@@ -23,6 +23,18 @@ def red(bpm: float, seconds: float = 10, noise: float = 0.05, seed: int = 0) -> 
     return 240 - 1.5 * pulse - 2 * t / seconds + noise * rng.standard_normal(len(t))
 
 
+def example(net, path, samples: int):
+    """Write `net` to `path` through the repository's shared exporter, with the sample axis free to vary.
+
+    The example is a real pulse rather than silence: the quality head divides by the spread of the signal, and
+    a flat input makes the module and the file disagree over a nothing.
+    """
+    pytest.importorskip("onnxscript")
+    from onnx_export import export
+    x = torch.tensor(red(80, samples / fx.FS), dtype=torch.float32)[None, None, :]
+    return export(net, x, path, input_names=["ppg"], output_names=["beat", "quality"], dynamic={"ppg": {2: "T"}})
+
+
 def run(net, x):
     with torch.no_grad():
         beat, feats, hr = net.parts(torch.tensor(x, dtype=torch.float32)[None, None, :])
@@ -54,8 +66,7 @@ def test_onnx_matches_torch_for_any_length(tmp_path):
     net = fx.FingerHR().eval()
     net.w.copy_(torch.tensor([1.0, -1.0, 0.2])); net.b.fill_(0.1)
     path = tmp_path / "m.onnx"
-    torch.onnx.export(net, (torch.zeros(1, 1, 300),), str(path), input_names=["ppg"], output_names=["beat", "quality"],
-                      dynamic_axes={"ppg": {2: "T"}, "beat": {1: "T"}}, opset_version=17, dynamo=False)
+    example(net, path, 300)
     sess = ort.InferenceSession(str(path))
     for seconds in (10, 45):
         x = red(80, seconds).astype(np.float32)[None, None, :]
@@ -108,8 +119,7 @@ def test_steadiest_onnx_matches_torch_for_any_length(tmp_path):
     pytest.importorskip("onnx")
     m = fx.Steadiest(fitted()).eval()
     path = tmp_path / "s.onnx"
-    torch.onnx.export(m, (torch.zeros(1, 1, 600),), str(path), input_names=["ppg"], output_names=["beat", "quality"],
-                      dynamic_axes={"ppg": {2: "T"}, "beat": {1: "T"}}, opset_version=17, dynamo=False)
+    example(m, path, 600)
     sess = ort.InferenceSession(str(path))
     for n in (300, 451, 1200):
         x = np.concatenate([red(70, seconds=n / fx.FS, seed=n)]).astype(np.float32)[None, None, :]
