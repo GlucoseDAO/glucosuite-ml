@@ -26,6 +26,9 @@ Datasets (`--dataset`), each read by a loader into one row per photo with the tr
   weighed (`density.xls`, one sheet per food; a `mix` portion holds two foods and weighs their sum). Mass only. The
   id is the portion and its pair, `apple001(3)`, the same in both views, so `food_paired_compare.py` reads the two
   views meal by meal and `DIR+DIR` averages them.
+- packed-first-view: a folder of photos packed for training (`labels.csv` with `id`, `group` and the truths, and
+  `img/ID.*`), as `food_nvsynth_pack.py` writes NutritionVerse-Synth's rendered plates; the first photo of each group in
+  id order, so a plate counts once. A row whose photo is missing, or with no group, is dropped and counted.
 
 Every photo with a truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
 run through the ONNX file as it is; nothing is fitted on this data. Per output: the mean absolute error with a 95 %
@@ -176,11 +179,33 @@ def load_ecustfd(folder: Path, view: str):
     return [{"id": r["id"], "path": folder / "JPEGImages" / r["name"], "mass": r["mass"]} for r in rows], counts
 
 
+def load_packed_first_view(folder: Path):
+    """A packed training folder (`labels.csv`, `img/`): one photo per group, the first in id order."""
+    images = {p.stem: p for p in (folder / "img").iterdir()} if (folder / "img").is_dir() else {}
+    first: dict[str, dict] = {}
+    dropped = Counter()
+    with open(folder / "labels.csv", newline="") as f:
+        for r in sorted(csv.DictReader(f), key=lambda r: r["id"]):
+            if not r.get("group"):
+                dropped["rows with no group"] += 1
+                continue
+            if r["group"] in first:
+                continue
+            if r["id"] not in images:
+                dropped["rows whose photo is missing"] += 1
+                continue
+            first[r["group"]] = {"id": r["id"], "path": images[r["id"]],
+                                 **{t: float(r[t]) if r.get(t) not in (None, "") else float("nan")
+                                    for t in ORDER if t in r}}
+    return [first[g] for g in sorted(first)], {f"dropped: {k}": v for k, v in sorted(dropped.items())}
+
+
 LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)"),
            "danish-carbs": (load_danish, "Danish carbs set, plain photos"),
            "danish-carbs-ref": (lambda f: load_danish(f, "ref"), "Danish carbs set, photos with a reference object"),
            "ecustfd-top": (lambda f: load_ecustfd(f, "T"), "ECUSTFD, top views"),
-           "ecustfd-side": (lambda f: load_ecustfd(f, "S"), "ECUSTFD, side views")}
+           "ecustfd-side": (lambda f: load_ecustfd(f, "S"), "ECUSTFD, side views"),
+           "packed-first-view": (load_packed_first_view, "a packed training folder, first photo of each group")}
 
 
 DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json

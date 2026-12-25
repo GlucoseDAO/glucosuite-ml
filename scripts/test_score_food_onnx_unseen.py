@@ -196,3 +196,27 @@ def test_ecustfd_real_views_share_every_id_and_weigh_every_pair():
     assert top and [r["id"] for r in top] == [r["id"] for r in side]
     assert all(t["mass"] == s["mass"] > 0 for t, s in zip(top, side))
     assert all(t["path"].is_file() and s["path"].is_file() and t["path"] != s["path"] for t, s in zip(top, side))
+
+
+def test_packed_folder_scores_one_photo_per_group_and_counts_what_it_drops(tmp_path):
+    import csv
+    from PIL import Image
+    from score_food_onnx_unseen import load_packed_first_view
+
+    (tmp_path / "img").mkdir()
+    rows = [("s1_v03", "s1", 63), ("s1_v01", "s1", 63), ("s2_v02", "s2", 100), ("s3_v01", "s3", 7),
+            ("s4_v01", "", 9)]
+    for rid, _, _ in rows:
+        if rid != "s3_v01":  # its photo is missing
+            Image.new("RGB", (8, 8)).save(tmp_path / "img" / f"{rid}.jpg")
+    with open(tmp_path / "labels.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "group", "mass", "kcal", "carbs", "protein", "fat"])
+        for rid, g, m in rows:
+            w.writerow([rid, g, m, m * 2, m / 2, 1, ""])
+    got, counts = load_packed_first_view(tmp_path)
+    assert [r["id"] for r in got] == ["s1_v01", "s2_v02"]
+    assert [r["mass"] for r in got] == [63.0, 100.0] and got[0]["carbs"] == 31.5
+    assert np.isnan(got[0]["fat"])
+    assert got[0]["path"] == tmp_path / "img" / "s1_v01.jpg"
+    assert counts == {"dropped: rows whose photo is missing": 1, "dropped: rows with no group": 1}

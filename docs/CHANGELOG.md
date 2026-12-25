@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/score_food_onnx_unseen.py`: `--dataset packed-first-view` scores a folder packed for training, such as
+  the rendered NutritionVerse-Synth plates, on the first photo of each plate.
 - `scripts/food_nvsynth_pack.py`: the rendered photos are now found by what is on disk, not by the paths the
   dataset's split files name. A split file names a photo `foodverse/scene3570/1_rgb.png` and no such path exists
   in the archives, which hold `scene_3570/1835_viewport_1.png`: the folder is the scene, and the number the file
