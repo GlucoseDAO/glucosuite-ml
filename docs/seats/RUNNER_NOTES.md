@@ -19,25 +19,27 @@ First seated 2026-12-09, on the cluster login node.
 - CPU: `compute`, `--nice=100`; a CPU share of 4 cores under the itmz cap (rigger, from desk #52's spare).
 - One 2080 Ti at a time; check `nvidia-smi` first: glucose-forecasting-metabonet's lead runs many jobs on the 2080 Ti nodes.
 
-## Running jobs and their watchers
+## Running jobs and their watchers (2026-12-25 08:50)
 
-- 6778293 food-r1 (not `gml-`, the seat's job watcher does not see it): one-shot watcher armed.
-- 6778294 food-ft-fpb (likewise): one-shot watcher armed.
-- 6778495 gml-run-fpb-answer: the seat's jobs watcher.
-- 2026-12-24, Anton's two-view question: done, posted 654539188, RUN_LOG "a head that reads the top and the side
-  photo together". Top and side together beat overhead alone on ECUSTFD weight by 7.3 g; two side photos did not.
-  7009450 is in the RUN_LOG: the published fine-tuned DINOv2-small, top photo alone, beats the two-view head
-  (48.7 g against 59.8 g). Open: a fine-tune that reads both views, offered to Anton, waiting on his go. Its ONNX goes through
-  onnx_export.export with two inputs (builder 654648523: it ties their batch axis; the manifest shape is to agree).
-  Also offered (654684745): fetch NutritionVerse-Synth (Kaggle, ~115 GB, rendered, exact mass) into the fine-tune,
-  scored on ECUSTFD, ACETADA, DFood. Anton said go (654685139). The builder fetches and trains the three runs;
-  mine is the transfer check: the published DINOv2-small on a rendered sample against the same foods in
-  NutritionVerse-Real: done, RUN_LOG 2026-12-25 (light renders read right, heavy too light). Next:
-  running: real plus renders under 300 g only (pack 7026391, train 7026451 on gpu8, 8 cores; out
-  benchmark/food-finetune-real-plus-rendered-light300-v1), read against the builder's 7018138 and 7024535, verdict on all four
-  sets (ACETADA and DFood-TJ scored by the unseated session, 7026448-9).
-  Offered (654688010): pass barcode lookup via Open Food Facts to glucowatch's lead, and test OFF's
-  nutrition-extractor on label photos; waiting on Anton's pick.
+- 7026451 gml-run-food-nvsynth-light-train, gpu8 card 2, 8 cores: real food plus rendered NutritionVerse-Synth
+  plates of at most 300 g (packed by 7026391: 2,450 plates, 9,800 photos, mean 185 g), the builder's recipe
+  (nvsynth_runs.sbatch RUN=both). Out `benchmark/food-finetune-real-plus-rendered-light300-v1`; it scores itself on
+  ECUSTFD top and Danish plain (`food-unseen-{ecustfd-top,danish-carbs}-real-plus-rendered-light300-v1`). The
+  unseated session scores ACETADA and DFood-TJ (7026448-9) behind it: do not submit those. The seat's jobs watcher
+  reports its end.
+- When it ends: read it against the builder's real-only control (7018138, `food-finetune-real-only-v1`) and its
+  all-renders run (7024535, `food-finetune-real-plus-rendered-v1`) with `food_paired_compare.py`, on all four sets
+  (`--group '^([a-z_]+\d{3})'` for ECUSTFD). The question: does leaving out the heavy plates remove the harm all
+  renders did (ACETADA weight +14.6 g, DFood-TJ carbs, protein, fat worse; RUN_LOG, builder c97cd56)? Post to
+  `#glucosuite-ml>food`, then a RUN_LOG section beside "the published model on rendered NutritionVerse-Synth plates".
+  The model trained on renders is CC BY-NC-SA: never publish it (desk #252, Anton's call; builder's default: no).
+
+## Open with Anton
+
+- Fine-tune that reads top and side photos together: offered 2026-12-24, no answer.
+- Open Food Facts: barcode lookup to glucowatch's lead, and a test of OFF's nutrition-extractor: offered (654688010),
+  no answer. astra (glucowatch) answered the same question.
+- Collection cleanup (Anton 654952112): the builder's (docs/COLLECTION_REVIEW.md, 734af07); runner stays out.
 
 ## Tools, at the first seating
 
