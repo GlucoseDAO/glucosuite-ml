@@ -33,8 +33,9 @@ First seated 2026-12-09, on the cluster login node.
   scored on ECUSTFD, ACETADA, DFood. Anton said go (654685139). The builder fetches and trains the three runs;
   mine is the transfer check: the published DINOv2-small on a rendered sample against the same foods in
   NutritionVerse-Real: done, RUN_LOG 2026-12-25 (light renders read right, heavy too light). Next:
-  running: real plus renders under 300 g only (pack 7026391, train 7026392 on gpu8, out
-  benchmark/food-finetune-real-plus-rendered-light300-v1), read against the builder's 7018138 and 7024535.
+  running: real plus renders under 300 g only (pack 7026391, train 7026451 on gpu8, 8 cores; out
+  benchmark/food-finetune-real-plus-rendered-light300-v1), read against the builder's 7018138 and 7024535, verdict on all four
+  sets (ACETADA and DFood-TJ scored by the unseated session, 7026448-9).
   Offered (654688010): pass barcode lookup via Open Food Facts to glucowatch's lead, and test OFF's
   nutrition-extractor on label photos; waiting on Anton's pick.
 
