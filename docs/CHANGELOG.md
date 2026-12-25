@@ -4,6 +4,15 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/rm10_asleep_score.py` (RM10): Oxford's `asleep` pipeline run on DREAMT's wrist recordings and scored
+  on the same epochs as our controls, in the schema `rm10_sleep_score.py` writes, so the two can be read
+  together. The outside code runs in a virtual environment of its own, pinned to one version and built once,
+  never in ours; Anton allowed it on 2026-12-10 (desk #159), which unblocks RM10 and is written up as D6. The
+  run also records how much of each night the pipeline's first stage, an activity model, called sleep, since
+  everything outside a picked block is wake whatever the stager says. Five guards checked by breaking the code:
+  the E4's units, the epochs lined up by the clock and not by row number, only epochs both sides hold scored, an
+  unknown label refused, the activity model's share read from its own file.
+
 - `docs/RUN_LOG.md`: the explanation offered for why rendered plates do not help, that they are heavier than real
   dishes, is tested and wrong. Keeping only the plates of 300 g or less made the model worse still (the runner's
   job 7026451). Why the renders fail is open.

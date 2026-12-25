@@ -41,3 +41,20 @@ DINOv3 encoder the frozen probe ranks best (ViT-L/16) as a teacher, runs it once
 the phone-sized student (ConvNeXt-tiny; the builder's KronLSTM as a second candidate) on the teacher's ages and
 features beside the real labels. The student ships; the teacher stays on the cluster. Rejected: only fine-tuning the
 small model on labels, as rounds 1 to 3 did, which left APPA-REAL short of MiVOLO (4.83 against 4.61).
+
+## D6 — outside sleep code may run here, and what it gives us stays a comparison (2026-12-25)
+
+Anton, asked whether Oxford's `asleep` could be run for the sleep comparison although it loads a pickled model and
+fetches code and weights over the network at run time
+([desk #159](https://github.com/longevity-genie/desk/issues/159), 2026-12-10): "allow the outsdie code. Start
+running what is needed, is smth is gated let me know". So `scripts/rm10_asleep_score.py` runs it, in a virtual
+environment of its own, pinned to one version, never in ours, and nothing of it is imported into our scripts.
+
+Its licence is Oxford's Academic Use Licence, not an open-source one. That decides the rest by itself: the numbers
+it gives are a comparison in our run log, and neither its weights nor anything derived from them is published on
+the Hub or built into an app. No trust register (`docs/TRUST.md`) is started: Anton did not ask for one, and the
+base says a repository gets one only on his request.
+
+Rejected: skipping the model and quoting its published numbers, which was the default while the question waited.
+Its published numbers are on other people, other devices and other nights, so they cannot say whether it works on
+the data our app would give it.

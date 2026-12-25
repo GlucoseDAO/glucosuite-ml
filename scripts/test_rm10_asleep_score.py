@@ -1,0 +1,158 @@
+"""rm10_asleep_score.py: the conversion into the accelerometer file, the lining-up of the pipeline's epochs with
+ours, and the scoring, on written cases and on the real release (DREAMT_SRC, DREAMT_EPOCHS)."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pl = pytest.importorskip("polars")
+import rm10_asleep_score as asleep
+
+SRC = Path(os.environ.get("DREAMT_SRC", "/nonexistent"))
+EPOCHS = Path(os.environ.get("DREAMT_EPOCHS", "/nonexistent"))
+real = pytest.mark.skipif(not (SRC.exists() and EPOCHS.exists()),
+                          reason="DREAMT_SRC or DREAMT_EPOCHS unset or missing: not tested")
+
+
+def recording(tmp_path: Path, seconds: list[float], acc: list[tuple[float, float, float]]) -> Path:
+    path = tmp_path / "S999_whole_df.csv"
+    pl.DataFrame(dict(TIMESTAMP=seconds, ACC_X=[a[0] for a in acc], ACC_Y=[a[1] for a in acc],
+                      ACC_Z=[a[2] for a in acc], Sleep_Stage=["W"] * len(acc))).write_csv(path)
+    return path
+
+
+def test_acceleration_turns_the_e4_units_into_g_and_counts_from_the_start(tmp_path):
+    frame = asleep.acceleration(recording(tmp_path, [0.0, 0.5, 1.0], [(64, 0, 0), (0, 32, 0), (0, 0, -64)]))
+    assert frame.columns == ["time", "x", "y", "z"]
+    assert frame["x"].to_list() == [1.0, 0.0, 0.0]
+    assert frame["y"].to_list() == [0.0, 0.5, 0.0]
+    assert frame["z"].to_list() == [0.0, 0.0, -1.0]
+    assert frame["time"].to_list() == [asleep.START,
+                                       asleep.START.replace(microsecond=500_000),
+                                       asleep.START.replace(second=1)]
+
+
+def test_acceleration_keeps_every_sample(tmp_path):
+    seconds = [i / 64 for i in range(640)]
+    frame = asleep.acceleration(recording(tmp_path, seconds, [(1, 2, 3)] * 640))
+    assert frame.height == 640
+    assert (frame["time"].max() - frame["time"].min()).total_seconds() == pytest.approx(639 / 64, abs=1e-6)
+
+
+def predictions(tmp_path: Path, start: datetime, rows: list[tuple[str, str]]) -> Path:
+    path = tmp_path / "predictions.csv"
+    times = [start.replace(microsecond=0) for _ in rows]
+    frame = pl.DataFrame(dict(time=times, sleep_wake=[r[0] for r in rows], sleep_stage=[r[1] for r in rows]))
+    frame = frame.with_columns(
+        (pl.col("time") + pl.duration(seconds=pl.int_range(pl.len()) * asleep.EPOCH_S)).alias("time"))
+    frame.write_csv(path)
+    return path
+
+
+def test_predicted_epochs_number_from_the_recordings_start(tmp_path):
+    frame = asleep.predicted_epochs(predictions(tmp_path, asleep.START,
+                                                [("wake", "wake"), ("sleep", "NREM"), ("sleep", "REM")]))
+    assert frame["epoch"].to_list() == [0, 1, 2]
+    assert frame["sleep_stage"].to_list() == ["wake", "NREM", "REM"]
+
+
+def test_predicted_epochs_count_the_clock_and_not_the_rows(tmp_path):
+    """A file whose first prediction is not the recording's first epoch still lands on the right epochs."""
+    later = asleep.START.replace(minute=30)  # 60 epochs in
+    frame = asleep.predicted_epochs(predictions(tmp_path, later, [("wake", "wake"), ("sleep", "NREM")]))
+    assert frame["epoch"].to_list() == [60, 61]
+
+
+def truth(stages: list[str], first: int = 0) -> pl.DataFrame:
+    return pl.DataFrame(dict(epoch=list(range(first, first + len(stages))), stage=stages))
+
+
+def guesses(pairs: list[tuple[str, str]], first: int = 0) -> pl.DataFrame:
+    return pl.DataFrame(dict(epoch=list(range(first, first + len(pairs))),
+                             sleep_wake=[p[0] for p in pairs], sleep_stage=[p[1] for p in pairs]))
+
+
+def test_a_perfect_guess_scores_one_on_both_tasks():
+    rows = asleep.person_rows(truth(["W", "N2", "N3", "R"]),
+                              guesses([("wake", "wake"), ("sleep", "NREM"), ("sleep", "NREM"), ("sleep", "REM")]),
+                              "S999")
+    assert {row["task"]: round(row["kappa"], 9) for row in rows} == {"2": 1.0, "3": 1.0}
+    assert all(row["accuracy"] == 1.0 and row["epochs"] == 4 and row["method"] == "asleep" for row in rows)
+
+
+def test_calling_the_whole_night_wake_scores_zero_kappa_and_the_waking_share():
+    rows = asleep.person_rows(truth(["W", "N2", "N2", "R"]), guesses([("wake", "wake")] * 4), "S999")
+    by_task = {row["task"]: row for row in rows}
+    assert by_task["2"]["accuracy"] == pytest.approx(0.25)
+    assert by_task["2"]["kappa"] == pytest.approx(0.0)
+    assert by_task["3"]["accuracy"] == pytest.approx(0.25)
+
+
+def test_only_the_epochs_both_sides_hold_are_scored():
+    rows = asleep.person_rows(truth(["W", "N2", "N2"], first=10), guesses([("wake", "wake")] * 2, first=11), "S999")
+    assert {row["epochs"] for row in rows} == {2}
+    assert {row["task"]: row["accuracy"] for row in rows}["2"] == pytest.approx(0.0)
+
+
+def test_a_label_the_pipeline_is_not_known_to_write_is_refused():
+    with pytest.raises(ValueError, match="non_wear"):
+        asleep.person_rows(truth(["W", "N2"]), guesses([("wake", "wake"), ("non_wear", "non_wear")]), "S999")
+
+
+def test_the_activity_models_share_is_read_from_its_own_file(tmp_path):
+    assert asleep.sleep_fraction(tmp_path) is None
+    np.save(tmp_path / "ssl_sleep.npy", np.array([0.0, 2.0, 3.0, 3.0]))
+    assert asleep.sleep_fraction(tmp_path) == pytest.approx(0.5)
+
+
+def test_people_are_kept_in_the_epochs_order_and_an_unknown_one_stops_the_run():
+    epochs = pl.DataFrame(dict(sid=["S004", "S002", "S003"], epoch=[0, 0, 0], stage=["W"] * 3))
+    assert asleep.people_of(epochs, None) == ["S002", "S003", "S004"]
+    assert asleep.people_of(epochs, ["S004", "S002"]) == ["S002", "S004"]
+    with pytest.raises(SystemExit, match="S099"):
+        asleep.people_of(epochs, ["S002", "S099"])
+
+
+def part(root: Path, name: str, people: list[str], fractions: dict | None = None) -> None:
+    folder = root / name
+    folder.mkdir(parents=True)
+    pl.DataFrame([dict(person=p, task=t, method="asleep", epochs=10, accuracy=0.5, kappa=0.1, macro_f1=0.2)
+                  for p in people for t in ("2", "3")]).write_csv(folder / "scores.csv")
+    if fractions is not None:
+        (folder / "run.json").write_text(json.dumps(dict(ssl_sleep_fraction=fractions)))
+
+
+def test_the_parts_of_a_split_run_are_read_back_as_one(tmp_path):
+    part(tmp_path, "b", ["S004"], {"S004": 0.4})
+    part(tmp_path, "a", ["S002", "S003"], {"S002": 0.1, "S003": 0.2})
+    scores, fractions = asleep.gather(tmp_path)
+    assert scores["person"].to_list() == ["S002", "S002", "S003", "S003", "S004", "S004"]
+    assert fractions == {"S002": 0.1, "S003": 0.2, "S004": 0.4}
+
+
+def test_a_person_scored_in_two_parts_stops_the_merge(tmp_path):
+    part(tmp_path, "a", ["S002", "S003"])
+    part(tmp_path, "b", ["S003"])
+    with pytest.raises(SystemExit, match="S003"):
+        asleep.gather(tmp_path)
+
+
+def test_merging_a_folder_with_no_part_run_stops(tmp_path):
+    with pytest.raises(SystemExit, match="no part run"):
+        asleep.gather(tmp_path)
+
+
+@real
+def test_a_real_recording_converts_to_a_file_of_the_right_length_and_scale():
+    epochs = pl.read_parquet(EPOCHS)
+    sid = epochs["sid"].unique().sort()[0]
+    frame = asleep.acceleration(SRC / "data_64Hz" / f"{sid}_whole_df.csv")
+    seconds = (frame["time"].max() - frame["time"].min()).total_seconds()
+    assert frame.height == pytest.approx(seconds * 64, rel=0.01)
+    magnitude = (frame["x"] ** 2 + frame["y"] ** 2 + frame["z"] ** 2).sqrt()
+    assert 0.8 < magnitude.median() < 1.2  # a wrist at rest reads one g
