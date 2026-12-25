@@ -14,6 +14,12 @@ what is not known) and **cut** (leaves the collection).
 
 Measured on 2026-12-25 from the runs in `RUN_LOG.md`. Nothing here is a new measurement.
 
+**Done on 2026-12-25, on the owner's word ("Sue", answering the proposal below).** The three were taken out of the
+collection, which the app's model library reads, and the two were marked. Each model itself stays on the Hub with
+its card: taking an item out of a collection can be undone by putting `collection: true` back, and deleting a
+model cannot be undone for anyone who already downloaded it. The owner asked to cut the collection down, not to
+delete anything, so nothing was deleted. The collection holds nine models now.
+
 | Model | Best test on data it never trained on | Its error | Cheap answer | Outcome |
 |---|---|---|---|---|
 | face-age-dinov3 | AgeDB, 16,488 faces | 5.6 years | 15.8 years | keep |

@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- `hf_collection.py` takes a model out of the collection when its own card says `collection: false`, and says so;
+  an item added by hand, whose card has no glucosuite block, is still left alone. Both guards were checked by
+  breaking the code. Used at once on the owner's word: the two frozen-head food models and the watch activity
+  model left the collection, which now holds nine, and each model stays on the Hub with its card. The exercise
+  and step models' accuracy lines now say they have been tried on one dataset only.
+
 - Hub cards: the two app-facing accuracy lines that claimed more than the model had shown now say what it has.
   The watch activity model's said it names the right activity three times in four, which is its own scripted
   recordings; it now says that, and that on an ordinary day the model finds only walking. The food fine-tune's

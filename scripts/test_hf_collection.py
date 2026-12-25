@@ -136,3 +136,19 @@ def test_upper_bounds_and_inpainters_are_never_given_a_section():
     assert not_a_forecaster("GlucoseDao/INPAINT-CITRAS-120h_past-116h_post-one_sensor_wear-bidirectional_attention-full_finetune-s42")
     assert not not_a_forecaster("GlucoseDao/DUAL_MODE-CITRAS-FM-W34.2-120h_past-116h_post-jointmask-carbgrams-s42")
     assert not not_a_forecaster("GlucoseDao/gait-steps-phone-pocket")
+
+
+def test_a_card_that_retires_itself_is_taken_out_and_a_hand_added_item_is_not():
+    """A model leaves the collection only when its own card says `collection: false`. An item someone added by
+    hand, whose card has no glucosuite block at all, must survive a run: removing it would quietly undo their
+    work, and the collection is what the app's model library shows."""
+    from hf_collection import to_retire
+    present = ["GlucoseDao/watch-activity-wisdm", "GlucoseDao/face-age-dinov3", "GlucoseDao/some-hand-added"]
+    assert to_retire(present, ["watch-activity-wisdm"]) == ["GlucoseDao/watch-activity-wisdm"]
+    assert to_retire(present, []) == []
+
+
+def test_retiring_a_model_that_is_not_in_the_collection_asks_for_nothing():
+    """Running twice must not try to remove what is already gone."""
+    from hf_collection import to_retire
+    assert to_retire(["GlucoseDao/face-age-dinov3"], ["watch-activity-wisdm"]) == []

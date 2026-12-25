@@ -126,6 +126,19 @@ def entry_problems(repo: str, meta: dict, text: str) -> list[str]:
     return out + library_problems(repo, meta, text)
 
 
+def to_retire(present: list[str], retired: list[str], org: str = ORG) -> list[str]:
+    """The collection items to take out: those whose card says `collection: false`, in writing.
+
+    A model leaves the collection when its own card retires it, never because a card went missing or a scan came
+    back short: a card that carries no glucosuite block at all is something a person added by hand, and it is left
+    alone. The owner, 2026-12-25, on models that do no better than guessing: "we should cut down too shitty models
+    from hf collection overall not only foodwise". Taking an item out of the collection leaves the model itself on
+    the Hub, so this is undone by putting `collection: true` back.
+    """
+    want = {f"{org}/{r}" for r in retired}
+    return sorted(i for i in present if i in want)
+
+
 def collection_order(entries: list[tuple[str, dict]]) -> list[str]:
     """``(repo, glucosuite block)`` pairs -> the repos in collection order; refuses a shared position or a category
     split in two by another."""
@@ -265,7 +278,7 @@ def main() -> None:
         print(f"would create collection {TITLE!r} in {ORG}")
     present = {i.item_id: i for i in coll.items} if coll else {}
 
-    cards, problems = {}, []
+    cards, problems, retired = {}, [], []
     for m in api.list_models(author=ORG, full=True):
         if m.private:
             continue
@@ -276,15 +289,25 @@ def main() -> None:
             print(f"note: {m.id} has no card ({type(err).__name__}); skipped")
             continue
         meta = card.data.to_dict()
-        if (meta.get("glucosuite") or {}).get("collection"):
+        block = meta.get("glucosuite") or {}
+        if block.get("collection"):
             problems += entry_problems(repo, meta, card.content)
             cards[repo] = (meta, card.content)
-        elif set(meta.get("tags") or []) & set(OUTPUT_TAGS):
-            problems += library_problems(repo, meta, card.content)
+        else:
+            if "collection" in block:
+                retired.append(repo)
+            if set(meta.get("tags") or []) & set(OUTPUT_TAGS):
+                problems += library_problems(repo, meta, card.content)
     if problems:
         raise SystemExit("refused, nothing changed: fix these cards first\n  " + "\n  ".join(problems))
     order = collection_order([(r, meta["glucosuite"]) for r, (meta, _) in cards.items()])
-    for extra in sorted(set(present) - {f"{ORG}/{r}" for r in order}):
+    out = to_retire(list(present), retired)
+    for rid in out:
+        print(f"{'taking out of the collection' if args.apply else 'would take out of the collection'} {rid}: "
+              "its card says collection: false; the model itself stays on the Hub")
+        if args.apply:
+            api.delete_collection_item(coll.slug, present[rid].item_object_id)
+    for extra in sorted(set(present) - {f"{ORG}/{r}" for r in order} - set(out)):
         print(f"note: {extra} is in the collection but its card has no glucosuite block; left as it is")
 
     for repo in order:
