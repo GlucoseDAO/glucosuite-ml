@@ -544,3 +544,17 @@ roles `trainer` and `runner`. First seated 2026-12-09.
     calories on one scale.
   - Still owed: each model's measured error beside its answer, which needs a field in `anymodel.json` and a
     change to the packaging scripts; and deployment as a Space, which waits on Anton's word.
+- 2026-12-25, the sleep comparison unblocked (9e341c5, job 7029882).
+  - **A desk answer closed the question but nobody unblocked the work.** Anton allowed the outside code on
+    10 December (desk #159); the roadmap still read `blocked: desk #159` fifteen days later, and only the daily
+    digest's reminder of the answer brought it up. **From here: when a desk question of mine closes, the same
+    turn edits the roadmap item it blocked.**
+  - `asleep` needs Python 3.10 and a scikit-learn that will not build on 3.11, and it writes 230 MB of weights
+    into its own package folder. So it lives in one venv of its own, under the account's large-file area
+    (`envs/asleep-0.5.1` beside the benchmark data), built and warmed once; array tasks share it read-only. A
+    venv cannot be moved after it is built: its scripts carry the path in their shebang.
+  - Its licence is Oxford's Academic Use Licence. A number from it is a yardstick, never something we publish
+    (D6). Checked before running it, not after.
+  - On the first two people the two stages behaved very differently: one night the activity model called 0.9 %
+    sleep against 64 % by polysomnography, the next 70 %. **A model that fails on one person is not a broken
+    pipeline**: our own Cole-Kripke control reads the same accelerometer at 0.80 accuracy, so the signal is there.
