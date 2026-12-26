@@ -2385,7 +2385,7 @@
       "verdict": "the forecasting lead's first recommendation for the phone's default (the owner's call)",
       "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
       "may_suggest": null,
-      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.12/16.53/20.45/22.75 (last value 13.83/22.38/28.10/31.94); iLet origins: 18.45 averaged, matching its card. glucowatch's builder, 2026-12-07",
+      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.12/16.53/20.45/22.75 (last value 13.83/22.38/28.10/31.94); iLet origins: 18.45 averaged, matching its card. glucowatch's builder, 2026-12-07; the same on the fixed confirmation cases, glucosuite-ml's runner, 2026-12-26 (job 7038252), and 240/360/600 min: 25.85/26.48/26.68 (last value 39.47/41.67/41.93)",
       "checked": {
         "date": "2026-12-26",
         "url": {
@@ -2433,7 +2433,7 @@
       "verdict": "offer, second",
       "source": "the forecasting lead's report, #agent-chat > glucowatch models, 2026-12-08",
       "may_suggest": null,
-      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.13/16.53/20.35/22.59; iLet origins: 18.21 averaged (card 18.20). glucowatch's builder, 2026-12-07",
+      "measured_by_us": "held-out MetaboNet people (confirm_new, 166 people, one origin per 6 h, announcement withheld, desktop ONNX Runtime 1.32.0), MARD 30/60/90/120 min: 10.13/16.53/20.35/22.59; iLet origins: 18.21 averaged (card 18.20). glucowatch's builder, 2026-12-07; the same on the fixed confirmation cases, glucosuite-ml's runner, 2026-12-26 (job 7038252); better than R.80 by 0.10 and 0.16 points at 90 and 120 min, 95 % intervals over people excluding zero, and not told apart up to 60 min",
       "checked": {
         "date": "2026-12-26",
         "url": {

@@ -2271,6 +2271,9 @@ Both models beat the last value for every person at every horizon but one person
 not tell which is better up to an hour; from 90 min R.81 is better by about a tenth of a MARD point, which is real but
 too small to matter for a user. R.81 stops at 2 h; R.80 alone reaches 10 h, where its error levels off near 27 %.
 The cases carry answers to 600 min, so the long rows are designed results here, unlike the wrist cases above.
+The 30 to 120 min numbers repeat, to two decimals, what glucowatch's builder measured on 2026-12-07 with origins the
+scorer cut itself (the survey's `measured_by_us`): the fixed cases ask the same questions, and this run is a
+reproduction, not a new measurement. What it adds is the intervals between the models and the long horizons.
 Both models were built for announced meals or planned doses and are fed none, so these numbers are what the app
 gets today, not what the models can do with that input.
 
