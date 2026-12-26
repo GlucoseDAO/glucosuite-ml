@@ -2273,3 +2273,32 @@ too small to matter for a user. R.81 stops at 2 h; R.80 alone reaches 10 h, wher
 The cases carry answers to 600 min, so the long rows are designed results here, unlike the wrist cases above.
 Both models were built for announced meals or planned doses and are fed none, so these numbers are what the app
 gets today, not what the models can do with that input.
+
+## The model survey's links checked again (builder, 2026-12-26)
+
+`uv run --script scripts/validate_model_survey.py docs/model-survey.json --changes CHANGES.md` on the login node,
+`nice -n 15`, over all 129 rows of `docs/model-survey.json`, whose previous checks were made on 8, 9 and 10
+December. The run asks each row's `url` and `weights_url` again and, new in this commit, says what moved since the
+row's last check instead of overwriting it silently.
+
+Ten rows moved, and nothing in them changes what we may use: no licence the Hub records has changed, no model has
+gone gated or private, and no model has lost its weights.
+
+Five repositories on the Hub were edited since the last check, all our own or a model we already read: kron-ppg-age
+(16 December), SenseVoiceSmall (24 December), the two published what-if forecasters R.80 (12 December) and R.81
+(16 December), and glumind-global-h12 (12 December). Only the date of the last change moved; the licence, the files
+and the weights read as before.
+
+Four pages now refuse our requests where they answered in December. Each was asked a second time by hand,
+with a browser's user agent, and gave the same answer, so this is the host refusing an automated caller, not a
+page that has gone:
+
+| Row | Page | December | Now |
+|---|---|---|---|
+| Insulin resistance from wearables (Google) | https://www.nature.com/articles/s41586-026-10179-2 | 200 | 503 |
+| Depression from smartphone voice diaries | https://doi.org/10.1038/s41746-026-02486-9 | 200 | 503 |
+| Chinese food images for diabetes management | https://www.nature.com/articles/s41597-026-07334-9 | 200 | 503 |
+| USDA FoodData Central | https://fdc.nal.usda.gov/download-datasets | 200 | 403 |
+
+The evidence those four rows carry was read from the pages in December and is unaffected. PMData's page could not be
+reached in December and could not be reached now; the run says so rather than calling it a change.

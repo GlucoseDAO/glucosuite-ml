@@ -6,6 +6,7 @@
 """Check what docs/model-survey.json says is available: ask the Hugging Face Hub and each link directly.
 
     uv run scripts/validate_model_survey.py [docs/model-survey.json] [--out FILE] [--only FIELD]
+                                            [--changes REPORT.md]
 
 For each row it looks at `url` and `weights_url`. A Hugging Face repository is asked through the Hub's public
 API: does it exist, is it private or gated, which licence does the Hub record, which weight files it holds
@@ -14,6 +15,11 @@ files in its tree and in its last releases. Any other link gets one request and 
 written back into the row under `checked`, with the date, so a reader can tell what was verified by a machine
 from what an agent read in a paper. Nothing is downloaded but metadata; no token is sent, so a gated or private
 repository reads as such. Uses the proxy from the environment (https_proxy).
+
+Keeping the survey means noticing what moved, so each row's previous `checked` is compared with the new one
+before it is overwritten, and the differences are said in plain words: a model gone gated, a licence the Hub
+now records differently, weights added or taken away. A link the run could not reach says only that; an
+unreachable host is not read as a model that lost its weights.
 """
 from __future__ import annotations
 
@@ -154,23 +160,115 @@ def check_row(row: dict, get=fetch) -> dict:
     return checked
 
 
+WATCHED = ("state", "http", "licence_on_hub", "weights", "onnx", "weight_files", "last_modified")
+
+SAID = {
+    "state": "the repository is {now}, and was {before}",
+    "http": "the link answers {now}, and answered {before}",
+    "licence_on_hub": "the Hub records the licence as {now}, and recorded {before}",
+    "weights": "its weights read {now}, and read {before}",
+    "onnx": "an ONNX file is {now}, and was {before}",
+    "weight_files": "the weight files are {now}, and were {before}",
+    "last_modified": "the repository was last changed on {now}, and on {before}",
+}
+
+
+def words(key: str, value) -> str:
+    """One value of a check, in plain words; a missing one is said as missing, never as no."""
+    if value is None:
+        return "not said"
+    if key == "onnx":
+        return "there" if value else "not there"
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value) if value else "none"
+    return str(value)
+
+
+def link_changes(before: dict, after: dict) -> list[str]:
+    """What moved for one link between two checks, in the order of WATCHED.
+
+    A link the new run could not reach says only that: an unreachable host tells us nothing about the
+    licence or the weights, and reading it as a change would invent one.
+    """
+    if after.get("http") == 0 or after.get("state") in ("unreachable", "unknown: the Hub's answer could not be read"):
+        return [f"could not be reached this time; at the last check it was {words('state', before.get('state'))}"]
+    lines = []
+    for key in WATCHED:
+        if key not in before and key not in after:
+            continue
+        if before.get(key) == after.get(key):
+            continue
+        if key in before and key not in after:  # GitHub's hourly limit, a cut answer: unknown, not a change
+            lines.append(f"{key} could not be told this time; at the last check it read {words(key, before[key])}")
+        else:
+            lines.append(SAID[key].format(now=words(key, after.get(key)), before=words(key, before.get(key))))
+    return lines
+
+
+def row_changes(before: dict | None, after: dict) -> list[str]:
+    """One row's previous `checked` against the new one. Empty when nothing watched moved."""
+    if not before:
+        return ["checked here for the first time"]
+    lines = []
+    for key in ("url", "weights_url"):
+        old, new = before.get(key), after.get(key)
+        if not old and not new:
+            continue
+        if not old:
+            lines.append(f"{key}: this link is new in the survey")
+            continue
+        if not new:
+            lines.append(f"{key}: this link is gone from the survey")
+            continue
+        lines += [f"{key}: {line}" for line in link_changes(old, new)]
+    old_gap, new_gap = before.get("licence_differs"), after.get("licence_differs")
+    if old_gap != new_gap:
+        if not new_gap:
+            lines.append("the licence the survey reports and the Hub's agree again")
+        elif not old_gap:
+            lines.append(f"the licence the survey reports and the Hub's now differ: {new_gap}")
+        else:
+            lines.append(f"the licence gap now reads {new_gap}, and read {old_gap}")
+    return lines
+
+
+def report_text(moved: list[tuple[str, str, str, list[str]]], rows: int) -> str:
+    """The change report as markdown, in the order the rows were checked."""
+    head = f"# The model survey's links, checked {date.today().isoformat()}\n\n"
+    head += f"{len(moved)} of {rows} rows checked this run moved since their last check.\n"
+    for field, name, when, lines in moved:
+        head += f"\n## {name} ({field}, last checked {when})\n\n" + "".join(f"- {line}\n" for line in lines)
+    return head
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("survey", nargs="?", default="docs/model-survey.json")
     parser.add_argument("--out", help="Write here instead of back into the survey file")
     parser.add_argument("--only", help="Check only rows of this field")
+    parser.add_argument("--changes", help="Write the markdown report of what moved here as well as printing it")
     args = parser.parse_args()
     path = Path(args.survey)
     data = json.loads(path.read_text())
     rows = data["rows"] if isinstance(data, dict) else data
+    moved, checked_now = [], 0
     for row in rows:
         if args.only and row.get("field") != args.only:
             continue
+        before = row.get("checked")
         row["checked"] = check_row(row)
+        checked_now += 1
+        lines = row_changes(before, row["checked"])
+        if lines:
+            moved.append((row.get("field", "?"), row.get("name", "?"), (before or {}).get("date", "never"), lines))
         main_check = row["checked"].get("weights_url") or row["checked"].get("url") or {}
         print(f"{row.get('field', '?'):12} {row.get('name', '?')[:44]:44} {main_check.get('state', 'no link'):16} "
               f"{main_check.get('weights', ''):10} {'onnx' if main_check.get('onnx') else '':4} {row['checked'].get('licence_differs', '')}", flush=True)
     Path(args.out or path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    text = report_text(moved, checked_now)
+    print("\n" + text, flush=True)
+    if args.changes:
+        Path(args.changes).write_text(text)
     return 0
 
 

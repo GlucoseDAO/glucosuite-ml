@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Checking the model survey's links now says what moved. `scripts/validate_model_survey.py` compares each row's
+  previous check with the new one before overwriting it and writes the differences in plain words, as a markdown
+  report with `--changes FILE`. A link the run could not reach, or a value GitHub's hourly limit left untold, says
+  so instead of reading as a model that lost its weights. All 129 rows were checked again on 26 December: ten
+  moved, none of them in a way that changes what we may use (run log, "The model survey's links checked again").
 - The two published glucose forecasters are scored on the held-out confirmation cases (142,810 origins, 166
   people; run log, "The two published glucose forecasters on the held-out confirmation cases"). Both beat the last
   value by 4 to 15 MARD points; they cannot be told apart up to an hour, and R.81 is a tenth of a point better at

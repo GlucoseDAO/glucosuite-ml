@@ -7,6 +7,7 @@
 import importlib.util
 import json
 import unittest
+import unittest.mock
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("validate_model_survey", Path(__file__).with_name("validate_model_survey.py"))
@@ -120,6 +121,105 @@ class Rows(unittest.TestCase):
         same = survey.check_row({"url": "https://huggingface.co/a/b", "licence_reported": "Apache-2.0"},
                                 get=hub({"cardData": {"license": "apache-2.0"}, "siblings": []}))
         self.assertNotIn("licence_differs", same)
+
+
+def was(**fields):
+    """A `checked` block of one earlier run, its single link under `url`."""
+    link = {"hub": "models/a/b", "state": "public", "http": 200, "licence_on_hub": "apache-2.0",
+            "last_modified": "2026-10-01", "weights": "yes", "onnx": True, "weight_files": [".onnx"]}
+    link.update(fields)
+    return {"date": "2026-12-08", "url": link}
+
+
+class WhatMovedSinceTheLastCheck(unittest.TestCase):
+    def test_nothing_moved_says_nothing(self):
+        self.assertEqual(survey.row_changes(was(), was()), [])
+
+    def test_a_model_gone_gated_is_said_with_both_states(self):
+        lines = survey.row_changes(was(), was(state="gated", weights="gated"))
+        self.assertEqual(lines, ["url: the repository is gated, and was public",
+                                 "url: its weights read gated, and read yes"])
+
+    def test_a_licence_the_hub_now_records_differently(self):
+        self.assertEqual(survey.row_changes(was(), was(licence_on_hub="cc-by-nc-4.0")),
+                         ["url: the Hub records the licence as cc-by-nc-4.0, and recorded apache-2.0"])
+
+    def test_weights_added_and_taken_away_read_in_both_directions(self):
+        gone = survey.row_changes(was(), was(onnx=False, weight_files=[], weights="none found"))
+        self.assertIn("url: an ONNX file is not there, and was there", gone)
+        self.assertIn("url: the weight files are none, and were .onnx", gone)
+        back = survey.row_changes(was(onnx=False, weight_files=[]), was())
+        self.assertIn("url: an ONNX file is there, and was not there", back)
+
+    def test_a_link_that_could_not_be_reached_claims_no_other_change(self):
+        lines = survey.row_changes(was(), was(state="unreachable", http=0, licence_on_hub=None,
+                                              weights=None, onnx=False, weight_files=[]))
+        self.assertEqual(lines, ["url: could not be reached this time; at the last check it was public"])
+
+    def test_a_missing_value_is_said_as_missing_not_as_no(self):
+        self.assertEqual(survey.row_changes(was(), was(licence_on_hub=None)),
+                         ["url: the Hub records the licence as not said, and recorded apache-2.0"])
+
+    def test_a_value_the_new_run_could_not_tell_is_not_read_as_a_change(self):
+        """GitHub answers 60 callers an hour; past that check_github returns nothing, which is unknown."""
+        thin = {"url": {"url": "https://github.com/a/b", "state": "reachable", "http": 200}}
+        before = {"date": "2026-12-08", "url": {"url": "https://github.com/a/b", "state": "reachable",
+                                                "http": 200, "weights": "yes", "onnx": True}}
+        self.assertEqual(survey.row_changes(before, thin),
+                         ["url: weights could not be told this time; at the last check it read yes",
+                          "url: onnx could not be told this time; at the last check it read there"])
+
+    def test_a_row_never_checked_before_is_said_so(self):
+        self.assertEqual(survey.row_changes(None, was()), ["checked here for the first time"])
+
+    def test_a_link_added_or_dropped_from_the_row(self):
+        before, after = was(), was()
+        after["weights_url"] = after["url"]
+        self.assertIn("weights_url: this link is new in the survey", survey.row_changes(before, after))
+        self.assertIn("weights_url: this link is gone from the survey", survey.row_changes(after, before))
+
+    def test_the_licence_gap_opening_and_closing(self):
+        opened = dict(was(), licence_differs="reported 'CC BY 4.0', the Hub records 'agpl-3.0'")
+        self.assertIn("the licence the survey reports and the Hub's now differ: reported 'CC BY 4.0', "
+                      "the Hub records 'agpl-3.0'", survey.row_changes(was(), opened))
+        self.assertIn("the licence the survey reports and the Hub's agree again", survey.row_changes(opened, was()))
+        widened = dict(was(), licence_differs="reported 'CC BY 4.0', the Hub records 'mit'")
+        self.assertIn("the licence gap now reads reported 'CC BY 4.0', the Hub records 'mit', and read "
+                      "reported 'CC BY 4.0', the Hub records 'agpl-3.0'", survey.row_changes(opened, widened))
+
+    def test_the_report_counts_the_rows_it_checked(self):
+        text = survey.report_text([("ppg", "kron-ppg-age", "2026-12-08", ["url: the repository is gated, and was public"])], 129)
+        self.assertIn("1 of 129 rows checked this run moved", text)
+        self.assertIn("## kron-ppg-age (ppg, last checked 2026-12-08)", text)
+        self.assertIn("- url: the repository is gated, and was public", text)
+
+
+class TheWholeRunKeepsTheSurvey(unittest.TestCase):
+    def test_a_run_rewrites_the_checks_and_reports_what_moved(self):
+        import contextlib
+        import io
+        import tempfile
+
+        survey_file = {"rows": [{"field": "ppg", "name": "a model", "url": "https://huggingface.co/a/b",
+                                 "checked": was()}]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "survey.json"
+            changes = Path(folder) / "changes.md"
+            path.write_text(json.dumps(survey_file))
+            answer = {"private": False, "gated": "auto", "cardData": {"license": "apache-2.0"},
+                      "lastModified": "2026-10-01T00:00:00.000Z", "siblings": [{"rfilename": "m.onnx", "size": 11}]}
+            argv = ["validate_model_survey.py", str(path), "--changes", str(changes)]
+            real_check_row = survey.check_row
+            offline = lambda row: real_check_row(row, get=hub(answer))
+            with unittest.mock.patch.object(survey.sys, "argv", argv), \
+                 unittest.mock.patch.object(survey, "check_row", offline), \
+                 contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(survey.main(), 0)
+            written = json.loads(path.read_text())["rows"][0]["checked"]
+            self.assertEqual(written["url"]["state"], "gated")
+            self.assertEqual(written["date"], survey.date.today().isoformat())
+            self.assertIn("the repository is gated, and was public", changes.read_text())
+            self.assertIn("1 of 1 rows checked this run moved", out.getvalue())
 
 
 if __name__ == "__main__":

@@ -22,7 +22,10 @@ unauthorised, and no other way round is tried.
 ## RM7 — The model survey kept
 
 State: `unattended`. Owner: `builder` (rows checked against the Hub and GitHub), `runner` (the measured columns).
-`docs/model-survey.json` and its page. The food numbers of the run log's three-test table go into it; glucowatch's lead
+`docs/model-survey.json` and its page. All 129 links were checked again on 26 December and the run now reports what
+moved since each row's last check (`validate_model_survey.py --changes FILE`); ten rows moved, none of them in a way
+that changes what we may use (run log, "The model survey's links checked again"). Worth repeating about monthly.
+The food numbers of the run log's three-test table go into it; glucowatch's lead
 collects the trainers' best models by data type (its RM9) and hands the list here.
 
 ## Research beyond food
