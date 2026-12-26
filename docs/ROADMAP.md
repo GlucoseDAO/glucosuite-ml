@@ -30,6 +30,8 @@ whole stretch, so the cases travel with the set.
 Next: run the listed bundles over the confirmation cases,
 `uv run scripts/benchmark_heldout.py --set .../confirm_new.parquet --targets .../cases.parquet --bundle ... --out ...`.
 Read where it lies on the cluster; nothing copied out or published.
+Under way: job 7038252 scores R.80 and R.81 over the confirmation cases (`results/heldout-confirm-r80-r81-v1/`);
+the gap-filling CITRAS bundle is not a forecaster and is left out.
 
 ## RM7 — The model survey kept
 
