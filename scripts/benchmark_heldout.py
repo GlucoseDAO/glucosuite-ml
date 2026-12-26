@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from multiprocessing import Pool
 from pathlib import Path
@@ -26,62 +27,11 @@ import numpy as np
 import onnxruntime as ort
 import polars as pl
 
-STEP_MINUTES = 5
-HORIZONS = (30, 60, 90, 120, 240, 360, 600)
-CHANNELS = ("glucose_mgdl", "basal_u_per_h", "bolus_u", "carbs_g")
+sys.path.insert(0, str(Path(__file__).parent))
+
+from forecast_history import HORIZONS, STEP_MINUTES, grid, masked_history, origin_clock, origins
+
 BASELINE = "last value"
-
-
-def grid(person: pl.DataFrame) -> np.ndarray:
-    """Rows to a (steps, 4) float32 array on a five-minute grid, NaN where the table has nothing."""
-    minutes = (person["time"].dt.epoch("s").to_numpy() // 60).astype(np.int64)
-    slot = np.rint((minutes - minutes[0]) / STEP_MINUTES).astype(np.int64)
-    data = np.full((int(slot[-1]) + 1, 4), np.nan, dtype=np.float32)
-    data[slot] = person.select(CHANNELS).to_numpy()
-    return data
-
-
-def masked_history(raw: np.ndarray, bridge: int, carry: int) -> tuple[np.ndarray, np.ndarray]:
-    """The rule of `MaskedForecastHistory`: returns the prepared array and each step's stretch start
-    (-1 before the first reading). Causal, so one pass serves every origin."""
-    steps = len(raw)
-    out = np.full((steps, 4), np.nan, dtype=np.float32)
-    start_of = np.full(steps, -1, dtype=np.int64)
-    glucose = np.where(np.isfinite(raw[:, 0]) & (raw[:, 0] > 0), raw[:, 0], np.nan)
-    start, last = -1, -1
-    basal, basal_at = np.nan, -carry - 1
-    logged = [False, False]
-    for i in range(steps):
-        if np.isfinite(glucose[i]):
-            if start < 0 or i - last - 1 > bridge:
-                start = i
-                basal, basal_at = np.nan, -carry - 1
-                logged = [False, False]
-            last = i
-        if start < 0:
-            continue
-        start_of[i] = start
-        out[i, 0] = glucose[i]
-        if np.isfinite(raw[i, 1]):
-            basal, basal_at = raw[i, 1], i
-        if i - basal_at <= carry:
-            out[i, 1] = basal
-        for c in (2, 3):
-            value = raw[i, c]
-            if np.isfinite(value) and value > 0:
-                logged[c - 2] = True
-            if logged[c - 2]:
-                out[i, c] = value if np.isfinite(value) else 0.0
-    return out, start_of
-
-
-def origins(prepared: np.ndarray, start_of: np.ndarray, chunk: int, stride: int, warm: int, horizon: int) -> np.ndarray:
-    """Steps that end a stream chunk of their stretch, hold a reading, and have `warm` steps behind."""
-    index = np.arange(len(prepared))
-    since = index - start_of + 1
-    keep = (start_of >= 0) & (since % chunk == 0) & (since % stride == 0) & (since >= warm)
-    keep &= np.isfinite(prepared[:, 0]) & (index + horizon < len(prepared))
-    return index[keep]
 
 
 class Stream:
@@ -177,11 +127,6 @@ def start_worker(bundles, threads, stride, warm, keep=False):
                  stride=stride, warm=warm, keep=keep)
 
 
-def origin_clock(first_time) -> np.datetime64:
-    """The person's first row, to the minute, in a unit polars takes (it refuses minute-unit datetimes)."""
-    return np.datetime64(first_time.replace(second=0, microsecond=0), "m").astype("datetime64[s]")
-
-
 def predictions_frame(rows: list[dict]) -> pl.DataFrame:
     return pl.DataFrame(rows).sort("subject_id", "model", "time", "minutes")
 
@@ -250,6 +195,30 @@ def summarise(rows: pl.DataFrame) -> pl.DataFrame:
             .sort("minutes", "model"))
 
 
+def read_set(set_path: Path, targets_path: Path | None) -> tuple[pl.DataFrame, dict[str, pl.DataFrame]]:
+    """The people's rows, and the answers per person when a targets table is given.
+
+    Two kinds of targets table are read. One cut by `build_forecast_cases.py` already names the
+    people of a built set (`subject_id`, `time`), and the set is read as it stands. One in the
+    MetaboNet layout (`id`, `source_file`, `date`) comes with the raw table instead, which is
+    converted here the way `build_benchmark_set.py` converts it.
+    """
+    if targets_path is None:
+        return pl.read_parquet(set_path), {}
+    targets = pl.read_parquet(targets_path)
+    if {"subject_id", "time"} <= set(targets.columns):
+        frame = pl.read_parquet(set_path)
+    else:
+        from build_benchmark_set import COLUMNS
+        subject = pl.col("source_file") + pl.lit(":") + pl.col("id").cast(pl.Utf8)
+        frame = (pl.scan_parquet(set_path)
+                 .select(subject.alias("subject_id"), pl.col("source_file").alias("cohort"), pl.col("date").alias("time"),
+                         *(expr.cast(pl.Float32).alias(name) for name, expr in COLUMNS.items()))
+                 .sort("subject_id", "time").collect())
+        targets = targets.with_columns(subject.alias("subject_id"), pl.col("date").alias("time"))
+    return frame, {key[0]: group for key, group in targets.group_by("subject_id")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--set", type=Path, required=True, help="One role's Parquet file of a benchmark set, "
@@ -267,18 +236,7 @@ def main():
                         "horizon to predictions.parquet (subject_id, model, time, minutes, forecast)")
     args = parser.parse_args()
 
-    answers = {}
-    if args.targets:
-        from build_benchmark_set import COLUMNS
-        subject = pl.col("source_file") + pl.lit(":") + pl.col("id").cast(pl.Utf8)
-        frame = (pl.scan_parquet(args.set)
-                 .select(subject.alias("subject_id"), pl.col("source_file").alias("cohort"), pl.col("date").alias("time"),
-                         *(expr.cast(pl.Float32).alias(name) for name, expr in COLUMNS.items()))
-                 .sort("subject_id", "time").collect())
-        targets = pl.read_parquet(args.targets).with_columns(subject.alias("subject_id"), pl.col("date").alias("time"))
-        answers = {key[0]: group for key, group in targets.group_by("subject_id")}
-    else:
-        frame = pl.read_parquet(args.set)
+    frame, answers = read_set(args.set, args.targets)
     people = [(key[0], group["cohort"][0], group, answers.get(key[0]))
               for key, group in frame.group_by("subject_id", maintain_order=True) if not args.targets or key[0] in answers]
     people = people[:args.people] if args.people else people

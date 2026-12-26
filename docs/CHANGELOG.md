@@ -4,6 +4,24 @@ Newest first.
 
 ## Unreleased
 
+- The held-out glucose benchmark now has its questions written down. `scripts/build_forecast_cases.py`
+  cuts forecast cases from a benchmark set: one row per origin, with the glucose reading 30, 60, 90, 120,
+  240, 360 and 600 minutes later as that case's answer. Until now the scorer picked its own origins from
+  the set each time it ran, so two models scored months apart were not necessarily asked the same
+  questions. A case file fixes them once. `benchmark_heldout.py --targets cases.parquet` reads it, and the
+  tool's defaults are the scorer's own, so a file cut with nothing passed asks exactly what the scorer
+  would have asked. Twenty tests.
+
+- The forecast history rule now lives in one place, `scripts/forecast_history.py`: the five-minute grid, the
+  masked-history preparation of `docs/model-contract.md`, and the choice of origins. The scorer imports them
+  instead of holding its own copy, so the cutter and the scorer cannot drift apart. No behaviour changed.
+
+- Cases cut for both roles of the held-out set (jobs 7037780 and 7037784, about 90 seconds each): 142,810
+  cases from 166 people on the confirmation role, 174,697 from 200 people on the tuning role. Two people in
+  the confirmation role give no case at all. One of them, CTR3:13, has 33,385 rows in the set and not a
+  single glucose reading in any of them; the other has five days of record, too little for the 24 hours of
+  warm-up an origin needs. Neither could have been scored before either, which is why nothing noticed.
+
 - A tool that asks whether two ONNX files still answer the same, `scripts/onnx_compare.py`. Five models have
   now moved onto the shared exporter and each one raised the same question: the file we published last time
   and the file the new code writes, on the same input, how far apart? It runs both through onnxruntime and

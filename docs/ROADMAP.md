@@ -21,10 +21,15 @@ unauthorised, and no other way round is tried.
 
 ## RM6 — The held-out glucose benchmark: forecast cases cut from the built set
 
-State: `unattended`. Owner: `builder` (the cases), `runner` (scoring the bundles).
-The set `benchmark/metabonet-heldout-v2/` under glucowatch's data folder is built (`scripts/build_benchmark_set.py`).
-Next: cut forecast cases from it (origins, history, truth) in the form the scorer reads, and run the listed
-bundles over them. Read where it lies on the cluster; nothing copied out or published.
+State: `unattended`. Owner: `runner` (scoring the bundles); the builder's half is done.
+The set `benchmark/metabonet-heldout-v2/` under glucowatch's data folder is built (`scripts/build_benchmark_set.py`),
+and the cases are cut from both of its roles (`scripts/build_forecast_cases.py`, jobs 7037780 and 7037784):
+`benchmark/metabonet-cases-confirm-v1/` (142,810 cases, 166 people) and `benchmark/metabonet-cases-tune-v1/`
+(174,697 cases, 200 people), each with its manifest. The history is not copied: a stream model reads a person's
+whole stretch, so the cases travel with the set.
+Next: run the listed bundles over the confirmation cases,
+`uv run scripts/benchmark_heldout.py --set .../confirm_new.parquet --targets .../cases.parquet --bundle ... --out ...`.
+Read where it lies on the cluster; nothing copied out or published.
 
 ## RM7 — The model survey kept
 

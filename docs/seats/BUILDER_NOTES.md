@@ -623,3 +623,26 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - **A short run is honest if you say it is short.** The face-age fine-tune and the KronViT distillation were
     run for one epoch purely to exercise the export. That checks everything the move touched and nothing the
     move did not. Never let a smoke run's accuracy stand next to a published number as if they compared.
+
+## The benchmark's questions written down (26 December, RM6's builder half)
+
+- `scripts/build_forecast_cases.py` cuts forecast cases from a benchmark set; `scripts/forecast_history.py`
+  now holds the grid, the masked-history rule and the origin choice that the cutter and
+  `benchmark_heldout.py` both use. The scorer kept its own copy before; two copies of a rule that must agree
+  is a disagreement waiting to be read as a model result.
+- Cut on the cluster: `$DATA_ROOT/jobs/forecast_cases.sbatch` (every path passed in, so it serves any set or
+  role), jobs 7037780 confirm and 7037784 tune, about 90 seconds each.
+  `benchmark/metabonet-cases-confirm-v1/` 142,810 cases, 166 people; `metabonet-cases-tune-v1/` 174,697
+  cases, 200 people. The runner scores the bundles over the confirmation cases.
+- **A person in the held-out set has no glucose at all.** CTR3:13 carries 33,385 rows and every one of them
+  is null. It was never scorable, and nothing noticed because the scorer silently cuts no origins for such a
+  person. Worth saying to whoever next rebuilds the set.
+- **Cases are the scorer's origins minus the ones nothing can answer.** On the real set this showed up as one
+  person out of six disagreeing with my round-trip check, and for a moment it looked like the cutter and the
+  scorer had drifted. The single extra origin had no reading at any of the seven horizons. That relationship
+  is now a test, which is where it belongs: the first version of the test asserted plain equality, which only
+  held because the fixture answered every origin.
+- Two sbatch files of mine died before doing any work, both from shell quoting rather than from the job:
+  `source ~/.bashrc` reads an unset variable, so it has to come before `set -u`; and an apostrophe inside
+  `${VAR:?...}` opens a quote bash never closes. `bash -n FILE` catches the second in a second, and is now
+  worth running on every job script before it is submitted.
