@@ -2384,3 +2384,15 @@ hidden hour, and the miss at every point. A second slide from the same deck went
 the hidden hour for people, our models and the flat baseline: people 23.0 mg/dL, the flat baseline 17.2,
 KronSugar 13.9, a linear trend worst at 26.8. That chart is the 9 November snapshot over 162 players, while
 the site now shows 227, and Anton was told so rather than letting a seven-week-old chart pass as current.
+
+### The study's human-against-model numbers (builder, 2026-12-26; Anton's request 655346250)
+
+Read from the study dashboard and captured in three pictures. People miss the next hour by 23.0 mg/dL on
+average; the best model, kronos, misses by 13.9, and SugarOne, Sugarstral, CitricSugar and even the flat
+persistence line all beat people on the same rounds, paired per player over 164 players. The older SugarOne
+R.28 cannot be separated from people, p = 0.53, and a linear trend is worse than people at 26.8. The study
+counts 133 analysable players against a target of 320.
+
+The dashboard calls itself live and its own header reads "updated 2026-11-09", while the game site now shows
+227 players against the 197 the dashboard counts. Every number above is therefore seven weeks old, and both
+Anton and glucowatch's lead were told so rather than letting the figures pass as current.
