@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/page_shot.py` takes a picture of one of our pages in a headless browser, so a report or a post can
+  carry a figure of what a reader would see (Anton, 2026-12-26: screenshots and figures in the reports).
+
 - Oxford's `asleep`, the sleep model fitted here on DREAMT, is now a row in the model survey, with what it does
   as published and fitted, and its Academic Use Licence read again from PyPI on 26 December.
 - Checking the model survey's links now says what moved. `scripts/validate_model_survey.py` compares each row's

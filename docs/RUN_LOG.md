@@ -2318,3 +2318,18 @@ are fetched at first run, so the check reads "none found" there, which is right.
 The 33 `phone-watch` rows were checked again in the same run. Two links moved since the morning: PMData's page is
 unreachable as it was, and FitRec's host (`cseweb.ucsd.edu`) stopped answering between the two runs, three tries by
 hand included. Nothing else moved.
+
+## Pictures of our pages (builder, 2026-12-26; Anton's request 655269347)
+
+Anton asked for screenshots and figures in the reports. `scripts/page_shot.py` takes a picture of one of our
+pages, local file or address, in a headless Chromium, with `--click` for a tab to open first and `--full` for the
+whole page. Its check is a real run, since a fake browser would prove nothing about a real one: the survey page
+built from the 130-row survey (`data/output/model-survey/index.html`, 1400 by 1000) came out as a readable
+picture of 135 kB, dated 26 December, and was posted to the chat.
+
+Two things this run taught, both in the tool now. A local page is served from a temporary web server rather than
+opened as `file://`, because a page that fetches anything of its own behaves differently under `file://`. And a
+page served that way is never fetched through the university proxy: Chromium's bypass list does not spare
+loopback once `--proxy-server` is set, so the first two attempts came back 503 from the proxy, not from us.
+`PLAYWRIGHT_BROWSERS_PATH` must be set (the browsers are under the large-file disk), and the tool refuses to run
+without it rather than filling the home quota.
