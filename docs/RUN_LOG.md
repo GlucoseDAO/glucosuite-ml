@@ -2363,3 +2363,16 @@ cannot weigh a plate. Neither text is in this repository; the numbers they quote
 Three figures were written to the account's large-file area (not git): every published model against the cheap
 answer, the survey of 130 models at 1600 px, and the face-age Space as a reader sees it. The Space picture
 carries no face: our rule forbids posting a dataset's faces, and no person has agreed to appear in it.
+
+### Pictures of the Sugar-Sugar study site (builder, 2026-12-26; Anton's request 655345565)
+
+Anton asked where the screenshots of the study site were. `scripts/page_shot.py` took three from the live site,
+1600 px wide, into the account's figure area (not git): the front page (227 players, 155 who finished the
+task), the highscore page (both boards, error in mg/dL, 139 players) and the study page (title, principal
+investigator, ethics reference, date received). The tool clicks a tab by its visible text, so no address had to
+be guessed.
+
+Two were deliberately not taken. The game in play needs the consent of a real study ticked, which a seat does
+not do. The Video instructions tab was left out because the video's first frame shows a CGM export filename
+carrying a participant's name; that is public on the site today and was told to Anton and to glucowatch's lead,
+whose site it is.
