@@ -19,8 +19,10 @@ First seated 2026-12-09, on the cluster login node.
 - CPU: `compute`, `--nice=100`; a CPU share of 4 cores under the itmz cap (rigger, from desk #52's spare).
 - One 2080 Ti at a time; check `nvidia-smi` first: glucose-forecasting-metabonet's lead runs many jobs on the 2080 Ti nodes.
 
-## Running jobs and their watchers (2026-12-25 08:50)
+## Running jobs and their watchers (2026-12-26 08:20)
 
+- None running. The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
+  stay unused until a model is tuned on them.
 - Synthetic food is closed: the light-renders run is worse on all four sets (RUN_LOG, posted 654961211 and after).
 - The herdr server is at protocol 20 under a client at 22, so `watchdog.sh clear` fails; told the tooling seat
   (654970986) and Anton (654970994): the clear is his step, `/clear` then `/seats:seat runner` in this pane.
