@@ -2243,3 +2243,33 @@ against the same control, intervals over meals:
 
 Over the four sets the light renders improve no number and worsen most. Rendered plates of any weight are not worth
 adding to this model's training.
+
+## The two published glucose forecasters on the held-out confirmation cases
+
+Cases: `benchmark/metabonet-cases-confirm-v1/` under glucowatch's data folder (builder, `80f2771`): 142,810 origins
+from 166 people of the held-out MetaboNet set `metabonet-heldout-v2/confirm_new.parquet`, each with the measured
+glucose 30 to 600 minutes later. The future is withheld (no announced meal, no planned dose), as the app sends today.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-26 06:52 | R.80 KronLSTM 10 h (`dce2aea1`) and R.81 Timestral 28M 2 h (`13bded1c`) beside the last value, `benchmark_heldout.py --targets` (`jobs/tmp/gml-run-heldout-confirm-r80-r81.sh`); the CITRAS gap filler is not a forecaster and is left out | 7038252 `gml-run-heldout-confirm`, compute, 16 cores, 76 min | `27d4087` | done |
+
+Result (`results/heldout-confirm-r80-r81-v1/`): no invalid output, no given origin unusable; 136,069 to 140,729
+origins by horizon. Pooled MARD %; differences with a 95 % interval from 5,000 resamplings of whole people.
+
+| Horizon | R.80 | R.81 | last value | R.81 minus R.80 | R.81 better for | R.80 minus last value |
+|---|---|---|---|---|---|---|
+| 30 min | 10.12 | 10.13 | 13.83 | +0.01 [-0.02, +0.03] | 80 of 166 | -3.71 [-3.93, -3.49] |
+| 60 min | 16.53 | 16.53 | 22.38 | +0.00 [-0.05, +0.05] | 83 of 166 | -5.84 [-6.20, -5.50] |
+| 90 min | 20.45 | 20.35 | 28.10 | -0.10 [-0.17, -0.04] | 99 of 166 | -7.65 [-8.10, -7.20] |
+| 120 min | 22.75 | 22.59 | 31.94 | -0.16 [-0.24, -0.09] | 103 of 166 | -9.20 [-9.73, -8.67] |
+| 240 min | 25.85 | - | 39.47 | - | - | -13.62 [-14.35, -12.96] |
+| 360 min | 26.48 | - | 41.67 | - | - | -15.18 [-15.95, -14.43] |
+| 600 min | 26.68 | - | 41.93 | - | - | -15.25 [-16.04, -14.45] |
+
+Both models beat the last value for every person at every horizon but one person at 60 min. Between them, we could
+not tell which is better up to an hour; from 90 min R.81 is better by about a tenth of a MARD point, which is real but
+too small to matter for a user. R.81 stops at 2 h; R.80 alone reaches 10 h, where its error levels off near 27 %.
+The cases carry answers to 600 min, so the long rows are designed results here, unlike the wrist cases above.
+Both models were built for announced meals or planned doses and are fed none, so these numbers are what the app
+gets today, not what the models can do with that input.

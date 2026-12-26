@@ -19,20 +19,6 @@ Whether Claude or Codex may label photos for training (the account's terms, not 
 DFood-TJ (3,280 weighed hospital meals) is downloaded by hand: its site refused a scripted download as
 unauthorised, and no other way round is tried.
 
-## RM6 — The held-out glucose benchmark: forecast cases cut from the built set
-
-State: `unattended`. Owner: `runner` (scoring the bundles); the builder's half is done.
-The set `benchmark/metabonet-heldout-v2/` under glucowatch's data folder is built (`scripts/build_benchmark_set.py`),
-and the cases are cut from both of its roles (`scripts/build_forecast_cases.py`, jobs 7037780 and 7037784):
-`benchmark/metabonet-cases-confirm-v1/` (142,810 cases, 166 people) and `benchmark/metabonet-cases-tune-v1/`
-(174,697 cases, 200 people), each with its manifest. The history is not copied: a stream model reads a person's
-whole stretch, so the cases travel with the set.
-Next: run the listed bundles over the confirmation cases,
-`uv run scripts/benchmark_heldout.py --set .../confirm_new.parquet --targets .../cases.parquet --bundle ... --out ...`.
-Read where it lies on the cluster; nothing copied out or published.
-Under way: job 7038252 scores R.80 and R.81 over the confirmation cases (`results/heldout-confirm-r80-r81-v1/`);
-the gap-filling CITRAS bundle is not a forecaster and is left out.
-
 ## RM7 — The model survey kept
 
 State: `unattended`. Owner: `builder` (rows checked against the Hub and GitHub), `runner` (the measured columns).

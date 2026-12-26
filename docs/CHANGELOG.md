@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The two published glucose forecasters are scored on the held-out confirmation cases (142,810 origins, 166
+  people; run log, "The two published glucose forecasters on the held-out confirmation cases"). Both beat the last
+  value by 4 to 15 MARD points; they cannot be told apart up to an hour, and R.81 is a tenth of a point better at
+  90 and 120 min.
 - The held-out glucose benchmark now has its questions written down. `scripts/build_forecast_cases.py`
   cuts forecast cases from a benchmark set: one row per origin, with the glucose reading 30, 60, 90, 120,
   240, 360 and 600 minutes later as that case's answer. Until now the scorer picked its own origins from
