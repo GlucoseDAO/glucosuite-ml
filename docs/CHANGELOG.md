@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Oxford's `asleep`, the sleep model fitted here on DREAMT, is now a row in the model survey, with what it does
+  as published and fitted, and its Academic Use Licence read again from PyPI on 26 December.
 - Checking the model survey's links now says what moved. `scripts/validate_model_survey.py` compares each row's
   previous check with the new one before overwriting it and writes the differences in plain words, as a markdown
   report with `--changes FILE`. A link the run could not reach, or a value GitHub's hourly limit left untold, says

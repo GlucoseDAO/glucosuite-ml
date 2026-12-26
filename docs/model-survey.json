@@ -501,6 +501,48 @@
     {
       "field": "phone-watch",
       "kind": "model",
+      "name": "asleep (Oxford SleepNet)",
+      "year": 2024,
+      "predicts": "sleep against wake, and the stages wake / NREM / REM and wake / light / deep / REM, per 30 s epoch",
+      "input": "wrist accelerometer; its own activity model first picks the part of the night that looks like sleep",
+      "evidence": "its authors' own numbers were not read here; ours are below, on 100 people of a sleep clinic",
+      "licence_reported": "Oxford Academic Use Licence (version 0.5.1 on PyPI, read 2026-12-26): academic non-commercial research only, never in a product, with the notice \"Copyright (c) 2022, University of Oxford\"",
+      "url": "https://github.com/OxWearables/asleep",
+      "weights_url": "https://github.com/OxWearables/asleep",
+      "size": "size not stated; the weights are fetched at first run from a GitHub release",
+      "verdict": "fit it before using it: as published it is too uneven between people, and fitted on our own wrist data it is the best sleep reader we have",
+      "source": "opened and run here",
+      "measured_by_us": "DREAMT, 100 people, 30 s epochs, against the sleep lab (run log, RM10). As published it agrees better than the Cole-Kripke movement rule (sleep/wake kappa 0.392 against 0.321) and gets fewer epochs right than our own feature model (0.772 against 0.807); it is very uneven between people, worst kappa -0.86, eleven people under 0.1. Fitted here on the same wrist recordings, five folds grouped by person, it beats the feature model on all three tasks (sleep/wake kappa 0.496 against 0.414) and is the most even of them, four people under 0.1. Forty rounds instead of twenty buy nothing. Outside code: it loads a pickled model and fetches weights at run time; Anton allowed it on 2026-12-10, desk question 159.",
+      "may_suggest": "research only: not for a model we publish",
+      "checked": {
+        "date": "2026-12-26",
+        "url": {
+          "url": "https://github.com/OxWearables/asleep",
+          "state": "reachable",
+          "http": 200,
+          "github": "OxWearables/asleep",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        },
+        "weights_url": {
+          "url": "https://github.com/OxWearables/asleep",
+          "state": "reachable",
+          "http": 200,
+          "github": "OxWearables/asleep",
+          "weights": "none found",
+          "weights_in": [],
+          "weight_files": [],
+          "onnx": false,
+          "weights_bytes": null
+        }
+      }
+    },
+    {
+      "field": "phone-watch",
+      "kind": "model",
       "name": "Hypoglycaemia from HR and GSR",
       "year": 2026,
       "predicts": "hypoglycaemia",
@@ -4028,8 +4070,8 @@
         "date": "2026-12-26",
         "url": {
           "url": "https://cseweb.ucsd.edu/~jmcauley/datasets.html",
-          "state": "reachable",
-          "http": 200
+          "state": "unreachable",
+          "http": 0
         }
       }
     },

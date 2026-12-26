@@ -2305,3 +2305,16 @@ page that has gone:
 
 The evidence those four rows carry was read from the pages in December and is unaffected. PMData's page could not be
 reached in December and could not be reached now; the run says so rather than calling it a change.
+
+### Oxford's `asleep` enters the survey (builder, 2026-12-26)
+
+The sleep model we measured on DREAMT had no row in `docs/model-survey.json`, so the survey said nothing about
+the best sleep reader we have. It is now a row under `phone-watch`, with both readings in `measured_by_us`: as
+published, and fitted here on the same wrist recordings. Its licence was read again from PyPI the same day
+(version 0.5.1): Oxford's Academic Use Licence, academic non-commercial research only, never in a product, with
+Oxford's copyright notice wherever it is reproduced or cited. Its weights are not in the GitHub repository; they
+are fetched at first run, so the check reads "none found" there, which is right.
+
+The 33 `phone-watch` rows were checked again in the same run. Two links moved since the morning: PMData's page is
+unreachable as it was, and FitRec's host (`cseweb.ucsd.edu`) stopped answering between the two runs, three tries by
+hand included. Nothing else moved.
