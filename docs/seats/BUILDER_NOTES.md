@@ -1,7 +1,8 @@
 # builder notes
 
 The state the seat's last holder left. State, not rules: the rules are `BUILDER.md` beside this file and the kit's
-roles `trainer` and `runner`. First seated 2026-12-09.
+roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what the seat did is in
+`BUILDER_DIARY.md` beside this file.
 
 ## Where the work is
 
