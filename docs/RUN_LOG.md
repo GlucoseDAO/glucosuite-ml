@@ -2349,3 +2349,17 @@ dataset it never trained on, rather than being quietly left out.
 Checked by looking at it: the first two drawings had the longest label cut at the right edge and the
 cheap-answer line's name over the title, both fixed. Ten tests cover the arithmetic and the data file, three of
 them checked by breaking what they guard.
+
+### What this repository contributed to the board report (builder, 2026-12-26)
+
+Anton asked (Zulip 655271002) for the suite to have a section of its own with subsections, the local
+machine-learning part starting from the food models' evaluation. Two texts were written and handed to
+glucowatch/lead, which owns the report's shape: the machine-learning overview, and a local machine-learning
+subsection that opens with food. The food part says both halves of what the published fine-tune does: on 3,280
+dishes it never saw its carbohydrate error is 16 grams against 28 grams for that set's own average, and it
+cannot weigh a plate. Neither text is in this repository; the numbers they quote are, in
+`docs/COLLECTION_REVIEW.md` and in the sections above.
+
+Three figures were written to the account's large-file area (not git): every published model against the cheap
+answer, the survey of 130 models at 1600 px, and the face-age Space as a reader sees it. The Space picture
+carries no face: our rule forbids posting a dataset's faces, and no person has agreed to appear in it.
