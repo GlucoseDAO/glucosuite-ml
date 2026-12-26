@@ -602,3 +602,24 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - **A check I strengthened after it passed.** The exporter only ever varied the batch, so the heart-rate
     graph, whose whole point is any length of recording, was checked at one length. Fixed, then the model was
     re-run under the stronger check rather than left standing on the weaker evidence it had already passed.
+  - **The last five moved, and the hardest lesson was about my own check.** The phone gait model's new file
+    looked 8.2e-04 away from the published one, which on a 0-to-1 score is far too much to be arithmetic. It
+    was not noise: two runs of the unchanged code came out bit-identical, and runs on three compute nodes
+    agreed exactly. It was that the script exported from `torch.zeros(2, 6, 1000)`. **The exporter checks the
+    written file against the module on whatever example it is handed, so an example of zeros makes that check
+    nearly worthless**: a model answers much the same everywhere on silence. Re-exported from a real recorded
+    walk, the new file agrees with the network to 1.7e-06 over 3,506 frames, and the *published* file is the
+    one 8.2e-04 away, because the old exporter folded batch normalisation into the convolutions — 10 stored
+    tensors against 19. The move made that file better. I would not have found this if I had accepted the
+    first clean-looking number.
+  - **Build the tool the fifth time you need it, not the sixth.** Five moves each asked "does the new file
+    still answer like the published one", and I answered it five different ad-hoc ways before writing
+    `scripts/onnx_compare.py`. Its weight comparison is what cracked the gait case in one line.
+  - **An exact dependency pin can hide a broken tool.** `mmfit_watch_exercise.py` was the only script pinning
+    `torch==2.5.1`, for no recorded reason, and 2.5.1's torch.export exporter cannot translate batch
+    normalisation at all. Raising the pin moved the model's accuracy from 94.85 % to 95.66 %. Say that plainly:
+    the export move did not change the score, the PyTorch version did, and the repetition counter staying
+    identical to four decimals is what proves the data and splits did not move.
+  - **A short run is honest if you say it is short.** The face-age fine-tune and the KronViT distillation were
+    run for one epoch purely to exercise the export. That checks everything the move touched and nothing the
+    move did not. Never let a smoke run's accuracy stand next to a published number as if they compared.

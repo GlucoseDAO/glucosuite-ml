@@ -1,7 +1,10 @@
 # /// script
 # requires-python = ">=3.11,<3.13"
-# dependencies = ["numpy>=1.26,<2", "scipy", "torch==2.5.1", "onnx", "onnxruntime"]
+# dependencies = ["numpy>=1.26,<2", "scipy", "torch>=2.6", "onnx", "onnxruntime", "onnxscript"]
 # ///
+# torch 2.6 or newer, not the 2.5.1 this script first pinned: the torch.export ONNX exporter in 2.5.1
+# cannot translate batch normalisation and stops with "'tuple' object has no attribute 'dtype'"
+# (job 7036427). Nothing else here needed the old pin.
 """Which gym exercise, and how many repetitions, from one Wear OS watch, scored on people it never saw (MM-Fit).
 
     uv run --script scripts/mmfit_watch_exercise.py --mmfit MMFIT_DIR --out OUT_DIR [--wrist l] [--epochs 30]
@@ -35,10 +38,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 HZ, WIN_S = 50.0, 5.0
 WIN = int(HZ * WIN_S)
@@ -153,6 +159,8 @@ def main() -> None:
 
     import torch
     from torch import nn
+
+    from onnx_export import export as export_onnx
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
 
@@ -235,8 +243,10 @@ def main() -> None:
     err, guess = np.array(err), np.array(guess)
 
     onnx_path = args.out / "exercise_watch.onnx"
-    torch.onnx.export(net, torch.tensor(Xte[:2]), onnx_path, input_names=["imu"], output_names=["probs"],
-                      dynamic_axes={"imu": {0: "n"}, "probs": {0: "n"}}, opset_version=17)
+    # Two windows, not one: the torch.export exporter reads a size-one axis as a constant even where a dynamic
+    # axis asks it to vary, and the file would then take one window at a time only.
+    export_report = export_onnx(net, torch.tensor(Xte[:2]), onnx_path, input_names=["imu"],
+                                output_names=["probs"], dynamic={"imu": {0: "n"}})
     import onnxruntime as ort
     o = ort.InferenceSession(str(onnx_path)).run(None, {"imu": Xte[:64]})[0]
     onnx_gap = float(np.abs(o - P[:64]).max())
@@ -258,6 +268,7 @@ def main() -> None:
                               "within_1": float(np.mean(np.abs(guess) <= 1)) if len(guess) else None},
                  "note": "counted inside the true set boundaries"},
         "onnx_max_abs_gap": onnx_gap,
+        "export": export_report,
     }
     (args.out / "scores.json").write_text(json.dumps(scores, indent=2))
     print(json.dumps({k: scores[k] for k in ("exercise", "reps")}, indent=2))

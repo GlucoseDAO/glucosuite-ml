@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy>=2.0", "scipy>=1.13", "polars>=1.20", "torch>=2.5", "onnx", "onnxruntime"]
+# dependencies = ["numpy>=2.0", "scipy>=1.13", "polars>=1.20", "torch>=2.5", "onnx", "onnxruntime", "onnxscript"]
 # ///
 """Steps and step timing from an Android phone in a trouser pocket or on the lower back, checked against a walkway.
 
@@ -34,9 +34,12 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 FS = 100
 TOL = 5  # frames: 50 ms
@@ -214,15 +217,23 @@ class Steps:
 
 def export(net, args, trials) -> None:
     import torch
+
+    from onnx_export import export as export_onnx
     args.out.mkdir(parents=True, exist_ok=True)
     model = Steps(net)
     onnx_path = args.out / f"gait_steps_{args.export}.onnx"
-    with torch.inference_mode():
-        torch.onnx.export(model, torch.zeros(1, 6, 1000), onnx_path, input_names=["sensors"], output_names=["strike"],
-                          dynamic_axes={"sensors": {0: "n", 2: "t"}, "strike": {0: "n", 1: "t"}}, opset_version=17, dynamo=False)
-    import onnxruntime as ort
     ref = next(t for t in trials if t["place"] == args.export)
     x = np.concatenate([ref["acc"], ref["gyr"]], 1).T[None].astype(np.float32)
+    # A real walk, twice over, rather than a block of zeros. Two reasons. The torch.export exporter reads a
+    # size-one axis as a constant even where a dynamic axis asks it to vary, so a single walk would write a
+    # file that takes one walk at a time. And the exporter checks the written file against the network on
+    # whatever example it is given: on zeros the network answers the same almost everywhere, so the check
+    # would pass on a graph that is wrong on real motion. The checked exporter then runs the file again at
+    # another number of walks and another number of frames.
+    export_report = export_onnx(model, torch.tensor(np.repeat(x, 2, axis=0)), onnx_path,
+                                input_names=["sensors"], output_names=["strike"],
+                                dynamic={"sensors": {0: "n", 2: "t"}})
+    import onnxruntime as ort
     p_onnx = ort.InferenceSession(str(onnx_path)).run(None, {"sensors": x})[0][0]
     p_torch = cnn_scores(net, ref)
     if not np.allclose(p_onnx, p_torch, atol=1e-4):
@@ -233,7 +244,7 @@ def export(net, args, trials) -> None:
         "output": "strike [N, T]: heel-strike score per frame, 0 to 1; a step is a local peak above 0.3, at least 25 frames apart",
         "place": args.export, "trained_on": f"every FDA phone-gait trial with the Galaxy S22 at the {args.export}, 20 people",
         "epochs": args.epochs, "seed": args.seed, "reference_file": ref["file"],
-        "code": f"scripts/gait_phone_fda.py at {commit}"}, indent=1) + "\n")
+        "code": f"scripts/gait_phone_fda.py at {commit}", "export": export_report}, indent=1) + "\n")
     print(f"wrote {onnx_path}, matches the trained network on {ref['file']}")
 
 

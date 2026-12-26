@@ -154,7 +154,14 @@ def export(module: torch.nn.Module, example: torch.Tensor | Sequence[torch.Tenso
     """Write `module` to `path` as ONNX and check the written file against the module. Returns a report.
 
     `example` is one input tensor, or the tuple of them in the order of `input_names`. `dynamic` names the axes
-    that vary, `{"pixels": {0: "n"}}`, as `dynamic_axes` did. Raises `ValueError` when the file's opset is not
+    that vary, `{"pixels": {0: "n"}}`, as `dynamic_axes` did. **Each name in `input_names` must be the name of
+    the module's own `forward` parameter**, because `dynamic` is passed on as torch.export's `dynamic_shapes`,
+    which matches on the parameter names and not on the names the ONNX file will carry. Give a name that is
+    not a parameter and the export stops with a message about top-level keys, naming the parameters it wanted.
+
+    An example of zeros makes the check below nearly worthless: a model answers much the same everywhere on
+    silence, so a graph that is wrong on real input still agrees with the module on zeros. Hand it real data
+    where there is any (`gait_phone_fda.py` exports from a recorded walk, `finger_hr_export.py` from a pulse). Raises `ValueError` when the file's opset is not
     `opset`, or when onnxruntime's answers differ from the module's by more than `atol + rtol * |answer|`; the
     file is still written, so a refused export can be looked at.
 

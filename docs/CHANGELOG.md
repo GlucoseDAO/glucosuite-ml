@@ -4,6 +4,50 @@ Newest first.
 
 ## Unreleased
 
+- A tool that asks whether two ONNX files still answer the same, `scripts/onnx_compare.py`. Five models have
+  now moved onto the shared exporter and each one raised the same question: the file we published last time
+  and the file the new code writes, on the same input, how far apart? It runs both through onnxruntime and
+  reports the worst absolute and relative gap per output, the share of values that match bit for bit, each
+  file's opset and size, and whether the two hold the same stored weights. That last part is what separates a
+  model that trained differently from a graph that was merely written differently, and it is usually the first
+  line to read. Real inputs from a `.npz` where there are any; the same pseudo-random numbers in both files
+  otherwise. Fourteen tests.
+
+- Two traps in the shared exporter are now written down in it, both found the hard way. An example of zeros
+  makes its central check nearly worthless, because a model answers much the same everywhere on silence and a
+  graph that is wrong on real input still agrees with the module. And every name in `input_names` must be the
+  name of the module's own `forward` parameter, since those names are handed to torch.export as
+  `dynamic_shapes`, which matches on parameters rather than on what the ONNX file will be called.
+
+- The last five ONNX exports move to the checked exporter: the watch activity model, the phone gait step
+  model, the watch exercise model, the face-age fine-tune and the KronViT distillation. Nothing in the
+  repository now calls the deprecated `torch.onnx.export(..., dynamo=False)`. Each exports from an example of
+  two, since the exporter reads a size-one axis as a constant.
+
+- The watch activity model came out exactly as published: `scores.csv` and `confusion.csv` byte for byte, and
+  the same gap between its ONNX file and PyTorch to the last digit, 4.77e-07.
+
+- The phone gait step model's new file is closer to the trained network than the published one, not further.
+  It is written from a real recorded walk now rather than a block of zeros, and over 3,506 frames it agrees
+  with the network to 1.7e-06. The published December file, holding the same weights, sits 8.2e-04 away from
+  that network on a heel-strike score that runs 0 to 1. The comparison tool says why: the old exporter stored
+  10 tensors and the new one stores 19, so batch normalisation was being folded into the convolutions, and the
+  folding is where the difference came from. Two runs of the unchanged code came out bit-identical, so none of
+  this is run-to-run spread, and runs on three different compute nodes agreed exactly.
+
+- The watch exercise model's classification moved a little, and the cause is PyTorch, not the export. The
+  script was the only one pinning an exact PyTorch, 2.5.1, whose torch.export exporter cannot translate batch
+  normalisation at all: it stops with `'tuple' object has no attribute 'dtype'`. With the pin raised to 2.6 or
+  newer, accuracy on the five unseen people reads 95.66 % against the published 94.85 %, and macro F1 0.883
+  against 0.871. The repetition counter, which is plain numpy and never touches PyTorch, is identical to four
+  decimals, as are the window counts: that is what says the data and the splits are unchanged and the
+  difference sits in the network.
+
+- The face-age fine-tune and the KronViT distillation export cleanly, each checked at two and three faces,
+  each one self-contained file. Their graphs agree with their networks to 2.3e-05 years and to nothing at all
+  respectively. Both were run short, one epoch, purely to exercise the export: their accuracy is not the
+  published models' and nothing here claims otherwise.
+
 - The KronViT latency benchmark goes through the shared exporter. Its files still match the step-by-step
   PyTorch recurrence, at about a ten-millionth, and the graphs came out considerably smaller at opset 18: 1,208
   nodes against 1,701 for the plain student, 772 against 1,894 for the chunked one. Speed is unchanged. Its

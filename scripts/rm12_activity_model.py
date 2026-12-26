@@ -1,6 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["polars>=1.20", "numpy>=2.0", "torch>=2.5", "onnx>=1.17", "onnxruntime>=1.20", "scikit-learn>=1.5"]
+# dependencies = ["polars>=1.20", "numpy>=2.0", "torch>=2.5", "onnx>=1.17", "onnxruntime>=1.20", "onnxscript",
+#                 "scikit-learn>=1.5"]
 # ///
 """A small watch activity model on raw sensor windows, scored on people it never saw, exported to ONNX (RM12).
 
@@ -160,8 +161,11 @@ def main():
     conf.write_csv(args.out / "confusion.csv")
     final = train(x, y, epochs=args.epochs)
     onnx_path = args.out / "activity.onnx"
-    torch.onnx.export(final, torch.tensor(x[:2]), onnx_path, input_names=["window"], output_names=["probs"],
-                      dynamic_axes={"window": {0: "n"}, "probs": {0: "n"}}, opset_version=17, dynamo=False)
+    from onnx_export import export as export_onnx
+    # Two windows, not one: the torch.export exporter reads a size-one axis as a constant even where a dynamic
+    # axis asks it to vary, and the file would then take one window at a time only.
+    export_report = export_onnx(final, torch.tensor(x[:2]), onnx_path, input_names=["window"],
+                                output_names=["probs"], dynamic={"window": {0: "n"}})
     import onnxruntime as ort
     sess = ort.InferenceSession(str(onnx_path))
     sample = x[np.random.default_rng(0).choice(len(x), 256, replace=False)]
@@ -171,7 +175,7 @@ def main():
     (args.out / "classes.json").write_text(json.dumps(CLASSES) + "\n")
     (args.out / "run.json").write_text(json.dumps(dict(windows=len(y), people=int(len(np.unique(people))),
                                                        rate_hz=RATE, window_samples=WINDOW, epochs=args.epochs,
-                                                       folds=args.folds, onnx_max_gap=gap,
+                                                       folds=args.folds, onnx_max_gap=gap, export=export_report,
                                                        weights=int(sum(p.numel() for p in final.parameters()))), indent=2) + "\n")
     with pl.Config(tbl_rows=20, float_precision=3):
         print(pl.read_csv(args.out / "scores.csv"))

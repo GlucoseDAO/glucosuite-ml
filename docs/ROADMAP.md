@@ -199,31 +199,3 @@ survivors over 50). Terms, read 2026-12-09 from kron-fm's `SOURCE.json`: shared 
 licence in the folder (code MIT); so restricted: research only, never redistributed, aggregates only. Control: the detector's published numbers, quoted as not reproduced
 here, and the majority class.
 
-## RM18 — The other five ONNX exports move to the checked exporter
-
-State: `unattended`. Owner: `builder`.
-`scripts/onnx_export.py` writes an ONNX file with the torch.export exporter and checks the written file against
-the model before returning it; `scripts/finetune_food_encoder.py` uses it. These still call
-`torch.onnx.export(..., dynamo=False)`, which is deprecated and warns from PyTorch 2.9:
-`faceage_finetune.py`, `gait_phone_fda.py`, `kronvit_distill.py`, `mmfit_watch_exercise.py` and
-`rm12_activity_model.py`. The two exports inside `test_finger_hr_export.py` have moved: a test writes no
-published file, so running the tests is the whole check.
-Each move is only done when that model is exported again and its own scores come out as before, since the new
-exporter gives opset 18 where these ask for 17: a model already published is re-exported with its card's runtime
-line checked, not quietly. Do a model at a time, newest use first.
-Opset 18 is no longer a risk in theory only: glucowatch's lead installed both face-age models, written at opset
-18, in the phone app and ran them with no error from ONNX Runtime 1.28 (its job 7032585, emulator only, app
-build `494d5d5`, 2026-12-25). So the exporter's opset is settled; what each move still has to show is that the
-model's own scores come out as before.
-The MiVOLO face-age export has moved (26 December): every score over the 1,978 test faces came out unchanged,
-the worst single face differing by fifteen millionths of a year. Two lessons for the eight that remain. The
-exporter can pin an axis that was asked to vary when the example has only one along it, so export from an
-example of two; `onnx_export.export` now refuses such a file by name rather than leaving onnxruntime to report
-a dimension mismatch. And a model already on the Hub is not replaced merely because the code that writes it
-moved: the published MiVOLO file stays, since the app has been checked against that file and the new one scores
-the same.
-The DINOv2 food export has moved too (26 December): on Nutrition5k's 60 test dishes all five mean errors agree
-to five decimal places and the fitted heads are identical. Worth knowing for the rest: its worst single answer
-moved by 5e-4, over the absolute tolerance, and passed on the relative one, which is why the exporter needs
-both. Its model, food-photo-nutrition-dinov2, is one of the three the collection review cut, so this move keeps
-the code current rather than a recommended model.

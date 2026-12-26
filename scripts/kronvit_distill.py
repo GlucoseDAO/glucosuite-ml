@@ -3,7 +3,7 @@
 # dependencies = [
 #   "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69",
 #   "torch>=2.5", "torchvision", "pillow", "polars>=1.0", "numpy>=1.26",
-#   "onnx==1.23.2", "onnxruntime==1.31.1", "opencv-python-headless",
+#   "onnx==1.23.2", "onnxruntime==1.31.1", "onnxscript", "opencv-python-headless",
 # ]
 # [tool.uv]
 # # torch resolves to a CUDA 12.8 build; PyPI's torchvision 0.26 is built for CUDA 13 and refuses to load beside it
@@ -254,12 +254,15 @@ def main() -> None:
 
     from torchvision import transforms as T
     import onnxruntime as ort
+
+    from onnx_export import export as export_onnx
     graph = Export(net.eval().float().cpu()).eval()
     onnx_path = a.out / "kronvit_faceage.onnx"
-    with torch.no_grad():
-        torch.onnx.export(graph, (torch.rand(1, 3, 224, 224),), str(onnx_path), input_names=["pixels"],
-                          output_names=["age_years"], dynamic_axes={"pixels": {0: "N"}, "age_years": {0: "N"}},
-                          opset_version=17, dynamo=False)
+    # Two faces, not one: the torch.export exporter reads a size-one axis as a constant even where a dynamic
+    # axis asks it to vary, and the file would then take one face at a time only (job 7033893).
+    scores["export"] = export_onnx(graph, torch.rand(2, 3, 224, 224), onnx_path, input_names=["pixels"],
+                                   output_names=["age_years"], dynamic={"pixels": {0: "N"}},
+                                   atol=ONNX_TOL_YEARS)
     x = torch.stack([T.Compose([T.Resize(224), T.CenterCrop(224), T.ToTensor()])(f) for f in crops[:16]])
     got = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"]).run(None, {"pixels": x.numpy()})[0][:, 0]
     gap = float(np.abs(got - tp[:16]).max())

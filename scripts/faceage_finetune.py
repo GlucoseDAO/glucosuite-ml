@@ -312,9 +312,11 @@ def main() -> None:
     if net.hub:
         print(f"ONNX: {vil_onnx_ready(net)} Vision-LSTM head norms given constant head counts", flush=True)
     onnx_path = a.out / "faceage_dinov3.onnx"
-    torch.onnx.export(net, (torch.rand(1, 3, 224, 224),), str(onnx_path), input_names=["pixels"],
-                      output_names=["age_years"], dynamic_axes={"pixels": {0: "N"}, "age_years": {0: "N"}},
-                      opset_version=17, dynamo=False)
+    from onnx_export import export as export_onnx
+    # Two faces, not one: the torch.export exporter reads a size-one axis as a constant even where a dynamic
+    # axis asks it to vary, and the file would then take one face at a time only (job 7033893).
+    scores["export"] = export_onnx(net, torch.rand(2, 3, 224, 224), onnx_path, input_names=["pixels"],
+                                   output_names=["age_years"], dynamic={"pixels": {0: "N"}}, atol=0.01)
     import onnxruntime as ort
     from torchvision import transforms as T
     sess = ort.InferenceSession(str(onnx_path))
