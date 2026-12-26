@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/published_models_figure.py` draws every published model against the cheap answer a person could
+  give for free, reading the numbers from `scripts/published_models.toml` so a report and the figure cannot
+  disagree. Made for the advisory board report.
+
 - `scripts/page_shot.py` takes a picture of one of our pages in a headless browser, so a report or a post can
   carry a figure of what a reader would see (Anton, 2026-12-26: screenshots and figures in the reports).
 

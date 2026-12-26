@@ -2333,3 +2333,19 @@ page served that way is never fetched through the university proxy: Chromium's b
 loopback once `--proxy-server` is set, so the first two attempts came back 503 from the proxy, not from us.
 `PLAYWRIGHT_BROWSERS_PATH` must be set (the browsers are under the large-file disk), and the tool refuses to run
 without it rather than filling the home quota.
+
+## A figure of every published model against the cheap answer (builder, 2026-12-26; the board report)
+
+For the advisory board report. `scripts/published_models_figure.py` draws one bar per published model: its best
+result on a dataset it never trained on, as a share of the cheap answer a person could give for free on that
+same dataset. Under one means the model wins. Both numbers are printed beside each bar in their own unit,
+because a share alone hides what is measured, and a score where higher is better is turned over so that the
+direction is the same on every bar.
+
+The numbers live in `scripts/published_models.toml`, not in the script: the same file serves the next report.
+Seven models are drawn, and `gait-steps-phone-pocket` is named under the figure as having no result yet on a
+dataset it never trained on, rather than being quietly left out.
+
+Checked by looking at it: the first two drawings had the longest label cut at the right edge and the
+cheap-answer line's name over the title, both fixed. Ten tests cover the arithmetic and the data file, three of
+them checked by breaking what they guard.

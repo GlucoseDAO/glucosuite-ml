@@ -1,0 +1,83 @@
+# What each published model is worth, and what it is worth against.
+#
+# One entry per model in the Hugging Face collection, with the best result on a dataset the model never trained
+# on and the cheap answer a person could give for free on that same dataset: the set's own average for a number,
+# its commonest class for a label. These are the numbers of `docs/COLLECTION_REVIEW.md`, which says where each
+# came from; this file is the machine-readable copy the figure and any later report read, so that a number lives
+# in one place and not in a table inside a script.
+#
+# error and cheap are in the unit `unit` names, and `lower_is_better` says which direction is good. `share` in
+# the figure is error divided by cheap for a number, and cheap divided by error for a score, so that on every
+# model a bar under one means the model beats the cheap answer.
+#
+# A model with no result on a dataset it never trained on carries `untested_elsewhere = true` and no numbers: it
+# is unproven, not bad, and the figure leaves it out while naming it underneath.
+
+[[model]]
+id = "face-age-dinov3"
+says = "how old a face looks"
+tested_on = "AgeDB, 16,488 faces"
+error = 5.6
+cheap = 15.8
+unit = "years"
+lower_is_better = true
+
+[[model]]
+id = "face-age-mivolo"
+says = "how old a face looks"
+tested_on = "AgeDB, 16,488 faces"
+error = 5.7
+cheap = 15.8
+unit = "years"
+lower_is_better = true
+
+[[model]]
+id = "face-expression-emotiefflib"
+says = "the expression on a face"
+tested_on = "FER2013, 7,178 faces"
+error = 0.60
+cheap = 0.25
+unit = "share of faces read right"
+lower_is_better = false
+
+[[model]]
+id = "face-heart-rate-selfie"
+says = "pulse from a selfie video"
+tested_on = "MCD-rPPG, 200 people, its best 60 % of windows"
+error = 3.8
+cheap = 11.1
+unit = "beats a minute"
+lower_is_better = true
+
+[[model]]
+id = "finger-heart-rate-camera"
+says = "pulse from a fingertip on the camera"
+tested_on = "BUT PPG, 30 people, recordings a placement check accepts"
+error = 5.0
+cheap = 11.8
+unit = "beats a minute"
+lower_is_better = true
+
+[[model]]
+id = "food-photo-nutrition-finetuned"
+says = "carbohydrate in a meal from a photo"
+tested_on = "DFood-TJ, 3,280 weighed hospital dishes"
+error = 16.0
+cheap = 28.0
+unit = "grams of carbohydrate"
+lower_is_better = true
+
+[[model]]
+id = "watch-exercise-mmfit"
+says = "which gym exercise a wrist is doing"
+tested_on = "MM-Fit, 5 people the model never saw"
+error = 0.95
+cheap = 0.79
+unit = "share of windows read right"
+lower_is_better = false
+
+[[model]]
+id = "gait-steps-phone-pocket"
+says = "steps from a phone in a pocket"
+tested_on = "unseen people of its own dataset only"
+untested_elsewhere = true
