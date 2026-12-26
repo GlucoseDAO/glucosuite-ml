@@ -2376,3 +2376,11 @@ Two were deliberately not taken. The game in play needs the consent of a real st
 not do. The Video instructions tab was left out because the video's first frame shows a CGM export filename
 carrying a participant's name; that is public on the site today and was told to Anton and to glucowatch's lead,
 whose site it is.
+
+The gameplay picture Anton then asked for (655346109) does not come from the live site, since playing a round
+means consenting to a real study. It is slide "Sugar-Sugar / Forecasting the hidden interval" of the ROSEdu
+workshop deck of 12 December 2026, which shows one played round: the sensor line, the player's forecast of the
+hidden hour, and the miss at every point. A second slide from the same deck went with it, average error over
+the hidden hour for people, our models and the flat baseline: people 23.0 mg/dL, the flat baseline 17.2,
+KronSugar 13.9, a linear trend worst at 26.8. That chart is the 9 November snapshot over 162 players, while
+the site now shows 227, and Anton was told so rather than letting a seven-week-old chart pass as current.
