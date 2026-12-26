@@ -4,6 +4,16 @@ Newest first.
 
 ## Unreleased
 
+- The KronViT latency benchmark goes through the shared exporter. Its files still match the step-by-step
+  PyTorch recurrence, at about a ten-millionth, and the graphs came out considerably smaller at opset 18: 1,208
+  nodes against 1,701 for the plain student, 772 against 1,894 for the chunked one. Speed is unchanged. Its
+  export timing column is renamed `export_and_check_s`, since it now covers checking the file as well, and its
+  `--opset` follows the exporter's own default instead of asking for 17.
+- How fast the benchmark's models run can only be read against the ConvNeXt reference in the same run, and
+  even then loosely. One run showed the chunked student at 0.44 of the reference against 0.34 before, which
+  looked like a real loss; two repeats gave 0.35 and 0.34. The reference itself, a file that never changed,
+  ranged from 69 to 92 ms across the four runs. One run of this benchmark cannot support a claim about a tenth.
+
 - The shared ONNX exporter checks a second size on every axis asked to vary, not only on the batch. A model
   whose varying axis is the length of a signal was checked at the one length its example had, so a file that
   refused every other length would still have passed: the fingertip heart-rate graph, whose whole point is any

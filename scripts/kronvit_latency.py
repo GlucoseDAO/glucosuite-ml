@@ -3,6 +3,7 @@
 # dependencies = [
 #   "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69",
 #   "onnx==1.23.2",
+#   "onnxscript",
 #   "onnxruntime==1.31.1",
 #   "huggingface_hub>=0.34",
 #   "numpy>=2.0",
@@ -27,12 +28,16 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+import sys
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn as nn
+
+sys.path.insert(0, str(Path(__file__).parent))
+from onnx_export import OPSET, export as export_onnx  # noqa: E402
 
 TOL = 1e-4
 SIDE, PATCH = 224, 16
@@ -187,7 +192,8 @@ def main() -> None:
     ap.add_argument("--chunks", default="0,4", help="0 = PlainKronMixer, N = ChunkedKronMixer(N)")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--runs", type=int, default=11)
-    ap.add_argument("--opset", type=int, default=17)
+    ap.add_argument("--opset", type=int, default=OPSET,
+                    help="the exporter writes 18 without down-converting; asking for less can fail")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -205,14 +211,14 @@ def main() -> None:
         path = args.out / f"kronvit_{'plain' if not chunk else f'chunk{chunk}'}.onnx"
         graph = Graph(model, chunk).eval()
         t = time.perf_counter()
-        torch.onnx.export(graph, (x,), str(path), input_names=["pixels"], output_names=["age_years"],
-                          opset_version=args.opset, dynamo=False)
-        export_s = time.perf_counter() - t
+        export_onnx(graph, x, path, input_names=["pixels"], output_names=["age_years"], opset=args.opset)
+        export_and_check_s = time.perf_counter() - t
         row = timing(path, x.numpy(), args.threads, args.runs)
         diff = float(np.abs(row.pop("output") - reference).max())
         if diff > TOL:
             raise SystemExit(f"{path.name}: ONNX differs from the PyTorch scan by {diff:.2e} > {TOL}")
-        rows.append({"model": f"KronViT {'plain' if not chunk else f'chunked({chunk})'}", "export_s": round(export_s, 1),
+        rows.append({"model": f"KronViT {'plain' if not chunk else f'chunked({chunk})'}",
+                     "export_and_check_s": round(export_and_check_s, 1),
                      "max_abs_diff_vs_torch": diff, **row})
     from huggingface_hub import hf_hub_download, list_repo_files
     if CONVNEXT_FILE not in list_repo_files(CONVNEXT_REPO):
@@ -220,7 +226,9 @@ def main() -> None:
     ref = timing(Path(hf_hub_download(CONVNEXT_REPO, CONVNEXT_FILE)), x.numpy(), args.threads, args.runs)
     ref.pop("output")
     rows.append({"model": "ConvNeXt-tiny (published face-age-dinov3)", **ref})
-    report = {"what": "warm and cold ONNX Runtime CPU latency, random weights, one 224x224 face",
+    report = {"what": "warm and cold ONNX Runtime CPU latency, random weights, one 224x224 face; "
+                      "export_and_check_s covers writing the file and checking it against the module, "
+                      "which is not comparable with the export_s of runs before 26 December",
               "student": {"layers": args.layers, "width": args.width, "heads": args.heads, "ff": args.ff,
                           "patches": (SIDE // args.patch) ** 2, "patch": args.patch, "stem": args.stem, "scan": args.scan,
                           "stack_params": stack, "total_params": total},

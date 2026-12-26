@@ -594,3 +594,11 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   - **A published file is not replaced because the code that writes it moved.** The MiVOLO file on the Hub
     stays: it scores the same, and the app was checked against that exact file. Re-uploading would throw the
     app check away for nothing measurable.
+  - **Three more moves, and one near-miss.** The food model and the heart-rate graph both came out identical;
+    the KronViT latency benchmark looked at first like a real slowdown, the chunked student falling from 0.34
+    to 0.44 of the ConvNeXt reference. Two repeats gave 0.35 and 0.34. The reference itself, a file that never
+    changed, ranged from 69 to 92 ms across four runs on the same node name. **One run of that benchmark
+    cannot support a claim about a tenth**, and I nearly posted one.
+  - **A check I strengthened after it passed.** The exporter only ever varied the batch, so the heart-rate
+    graph, whose whole point is any length of recording, was checked at one length. Fixed, then the model was
+    re-run under the stronger check rather than left standing on the weaker evidence it had already passed.
