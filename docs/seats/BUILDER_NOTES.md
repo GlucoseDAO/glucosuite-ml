@@ -646,3 +646,18 @@ roles `trainer` and `runner`. First seated 2026-12-09.
   `source ~/.bashrc` reads an unset variable, so it has to come before `set -u`; and an apostrophe inside
   `${VAR:?...}` opens a quote bash never closes. `bash -n FILE` catches the second in a second, and is now
   worth running on every job script before it is submitted.
+
+## The model survey kept, not just re-checked (26 December, RM7's builder half)
+
+- **A check that overwrites its own last answer keeps nothing.** `validate_model_survey.py` has asked the
+  Hub and GitHub about every row since 8 December, but each run replaced the row's `checked` block, so a
+  model going gated or a licence changing showed up only in a JSON diff of 300 lines that nobody reads. The
+  run now compares the old block with the new one and says the differences in words. That turned a
+  three-minute re-run into something worth posting.
+- **Separate what could not be told from what changed.** GitHub answers 60 unauthenticated callers an hour,
+  and past that `check_github` returns nothing; a naive diff would then read it as a model that had lost its
+  weights. Both that case and an unreachable host now say so and claim nothing else. It was worth a test each.
+- **The run itself:** login node, `nice -n 15`, about three minutes for 129 rows, no job needed. Ten rows
+  moved, none of them meaningfully. Four publisher pages (two Nature articles, a DOI redirect, the USDA
+  download page) now answer 503 or 403 to us; a second ask by hand with a browser's user agent got the same,
+  so it is the host turning us away. The full run is in the run log.
