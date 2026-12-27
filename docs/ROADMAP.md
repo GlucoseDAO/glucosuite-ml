@@ -11,6 +11,10 @@ seed 7) and every number so far are in `#glucowatch > carbs and food`.
 ## RM4 — Larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards
 
 State: `unattended`. Owner: `builder` (loading across cards), `runner` (the runs). Never the A100s.
+`food_photo_vlm.py --cards N` now spreads the weights over several cards and refuses a load that would spill
+into host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti. Not yet loaded on the cluster, and
+blocked on one question: the standing rule here is one 2080 Ti at a time, which the 8B model fits and the 32B
+does not. Asked of Anton on 27 December; until he answers, only the 8B is run, on one card.
 
 ## RM5 — Training labels from other kitchens
 

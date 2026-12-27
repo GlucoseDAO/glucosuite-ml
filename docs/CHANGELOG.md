@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- `scripts/food_photo_vlm.py --cards N` spreads a model too big for one card over several, giving each card
+  what it has free at load time less a gigabyte of headroom. A load whose weights do not all fit is refused,
+  naming the layers that landed in host memory or on disk, because such a run works and crawls and reads as a
+  slow model rather than a wrong setup. A card another job is using is refused by name. One card behaves
+  exactly as before. Whether this repository's jobs may hold several 2080 Ti cards at once is Anton's call and
+  is asked; the arithmetic and the refusals are tested, the multi-card load itself is not yet proven on the
+  cluster.
+
 - `scripts/published_models_figure.py` draws every published model against the cheap answer a person could
   give for free, reading the numbers from `scripts/published_models.toml` so a report and the figure cannot
   disagree. Made for the advisory board report.
