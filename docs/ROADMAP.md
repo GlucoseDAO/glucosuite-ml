@@ -53,6 +53,10 @@ HRV the watch itself reports, averaged over minutes at night, was not tested and
    user-facing output: fitness (VO2max, recovery), sleep, activity, stress, biological age, rhythm. Licence and
    weights checked for each, into `docs/model-survey.json`. Candidates named before any check: PaPaGei, NormWear,
    Oxford's activity models, kron-ppg-age (licence open).
+   Every one of those named candidates now has a row, checked on 27 December: PaPaGei-S, NormWear, PAT, Oxford's
+   `stepcount`, `asleep` and `ssl-wearables`, `wav2sleep`, Walch's Apple Watch sleep classifiers, StepFM,
+   cardiofitness and kron-ppg-age. What is left of this step is keeping it current, which RM7 does monthly;
+   steps 2 and 3 are the runner's and nothing of mine blocks them.
 2. Run each usable one on the public data we hold, against a simple control; rank by what it gives the user.
 3. Fine-tune the best foundation model on the outputs that matter, glucose-linked first where the data allow.
 
