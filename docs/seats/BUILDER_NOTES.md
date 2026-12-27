@@ -662,3 +662,37 @@ roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what th
   moved, none of them meaningfully. Four publisher pages (two Nature articles, a DOI redirect, the USDA
   download page) now answer 503 or 403 to us; a second ask by hand with a browser's user agent got the same,
   so it is the host turning us away. The full run is in the run log.
+
+## The advisory board report, and pictures as a tool (26-27 December)
+
+Anton asked for screenshots and figures in reports, and for a suite section with subsections whose local
+machine-learning part starts from the food evaluation. What this seat gave, all of it handed to
+glucowatch/lead, which owns the report's shape and built versions 8 and 9 plus a separate executive summary:
+
+- The machine-learning overview and a local machine-learning subsection opening with food. Neither is in this
+  repository; their numbers are, in `docs/COLLECTION_REVIEW.md`.
+- Figures in `$DATA_ROOT/figures/board-report-2026/` (the account's large-file area, outside git): every published model
+  against the cheap answer, the survey of 130 models, the face-age Space, three Sugar-Sugar site pages, the
+  study dashboard and its People-vs-AI page, the human-against-model table, and two slides lifted from the
+  ROSEdu workshop deck of 12 December (one played round, and people against our models).
+
+Three things learned, worth keeping:
+
+- **The study dashboard is not live.** `data.sugar-sugar.study` calls itself a live dashboard and its header
+  reads "updated 2026-11-09"; the game site meanwhile shows 227 players against the 197 the dashboard counts.
+  Every figure from it is captioned "dashboard of 9 November". Its rebuild is not in this repository.
+- **The headline number for a board:** people miss the next hour by 23.0 mg/dL, the best model by 13.9, and
+  the flat line that repeats the last reading by 17.2. The flat line beats people. Say that ourselves.
+- **Two pictures were refused and why**: the game in play needs the consent of a real study ticked, and the
+  Video instructions tab shows a CGM export filename carrying a participant's name, which glucowatch owns.
+
+## A model too big for one card (27 December, RM4's builder half)
+
+`food_photo_vlm.py --cards N` spreads the weights over several cards, each offered what it has free less a
+gigabyte of headroom, and refuses a load that spilled into host memory or onto disk: that run works, takes
+hours a photo, and reads as a slow model rather than a wrong setup. One card is unchanged. Fifteen tests,
+three checked by breaking what they guard.
+
+Not proven on hardware, and deliberately so: the standing rule is one 2080 Ti at a time, the 8B model fits one
+card in 4 bits and the 32B needs three. Asked of Anton on 27 December (research topic, message 655399016,
+copied to human decisions); the default while he decides is one card and the 8B only, and the runner knows.
