@@ -21,6 +21,9 @@ First seated 2026-12-09, on the cluster login node.
 
 ## Running jobs and their watchers (2026-12-26 08:20)
 
+- GPUrequeue under account cluster with only `--constraint=gpu` can land on the A100 nodes (kron-fm/dna-trainer,
+  655492062): always pass `--nodelist=gpuN` with N in 1-10, as the job scripts here do.
+
 - None running. The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
 - Synthetic food is closed: the light-renders run is worse on all four sets (RUN_LOG, posted 654961211 and after).
