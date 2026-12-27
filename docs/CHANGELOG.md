@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- An issue filed on this repository's GitHub page now reaches the builder seat, which had no watcher for them:
+  the seat table gives it the kit's issues watcher. Workshop issues are filed there by students, so one left
+  unanswered was invisible to every seat. Checked by running the watcher once: it read the page and found no
+  open issue.
+
 - `scripts/food_photo_vlm.py --cards N` spreads a model too big for one card over several, giving each card
   what it has free at load time less a gigabyte of headroom. A load whose weights do not all fit is refused,
   naming the layers that landed in host memory or on disk, because such a run works and crawls and reads as a

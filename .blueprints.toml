@@ -40,6 +40,11 @@ pool = "~/.config/agent-seat-blueprints/zulip/pool"
 [seat.builder.watch.desk]
 cmd = "sh kit:bin/py.sh kit:classes/desk/watch-answers.py glucosuite-ml builder"
 
+# Issues filed on this repository's GitHub page (the workshop's students file there) reach this seat; without it
+# they reach no seat at all, and this repository declares no triage or tooling seat.
+[seat.builder.watch.issues]
+cmd = "sh kit:bin/py.sh kit:drivers/github/watch-issues.py --origin"
+
 [seat.builder.slurm]
 job_prefix = "gml-build-"
 
