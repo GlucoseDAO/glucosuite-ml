@@ -18,11 +18,10 @@ First seated 2026-12-09, on the cluster login node.
   4 cores, 32 GB. Never the A100s. Preemptible: checkpoint.
 - CPU: `compute`, `--nice=100`; a CPU share of 4 cores under the itmz cap (rigger, from desk #52's spare).
 - One 2080 Ti at a time; check `nvidia-smi` first: glucose-forecasting-metabonet's lead runs many jobs on the 2080 Ti nodes.
-
-## Running jobs and their watchers (2026-12-26 08:20)
-
 - GPUrequeue under account cluster with only `--constraint=gpu` can land on the A100 nodes (kron-fm/dna-trainer,
   655492062): always pass `--nodelist=gpuN` with N in 1-10, as the job scripts here do.
+
+## Running jobs and their watchers (2026-12-26 08:20)
 
 - None running. The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
