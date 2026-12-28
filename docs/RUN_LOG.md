@@ -2432,3 +2432,34 @@ The MenuStat table is the most useful thing to come out of this: a nutrition set
 trained on, which is the owner's standing rule for scoring food models. It is dish names and numbers, not
 photographs, so it scores a model that reads a name, not one that reads a plate. The measurements are the
 runner's, which it has taken.
+
+## Carbs and calories from a dish's name, on MenuStat (runner, 2026-12-28; Anton's 655785018)
+
+MenuStat (New York City's historical menu table, https://catalog.data.gov/dataset/dohmh-menustat-historical; no
+licence stated, so open, D4; the builder's download) lists nutrition per menu item of US chains. No food model of
+ours trained on it. It has names, not photos, so it tests a model that reads a dish's name.
+
+| Started | Run | Where | Code | State |
+|---|---|---|---|---|
+| 2026-12-28 15:00 | `food_menustat.py`: 2,004 items (167 from each of 12 categories, seed 7, 95 chains, out of 40,026 items with carbs and kcal, each dish once at its latest year); two OpenRouter text models told the chain and the item name only | login node, `nice -n 15`, API calls | `7c40f17` | done; 7 tests passed |
+
+Controls, both leaving the item's own chain out: the median of all items of other chains, and the median of the
+item's category in other chains (the models are not told the category). Mean absolute error, 95 % intervals over
+chains; "against category" is the paired difference, item by item, below 0 better
+(`results/menustat-name-v1/`):
+
+| Estimator | Items | Carbs MAE, g | Median carbs error, g | Carbs against category | kcal MAE | kcal against category |
+|---|---|---|---|---|---|---|
+| median of all items | 2,004 | 20.5 [19.2, 21.9] | 16 | +2.9 [+2.0, +3.8] | 201 [183, 220] | +39 [+24, +54] |
+| category median | 2,004 | 17.6 [16.3, 19.0] | 12 | 0 | 162 [151, 174] | 0 |
+| Qwen4-35B-A3B | 2,002 | 17.7 [15.0, 21.1] | 9 | +0.1 [-2.8, +3.9] | 170 [142, 204] | +8 [-25, +45] |
+| DeepSeek V4.1 Flash | 1,883 | 15.8 [13.3, 19.1] | 7 | -1.7 [-4.5, +1.7] | 151 [124, 184] | -11 [-41, +25] |
+
+Reading: on the typical item both models are closer than the category median (median error 7 and 9 g against 12),
+but on the mean we could not tell them from it. The large misses are servings: MenuStat lists pizza per slice and
+toppings per portion, and the models often answered for the whole pizza (a bacon topping, 2 g of carbs, was given
+355 g by Qwen4). In pizza and toppings both models are much worse than the category median; in drinks, sides and
+salads clearly better. The models may remember the chains' published figures, which is also how they would be used.
+DeepSeek gave no number for 121 items (its 16,000 tokens went to thinking); those count as missing for it, and its
+paired figure uses only the items it answered. Cost: Qwen4 0.42 USD, DeepSeek 6.17 USD. Not scored: pricing an
+ingredient list with Nutrition5k's table (a name gives no grams) and our own food models (they read photos).

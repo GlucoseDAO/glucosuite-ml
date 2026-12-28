@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- MenuStat, a US restaurant menu table no food model of ours trained on, now scores models that read a dish's
+  name: `scripts/food_menustat.py`, with controls that leave the item's own chain out. Two text models beat the
+  category median on the typical item, but not on the mean, because servings in the name are unclear.
 - The survey run can now use the machine's own GitHub login, through `GITHUB_TOKEN` or `GH_TOKEN` in the
   environment, which raises its hourly allowance from sixty calls to five thousand. The survey asks GitHub
   about some ninety repositories, so one unauthenticated pass could never finish them. The token is sent to
