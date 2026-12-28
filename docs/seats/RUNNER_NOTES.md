@@ -21,9 +21,15 @@ First seated 2026-12-09, on the cluster login node.
 - GPUrequeue under account cluster with only `--constraint=gpu` can land on the A100 nodes (kron-fm/dna-trainer,
   655492062): always pass `--nodelist=gpuN` with N in 1-10, as the job scripts here do.
 
-## Running jobs and their watchers (2026-12-26 08:20)
+## Running jobs and their watchers (2026-12-28 14:50)
 
-- None running. The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
+- Under way, Anton's 655785018 (get every source once held back for no licence, and measure it; split agreed with the
+  builder 655788284: builder downloads and survey rows, runner measurements). Three subagents, each committing its
+  own script, none writing RUN_LOG: the open-rppg zoo on MCD-rPPG (control ME-rPPG); PaPaGei-S and AnyPPG frozen with
+  a probe on PulseWatch AF (controls Shannon entropy and LightGBM, job 6779741); MenuStat dish names as an unseen
+  nutrition set (control the category median from other chains). Files: builder's `papagei-s-v1`, `menustat-v1`;
+  gluco-astra's `data/output/gluco-astra/pulse/`. Results go to RUN_LOG and research when each returns.
+- The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
 - Synthetic food is closed: the light-renders run is worse on all four sets (RUN_LOG, posted 654961211 and after).
 - The herdr server is at protocol 20 under a client at 22, so `watchdog.sh clear` fails; told the tooling seat
