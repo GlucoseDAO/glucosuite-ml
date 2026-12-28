@@ -18,9 +18,14 @@ The one-card rule no longer blocks it. Anton answered on 28 December, sending us
 "tak with kronfm , maybe it can allocate some small gpus". kron-fm holds no claim on the 2080 Ti cards, since
 SLURM does not schedule them and its queue filler simply took every idle one; it has stopped filling gpu4.
 Three cards on gpu4 come free when two of its runs end, about 11 hours after 20:45 CET on 28 December. We
-declined its offer to end those runs early, and declined the single card free tonight, which the camera-pulse
-benchmark needs more. Next step: submit the 32B load across three cards on gpu4 once kron-fm says its runs
-ended, as one job, telling it when the node is free again.
+declined its offer to end those runs early.
+
+The 8B half is done. It ran on one borrowed card on 28 December (job 7058951, run log): it loads and answers in
+4 bits, beats the 4B model by 16 g of carbohydrate error, and still cannot be told apart from guessing the
+typical dish. Loading took about twenty minutes, each photo under three seconds. Next step: one job, the 32B
+across three cards on gpu4 once kron-fm says its runs ended, scored against the same constant control, with the
+node handed back at once. If the 32B also fails to beat that control, this family is finished for us and the
+item closes rather than growing.
 
 ## RM5 — Training labels from other kitchens
 
