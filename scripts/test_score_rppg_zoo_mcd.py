@@ -120,3 +120,36 @@ def test_zoo_pulse_starts_each_video_afresh_and_times_its_samples():
     assert abs(len(p1) - (times[-1] - times[0]) * 30) <= 2  # frames put on the 30 Hz clock, filled or skipped
     empty = z.zoo_pulse(times, iter([]))
     assert len(empty[0]) == 0 and len(empty[1]) == 0
+
+
+def test_find_boxes_after_a_preemption_reuses_a_finished_file_and_ignores_a_half_written_one(tmp_path):
+    """The requeue partition restarts a job from the top: a video boxed before is not boxed again, and a temporary
+    file a killed run left behind is neither read nor taken for a finished one."""
+    pytest.importorskip("mediapipe")
+    rng = np.random.default_rng(4)
+    video = write_video(tmp_path / "v.avi", [rng.integers(0, 255, (48, 64, 3), dtype=np.uint8) for _ in range(5)])
+    out = tmp_path / "b" / "1_before.npz"
+    out.parent.mkdir()
+    (out.parent / "1_before.part.npz").write_bytes(b"cut short")
+    first = z.find_boxes(video, out)
+    assert first["reused"] is False and out.is_file() and not (out.parent / "1_before.part.npz").exists()
+    stamp = out.stat().st_mtime_ns
+    again = z.find_boxes(video, out)
+    assert again["reused"] is True and out.stat().st_mtime_ns == stamp
+    assert {k: v for k, v in again.items() if k != "reused"} == {k: v for k, v in first.items() if k != "reused"}
+
+
+def test_finished_is_told_by_the_file_written_last_only(tmp_path):
+    assert not z.finished(tmp_path / "none", "scores.json")
+    (tmp_path / "windows.csv").write_text("person\n1\n")  # a preempted run got this far: redone, not skipped
+    assert not z.finished(tmp_path, "scores.json")
+    z.write_atomic(tmp_path / "scores.json", "{}\n")
+    assert z.finished(tmp_path, "scores.json") and not (tmp_path / "scores.json.part").exists()
+
+
+def test_write_rows_replaces_a_preempted_runs_file_whole(tmp_path):
+    path = tmp_path / "windows.csv"
+    path.write_text("person,step\n1,before\n1,before\n")
+    z.write_rows(path, [{"person": "2", "step": "after"}])
+    with path.open() as f:
+        assert list(csv.DictReader(f)) == [{"person": "2", "step": "after"}]

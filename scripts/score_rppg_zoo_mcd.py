@@ -27,7 +27,11 @@ people. The zoo's own face finder (BlazeFace) and its band-pass are not used: th
 
 `table` puts the runs' scores.json beside the control's in one CSV, best mean error first.
 
-Written to OUT_DIR (new): `windows.csv`, `scores.json` (with the weight file's sha256 as the package holds it).
+Written to OUT_DIR: `windows.csv`, then `scores.json` (with the weight file's sha256 as the package holds it).
+Safe to restart (the cluster's requeue partition preempts and starts a job again from the top): `boxes` reuses each
+video's finished box file and writes `boxes.json` last; `score` writes both files whole, by rename, at its end. A
+folder whose last file (`boxes.json`, `scores.json`) exists is a finished run and is left as it is; anything less is
+a preempted run's and is redone or completed, never appended to.
 """
 from __future__ import annotations
 
@@ -63,18 +67,28 @@ def video_path(mcd: Path, pid: str, step: str) -> Path:
     return mcd / "video" / f"{pid}_IriunWebcam_{step}.avi"
 
 
+def box_info(video: Path, box: np.ndarray, fnd: np.ndarray) -> dict:
+    lead = int(np.argmax(box[:, 0] >= 0)) if (box[:, 0] >= 0).any() else len(box)
+    return {"video": video.name, "frames": int(len(box)), "before_first_face": lead, "without_face": int((~fnd).sum())}
+
+
 def find_boxes(video: Path, out: Path) -> dict:
-    """The face box of every frame of one video into `out` (npz); frames before the first face get -1."""
+    """The face box of every frame of one video into `out` (npz); frames before the first face get -1. A file left
+    by an earlier, preempted run is reused: it is written whole under a temporary name and only then renamed."""
+    if out.is_file():
+        d = np.load(out)
+        return {**box_info(video, d["box"], d["found"]), "reused": True}
     boxes, found = [], []
     for _, box, f in face_boxes(video, every_frame=True):
         boxes.append((-1, -1, -1, -1) if box is None else box)
         found.append(f)
     box = np.array(boxes, np.int32).reshape(-1, 4)
     fnd = np.array(found, bool)
-    lead = int(np.argmax(box[:, 0] >= 0)) if (box[:, 0] >= 0).any() else len(box)
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out, box=box, found=fnd)
-    return {"video": video.name, "frames": int(len(box)), "before_first_face": lead, "without_face": int((~fnd).sum())}
+    tmp = out.with_name(out.stem + ".part.npz")
+    np.savez_compressed(tmp, box=box, found=fnd)
+    tmp.replace(out)
+    return {**box_info(video, box, fnd), "reused": False}
 
 
 def crops_from_boxes(video: Path, box: np.ndarray):
@@ -171,15 +185,34 @@ def table(runs: list[Path], control: Path) -> list[dict]:
     return sorted(out, key=lambda r: r["mae"])
 
 
+def write_rows(path: Path, rows: list[dict]):
+    tmp = path.with_name(path.name + ".part")
+    with tmp.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(path)
+
+
 def pool(workers: int, init=None, initargs=()):
     import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor
     return ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn"), initializer=init, initargs=initargs)
 
 
-def fresh(out: Path):
-    if out.exists() and any(out.iterdir()):
-        raise SystemExit(f"{out} is not empty: write a new version, never over one a run reads")
+def finished(out: Path, marker: str) -> bool:
+    """True when `out` already holds a finished run (its `marker` file, written last): a restart then leaves it as it
+    is, since a run another reads is never written over. Anything else in `out` is a preempted run's and is redone."""
+    if (out / marker).is_file():
+        print(f"{out / marker} exists: this run finished before, nothing to do", flush=True)
+        return True
+    return False
+
+
+def write_atomic(path: Path, text: str):
+    tmp = path.with_name(path.name + ".part")
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
 def main():
@@ -204,7 +237,8 @@ def main():
     args = parser.parse_args()
 
     if args.cmd == "boxes":
-        fresh(args.out)
+        if finished(args.out, "boxes.json"):
+            return
         todo, recs, have = pick(args.mcd, args.people)
         with pool(args.workers) as p:
             futs = [p.submit(find_boxes, video_path(args.mcd, pid, st), args.out / f"{pid}_{st}.npz") for pid, st in todo]
@@ -213,10 +247,11 @@ def main():
                 info.append(f.result())
                 if k % 20 == 0:
                     print(f"{k + 1}/{len(todo)} videos", flush=True)
-        (args.out / "boxes.json").write_text(json.dumps({"people_seed7": args.people, "videos": len(todo),
-                                                         "videos_missing": len(recs) - len(have), "per_video": info}, indent=1) + "\n")
+        write_atomic(args.out / "boxes.json", json.dumps({"people_seed7": args.people, "videos": len(todo),
+                                                          "videos_missing": len(recs) - len(have), "per_video": info}, indent=1) + "\n")
     elif args.cmd == "score":
-        fresh(args.out)
+        if finished(args.out, "scores.json"):
+            return
         meta = json.loads((args.boxes / "boxes.json").read_text())
         todo = sorted(tuple(Path(v["video"]).stem.replace("_IriunWebcam", "").split("_")) for v in meta["per_video"])
         if args.limit:
@@ -239,11 +274,8 @@ def main():
                  "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values()))}
         sc = scores_of(rows, args.model, extra)
         args.out.mkdir(parents=True, exist_ok=True)
-        with (args.out / "windows.csv").open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]))
-            w.writeheader()
-            w.writerows(rows)
-        (args.out / "scores.json").write_text(json.dumps(sc, indent=1) + "\n")
+        write_rows(args.out / "windows.csv", rows)  # whole, replacing any a preempted run left; scores.json last
+        write_atomic(args.out / "scores.json", json.dumps(sc, indent=1) + "\n")
         print(json.dumps(sc, indent=1))
     else:
         rows = table(args.runs, args.control)
