@@ -1,0 +1,260 @@
+# /// script
+# requires-python = ">=3.11,<3.13"
+# dependencies = ["open-rppg==0.1.1", "jax[cpu]>=0.4.30,<0.5", "keras>=3.5,<3.12", "setuptools<81", "onnxruntime",
+#                 "numpy>=1.26,<2", "scipy", "opencv-python-headless", "mediapipe==0.10.18"]
+# ///
+"""Heart rate from a phone's face video with each model of the open-rppg zoo, scored on MCD-rPPG as ME-rPPG was.
+
+    uv run --script scripts/score_rppg_zoo_mcd.py boxes --mcd MCD_DIR --people 200 --out BOX_DIR [--workers 8]
+    uv run --script scripts/score_rppg_zoo_mcd.py score --model NAME --boxes BOX_DIR --mcd MCD_DIR --out OUT_DIR [--workers 8]
+    uv run --script scripts/score_rppg_zoo_mcd.py table OUT_DIR... --control CONTROL_DIR --out TABLE.csv
+
+open-rppg 0.1.1 (Kegang Wang, MIT, https://github.com/KegangWangCCNU/open-rppg, on PyPI with its weights inside)
+carries 15 weight files: eight architectures, each trained on PURE (`.pure`) or on RLAP (`.rlap`), FacePhys on RLAP
+only. None was trained on MCD-rPPG, so every score here is on a dataset the model never saw.
+
+`boxes` finds the face once per video, as `score_rppg_mcd.py` does with MediaPipe's face mesh (the box of its
+landmarks, the last box kept on a frame with no face), and keeps only the boxes: `<person>_<step>.npz` with `box`
+[frames, 4] (y0, y1, x0, x1; -1 before the first face) and `found` [frames]. The people are `score_rppg_mcd.py`'s:
+`--people N` by seed 7, so 200 gives the same 200 as its run with pulse kept.
+
+`score` reads each video again, crops each frame by its box, and gives the uint8 crop with the frame's wall-clock
+time to the zoo's own `rppg.Model(NAME).update_face`, which resizes it to the model's input, puts frames on the
+model's 30 Hz clock and runs it in its chunks. The raw pulse (`Model.bvp(raw=True)`: summed back for the models
+that predict its change, TSCAN and EfficientPhys) is cut into 30 s windows against the fingertip PPG by
+`score_rppg_mcd.cut_windows`, and scored by its summaries, so the numbers are comparable with ME-rPPG's on the same
+people. The zoo's own face finder (BlazeFace) and its band-pass are not used: the face crop is the control's.
+
+`table` puts the runs' scores.json beside the control's in one CSV, best mean error first.
+
+Written to OUT_DIR (new): `windows.csv`, `scores.json` (with the weight file's sha256 as the package holds it).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from score_rppg_mcd import WINDOW_S, cut_windows, pick, recording, rise  # noqa: E402
+from score_rppg_ubfc import crop, face_boxes, summarise  # noqa: E402
+
+MODELS = ["FacePhys.rlap", "ME-flow.rlap", "ME-flow.pure", "PhysMamba.pure", "PhysMamba.rlap", "RhythmMamba.rlap",
+          "RhythmMamba.pure", "PhysFormer.pure", "PhysFormer.rlap", "TSCAN.rlap", "TSCAN.pure", "PhysNet.rlap",
+          "PhysNet.pure", "EfficientPhys.pure", "EfficientPhys.rlap"]
+WEIGHT_FILE = {"ME-flow.rlap": "ME.rlap", "ME-flow.pure": "ME.pure", "PhysNet.rlap": "physnet.rlap",
+               "PhysNet.pure": "physnet.pure"}
+
+
+def weight_name(model: str) -> str:
+    """The weight file a zoo model name loads (`ME-flow.rlap` loads `ME.rlap.weights.h5`)."""
+    if model not in MODELS:
+        raise ValueError(f"{model!r} is not one of the zoo's models: {', '.join(MODELS)}")
+    return f"{WEIGHT_FILE.get(model, model)}.weights.h5"
+
+
+def video_path(mcd: Path, pid: str, step: str) -> Path:
+    return mcd / "video" / f"{pid}_IriunWebcam_{step}.avi"
+
+
+def find_boxes(video: Path, out: Path) -> dict:
+    """The face box of every frame of one video into `out` (npz); frames before the first face get -1."""
+    boxes, found = [], []
+    for _, box, f in face_boxes(video, every_frame=True):
+        boxes.append((-1, -1, -1, -1) if box is None else box)
+        found.append(f)
+    box = np.array(boxes, np.int32).reshape(-1, 4)
+    fnd = np.array(found, bool)
+    lead = int(np.argmax(box[:, 0] >= 0)) if (box[:, 0] >= 0).any() else len(box)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out, box=box, found=fnd)
+    return {"video": video.name, "frames": int(len(box)), "before_first_face": lead, "without_face": int((~fnd).sum())}
+
+
+def crops_from_boxes(video: Path, box: np.ndarray):
+    """Yield (frame index, uint8 RGB crop) for each frame that has a box; frames past the boxes' end are dropped."""
+    import cv2
+    cap = cv2.VideoCapture(str(video))
+    k = 0
+    while k < len(box):
+        ok, frame = cap.read()
+        if not ok:
+            break
+        if box[k, 0] >= 0:
+            yield k, np.ascontiguousarray(crop(frame[:, :, ::-1], tuple(int(v) for v in box[k])))
+        k += 1
+    cap.release()
+
+
+_MODEL = None
+
+
+def load_model(name: str):
+    """One zoo model per worker process, its threads cut to one, its first state kept to start each video afresh."""
+    global _MODEL
+    os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
+    import rppg
+    m = rppg.Model(name)
+    m.face_resampling_threads = m.face_detection_threads = 1
+    _MODEL = (m, m.state)
+
+
+def zoo_pulse(times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
+    """The loaded zoo model's raw pulse for (frame index, crop) pairs at `times`, and the time of each sample: the zoo
+    puts frame n of its 30 Hz clock at the first frame's time plus n / 30 s."""
+    m, state0 = _MODEL
+    m.state = state0  # a stateful model (ME, FacePhys) must not carry the last video into this one
+    t0 = None
+    with m:
+        for k, img in crops:
+            if k >= len(times):
+                break
+            t0 = times[k] if t0 is None else t0
+            m.update_face(img, ts=float(times[k]))
+    if t0 is None or not m.has_signal:
+        return np.array([]), np.array([])
+    bvp, _ = m.bvp(raw=True)
+    bvp = np.asarray(bvp, float)
+    return bvp, t0 + np.arange(len(bvp)) / m.fps
+
+
+def score_video(mcd: Path, boxes: Path, pid: str, step: str) -> list[dict]:
+    frame_t, ppg, ppg_t, bad = recording(mcd, pid, step)
+    d = np.load(boxes / f"{pid}_{step}.npz")
+    missed = int((~d["found"] & (d["box"][:, 0] >= 0)).sum())
+    bvp, kept = zoo_pulse(frame_t, crops_from_boxes(video_path(mcd, pid, step), d["box"]))
+    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad)
+
+
+def scores_of(rows: list[dict], name: str, extra: dict) -> dict:
+    who = np.array([r["person"] for r in rows])
+    s = {"model": name, **extra, "window_s": WINDOW_S,
+         "heart_rate_bpm": summarise(np.array([r["hr_model"] for r in rows]), np.array([r["hr_truth"] for r in rows]), who),
+         "rise_after_squats": rise(rows)}
+    for step in ("before", "after"):
+        sel = [r for r in rows if r["step"] == step]
+        if sel:
+            s[f"heart_rate_bpm_{step}"] = summarise(np.array([r["hr_model"] for r in sel]),
+                                                    np.array([r["hr_truth"] for r in sel]),
+                                                    np.array([r["person"] for r in sel]))
+    return s
+
+
+def within(rows: list[dict], bpm: float = 5.0) -> float:
+    return float(np.mean([abs(r["hr_model"] - r["hr_truth"]) <= bpm for r in rows]))
+
+
+def table(runs: list[Path], control: Path) -> list[dict]:
+    """One row per run and one for the control, each scored on the people they share, best mean error first."""
+    def load(d: Path):
+        with (d / "windows.csv").open() as f:
+            rows = [{**r, "hr_model": float(r["hr_model"]), "hr_truth": float(r["hr_truth"])} for r in csv.DictReader(f)]
+        return json.loads((d / "scores.json").read_text())["model"], rows
+    loaded = [load(d) for d in [control, *runs]]
+    shared = set.intersection(*[{(r["person"], r["step"], r["window"]) for r in rows} for _, rows in loaded])
+    out = []
+    for k, (name, rows) in enumerate(loaded):
+        rows = [r for r in rows if (r["person"], r["step"], r["window"]) in shared]
+        s = scores_of(rows, name, {})
+        h, ri = s["heart_rate_bpm"], s["rise_after_squats"]
+        out.append({"model": name, "control": k == 0, "windows": h["windows"], "people": h["people"],
+                    "mae": round(h["mae"], 2), "rmse": round(h["rmse"], 2), "pearson": round(h["pearson"], 3),
+                    "bias": round(h["bias"], 2), "within_5_bpm": round(within(rows), 3),
+                    "guess_mae": round(h["guess_mae"], 2), "rise_spearman": round(ri.get("spearman", float("nan")), 3),
+                    "rise_share_rose": ri.get("share_model_rose_when_truth_rose")})
+    return sorted(out, key=lambda r: r["mae"])
+
+
+def pool(workers: int, init=None, initargs=()):
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+    return ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn"), initializer=init, initargs=initargs)
+
+
+def fresh(out: Path):
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"{out} is not empty: write a new version, never over one a run reads")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("boxes", help="find the face box of every frame once")
+    b.add_argument("--mcd", type=Path, required=True)
+    b.add_argument("--people", type=int, default=0)
+    b.add_argument("--out", type=Path, required=True)
+    b.add_argument("--workers", type=int, default=1)
+    s = sub.add_parser("score", help="score one zoo model on the boxed videos")
+    s.add_argument("--model", required=True, choices=MODELS)
+    s.add_argument("--boxes", type=Path, required=True)
+    s.add_argument("--mcd", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--workers", type=int, default=1)
+    s.add_argument("--limit", type=int, default=0, help="only the first N videos (a smoke test)")
+    t = sub.add_parser("table", help="the runs beside the control, on the windows all share")
+    t.add_argument("runs", type=Path, nargs="+")
+    t.add_argument("--control", type=Path, required=True)
+    t.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+
+    if args.cmd == "boxes":
+        fresh(args.out)
+        todo, recs, have = pick(args.mcd, args.people)
+        with pool(args.workers) as p:
+            futs = [p.submit(find_boxes, video_path(args.mcd, pid, st), args.out / f"{pid}_{st}.npz") for pid, st in todo]
+            info = []
+            for k, f in enumerate(futs):
+                info.append(f.result())
+                if k % 20 == 0:
+                    print(f"{k + 1}/{len(todo)} videos", flush=True)
+        (args.out / "boxes.json").write_text(json.dumps({"people_seed7": args.people, "videos": len(todo),
+                                                         "videos_missing": len(recs) - len(have), "per_video": info}, indent=1) + "\n")
+    elif args.cmd == "score":
+        fresh(args.out)
+        meta = json.loads((args.boxes / "boxes.json").read_text())
+        todo = sorted(tuple(Path(v["video"]).stem.replace("_IriunWebcam", "").split("_")) for v in meta["per_video"])
+        if args.limit:
+            todo = todo[:args.limit]
+        import importlib.util
+        wpath = Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model)
+        rows = []
+        with pool(args.workers, load_model, (args.model,)) as p:
+            futs = [p.submit(score_video, args.mcd, args.boxes, pid, st) for pid, st in todo]
+            for k, f in enumerate(futs):
+                rows += f.result()
+                if k % 20 == 0:
+                    print(f"{k + 1}/{len(todo)} videos", flush=True)
+        if not rows:
+            raise SystemExit("no windows scored")
+        extra = {"package": "open-rppg 0.1.1", "weights": wpath.name,
+                 "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
+                 "face_finder": "MediaPipe face mesh 0.10.18 (the control's crop)",
+                 "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),
+                 "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values()))}
+        sc = scores_of(rows, args.model, extra)
+        args.out.mkdir(parents=True, exist_ok=True)
+        with (args.out / "windows.csv").open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        (args.out / "scores.json").write_text(json.dumps(sc, indent=1) + "\n")
+        print(json.dumps(sc, indent=1))
+    else:
+        rows = table(args.runs, args.control)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        for r in rows:
+            print(r)
+
+
+if __name__ == "__main__":
+    main()

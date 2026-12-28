@@ -1,0 +1,122 @@
+"""Tests for score_rppg_zoo_mcd: the boxes kept per frame, the crops cut from them, the zoo model run on them (state
+not carried between videos), the window cutting it shares with score_rppg_mcd, and the table on shared windows.
+
+The zoo model test loads open-rppg's real ME-flow.rlap; it runs inside the script's own environment
+(`uv run --script scripts/score_rppg_zoo_mcd.py` pins it), so it is skipped where `rppg` is not installed."""
+import csv
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+cv2 = pytest.importorskip("cv2")
+from score_rppg_mcd import GRID_HZ, WINDOW_S, cut_windows  # noqa: E402
+import score_rppg_zoo_mcd as z  # noqa: E402
+
+
+def write_video(path: Path, frames: list[np.ndarray], fps: float = 30.0) -> Path:
+    """A lossless AVI (FFV1), so the pixels read back are the pixels written; opencv's raw fourcc 0 does not
+    round-trip them here."""
+    h, w = frames[0].shape[:2]
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"FFV1"), fps, (w, h))
+    for f in frames:
+        vw.write(f[:, :, ::-1].copy())
+    vw.release()
+    return path
+
+
+def test_weight_name_maps_every_zoo_model_and_refuses_others():
+    assert z.weight_name("ME-flow.rlap") == "ME.rlap.weights.h5"
+    assert z.weight_name("PhysNet.pure") == "physnet.pure.weights.h5"
+    assert z.weight_name("TSCAN.rlap") == "TSCAN.rlap.weights.h5"
+    assert len({z.weight_name(m) for m in z.MODELS}) == len(z.MODELS) == 15  # one weight file each, none shared
+    with pytest.raises(ValueError, match="not one of"):
+        z.weight_name("ME-chunk.rlap")
+
+
+def test_find_boxes_of_a_video_without_a_face_keeps_every_frame_unboxed(tmp_path):
+    pytest.importorskip("mediapipe")
+    rng = np.random.default_rng(0)
+    frames = [rng.integers(0, 255, (48, 64, 3), dtype=np.uint8) for _ in range(12)]
+    info = z.find_boxes(write_video(tmp_path / "v.avi", frames), tmp_path / "b" / "v.npz")
+    d = np.load(tmp_path / "b" / "v.npz")
+    assert info["frames"] == len(d["box"]) == len(frames) and info["before_first_face"] == len(frames)
+    assert (d["box"] == -1).all() and not d["found"].any() and info["without_face"] == len(frames)
+
+
+def test_crops_from_boxes_cut_each_frame_by_its_own_box_and_skip_unboxed(tmp_path):
+    rng = np.random.default_rng(1)
+    frames = [rng.integers(0, 255, (48, 64, 3), dtype=np.uint8) for _ in range(6)]
+    video = write_video(tmp_path / "v.avi", frames)
+    box = np.array([[-1, -1, -1, -1], [2, 20, 3, 30], [2, 20, 3, 30], [5, 40, 10, 60], [5, 40, 10, 60], [0, 48, 0, 64]],
+                   np.int32)
+    got = list(z.crops_from_boxes(video, box))
+    assert [k for k, _ in got] == [1, 2, 3, 4, 5]
+    for k, img in got:
+        y0, y1, x0, x1 = box[k]
+        assert img.dtype == np.uint8 and np.array_equal(img, frames[k][y0:y1, x0:x1])
+    assert [k for k, _ in z.crops_from_boxes(video, box[:3])] == [1, 2]  # frames past the boxes are dropped
+
+
+def test_cut_windows_finds_the_same_rate_in_a_pulse_and_a_ppg_on_different_clocks():
+    rng = np.random.default_rng(2)
+    t_model = 100.0 + np.cumsum(rng.uniform(0.028, 0.038, 4000))  # uneven frames
+    t_ppg = 100.5 + np.arange(0, 125, 0.01)  # 100 Hz, starting later
+    hz = 1.3  # 78 bpm
+    rows = cut_windows("7", "before", np.sin(2 * np.pi * hz * t_model), t_model, 3,
+                       np.sin(2 * np.pi * hz * t_ppg + 1.0), t_ppg, 0)
+    shared = min(t_model[-1], t_ppg[-1]) - max(t_model[0], t_ppg[0])
+    assert len(rows) == int(shared // WINDOW_S) and [r["window"] for r in rows] == list(range(len(rows)))
+    for r in rows:
+        assert abs(r["hr_model"] - 78) < 1 and abs(r["hr_truth"] - 78) < 1 and r["frames_without_face"] == 3
+
+
+def test_cut_windows_of_too_short_a_pulse_gives_none():
+    assert cut_windows("7", "after", np.array([0.1]), np.array([1.0]), 0, np.zeros(10), np.arange(10.0), 0) == []
+
+
+def write_run(d: Path, model: str, rows: list[tuple]) -> Path:
+    d.mkdir(parents=True)
+    with (d / "windows.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["person", "step", "window", "hr_model", "hr_truth"])
+        w.writerows(rows)
+    (d / "scores.json").write_text(json.dumps({"model": model}))
+    return d
+
+
+def test_table_scores_every_run_on_the_windows_all_share_best_first(tmp_path):
+    base = [(p, s, k, None, 60 + 10 * (s == "after") + int(p)) for p in ("1", "2", "3") for s in ("before", "after")
+            for k in range(2)]
+    ctrl = write_run(tmp_path / "c", "ME-rPPG", [(p, s, k, t + 4, t) for p, s, k, _, t in base])
+    good = write_run(tmp_path / "g", "Good", [(p, s, k, t + 1, t) for p, s, k, _, t in base if (p, k) != ("3", 1)])
+    bad = write_run(tmp_path / "b", "Bad", [(p, s, k, t - 9, t) for p, s, k, _, t in base])
+    rows = z.table([bad, good], ctrl)
+    assert [r["model"] for r in rows] == ["Good", "ME-rPPG", "Bad"]
+    assert {r["windows"] for r in rows} == {len(base) - 2}  # person 3's second windows lack in Good: out of all three
+    by = {r["model"]: r for r in rows}
+    assert by["Good"]["mae"] == 1 and by["Bad"]["bias"] == -9 and by["ME-rPPG"]["control"] and not by["Good"]["control"]
+    assert by["Good"]["within_5_bpm"] == 1 and by["Bad"]["within_5_bpm"] == 0
+
+
+def test_zoo_pulse_starts_each_video_afresh_and_times_its_samples():
+    """A stateful zoo model (ME) given the same frames twice must give the same pulse twice: state carried over from
+    the first video would change the second. Samples run on the zoo's 30 Hz clock from the first frame's time."""
+    pytest.importorskip("rppg")
+    z.load_model("ME-flow.rlap")
+    rng = np.random.default_rng(3)
+    n = 300
+    times = 5000.0 + np.cumsum(rng.uniform(0.030, 0.037, n))
+    green = (120 + 6 * np.sin(2 * np.pi * 1.2 * (times - times[0]))).astype(np.uint8)
+    face = [np.dstack([np.full((60, 50), 170, np.uint8), np.full((60, 50), g, np.uint8), np.full((60, 50), 110, np.uint8)])
+            for g in green]
+    p1, t1 = z.zoo_pulse(times, enumerate(face))
+    p2, t2 = z.zoo_pulse(times, enumerate(face))
+    assert len(p1) > 0 and np.array_equal(p1, p2) and np.array_equal(t1, t2)
+    assert t1[0] == times[0] and np.allclose(np.diff(t1), 1 / 30)
+    assert abs(len(p1) - (times[-1] - times[0]) * 30) <= 2  # frames put on the 30 Hz clock, filled or skipped
+    empty = z.zoo_pulse(times, iter([]))
+    assert len(empty[0]) == 0 and len(empty[1]) == 0

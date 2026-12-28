@@ -60,8 +60,10 @@ def rmssd(x: np.ndarray, fs: float) -> float | None:
     return float(np.sqrt(np.mean(d ** 2))) if len(d) >= 8 else None
 
 
-def face_crops(video: Path):
-    """Yield (36x36x3 float32 RGB crop, found) per frame, as ME-rPPG's main.py crops (with one face mesh)."""
+def face_boxes(video: Path, every_frame: bool = False):
+    """Yield (RGB uint8 frame, box, found) per frame from the first face found on: box is (y0, y1, x0, x1) in pixels,
+    the extent of one face mesh's landmarks, as ME-rPPG's main.py finds it; a frame with no face keeps the last box.
+    With `every_frame`, the frames before the first face are yielded too, with box None."""
     import cv2
     import mediapipe as mp
     cap = cv2.VideoCapture(str(video))
@@ -80,12 +82,24 @@ def face_crops(video: Path):
                 ys = [p.y for p in lm if p.y > 0]
                 h, w = frame.shape[:2]
                 box = (round(min(ys) * h), round(max(ys) * h), round(min(xs) * w), round(max(xs) * w))
-            if box is None:
+            if box is None and not every_frame:
                 continue
-            y0, y1, x0, x1 = box
-            img = rgb[max(y0, 0):y1, max(x0, 0):x1].astype("float32") / 255
-            yield cv2.resize(img, (36, 36), interpolation=cv2.INTER_AREA), found
+            yield rgb, box, found
     cap.release()
+
+
+def crop(rgb: np.ndarray, box: tuple[int, int, int, int]) -> np.ndarray:
+    """The box's pixels of an RGB frame, a box edge above or left of the frame clipped to it."""
+    y0, y1, x0, x1 = box
+    return rgb[max(y0, 0):y1, max(x0, 0):x1]
+
+
+def face_crops(video: Path):
+    """Yield (36x36x3 float32 RGB crop, found) per frame, as ME-rPPG's main.py crops (with one face mesh)."""
+    import cv2
+    for rgb, box, found in face_boxes(video):
+        img = crop(rgb, box).astype("float32") / 255
+        yield cv2.resize(img, (36, 36), interpolation=cv2.INTER_AREA), found
 
 
 def pulse(model_dir: Path, video: Path, fs: float):

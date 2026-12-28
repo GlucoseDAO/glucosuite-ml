@@ -148,9 +148,22 @@ def save_pulse(folder: Path, pid: str, step: str, model: list[np.ndarray], truth
 
 def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | None = None,
             detector: Path | None = None) -> list[dict]:
-    frames_idx, frame_t, bad_meta = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
-    ppg, ppg_t, bad_ppg = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
+    frame_t, ppg, ppg_t, bad = recording(mcd, pid, step)
     bvp, kept, missed = pulse_timed(model_dir, mcd / "video" / f"{pid}_IriunWebcam_{step}.avi", frame_t, detector)
+    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad, pulse_dir)
+
+
+def recording(mcd: Path, pid: str, step: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """One phone recording's frame times, fingertip PPG and its times, and the time lines skipped in both files."""
+    _, frame_t, bad_meta = clock(mcd / "meta" / f"{pid}_IriunWebcam_{step}.txt", 0)
+    ppg, ppg_t, bad_ppg = clock(mcd / "ppg" / f"{pid}_{step}.PW", 0)
+    return frame_t, ppg, ppg_t, bad_meta + bad_ppg
+
+
+def cut_windows(pid: str, step: str, bvp: np.ndarray, kept: np.ndarray, missed: int, ppg: np.ndarray,
+                ppg_t: np.ndarray, bad_time_lines: int, pulse_dir: Path | None = None) -> list[dict]:
+    """A model's pulse at times `kept` and the fingertip PPG, both put on the 30 Hz grid over the time they share and
+    cut into whole 30 s windows; each window's heart rate is the Welch peak of each."""
     if len(kept) < 2:
         return []
     start, end = max(kept[0], ppg_t[0]), min(kept[-1], ppg_t[-1])
@@ -160,13 +173,30 @@ def windows(model_dir: Path, mcd: Path, pid: str, step: str, pulse_dir: Path | N
         x = on_grid(kept, bvp, a, a + WINDOW_S)
         g = on_grid(ppg_t, ppg, a, a + WINDOW_S)
         rows.append({"person": pid, "step": step, "window": k, "frames": len(kept), "frames_without_face": missed,
-                     "bad_time_lines": bad_meta + bad_ppg,
+                     "bad_time_lines": bad_time_lines,
                      "hr_model": heart_rate(x, GRID_HZ), "hr_truth": heart_rate(g, GRID_HZ)})
         xs.append(x)
         gs.append(g)
     if pulse_dir is not None:
         save_pulse(pulse_dir, pid, step, xs, gs)
     return rows
+
+
+def pick(mcd: Path, n_people: int = 0) -> tuple[list[tuple[str, str]], list, list]:
+    """The phone recordings to score, (person, step) in order: every person whose video is on disk, or `n_people` of
+    them drawn by seed 7, both steps each; also every phone recording db.csv lists and those on disk."""
+    with (mcd / "db.csv").open() as f:
+        recs = sorted({(r["patient_id"], r["step"]) for r in csv.DictReader(f) if r["camera"] == "IriunWebcam"})
+    have = [(p, s) for p, s in recs if (mcd / "video" / f"{p}_IriunWebcam_{s}.avi").is_file()]
+    if len(have) < len(recs):
+        print(f"{len(recs) - len(have)} of {len(recs)} phone videos not downloaded: scored without them", flush=True)
+    people = sorted({p for p, _ in have})
+    if n_people:
+        people = sorted(random.Random(7).sample(people, min(n_people, len(people))))
+    todo = [(p, s) for p, s in have if p in set(people)]
+    if not todo:
+        raise SystemExit(f"no phone videos under {mcd}/video")
+    return todo, recs, have
 
 
 def rise(rows: list[dict]) -> dict:
@@ -198,17 +228,7 @@ def main():
     args = parser.parse_args()
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"{args.out} is not empty: write a new version, never over one a run reads")
-    with (args.mcd / "db.csv").open() as f:
-        recs = sorted({(r["patient_id"], r["step"]) for r in csv.DictReader(f) if r["camera"] == "IriunWebcam"})
-    have = [(p, s) for p, s in recs if (args.mcd / "video" / f"{p}_IriunWebcam_{s}.avi").is_file()]
-    if len(have) < len(recs):
-        print(f"{len(recs) - len(have)} of {len(recs)} phone videos not downloaded: scored without them", flush=True)
-    people = sorted({p for p, _ in have})
-    if args.people:
-        people = sorted(random.Random(7).sample(people, min(args.people, len(people))))
-    todo = [(p, s) for p, s in have if p in set(people)]
-    if not todo:
-        raise SystemExit(f"no phone videos under {args.mcd}/video")
+    todo, recs, have = pick(args.mcd, args.people)
     from concurrent.futures import ProcessPoolExecutor
     rows = []
     with ProcessPoolExecutor(args.workers) as pool:
