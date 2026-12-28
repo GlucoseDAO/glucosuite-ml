@@ -2463,3 +2463,48 @@ salads clearly better. The models may remember the chains' published figures, wh
 DeepSeek gave no number for 121 items (its 16,000 tokens went to thinking); those count as missing for it, and its
 paired figure uses only the items it answered. Cost: Qwen4 0.42 USD, DeepSeek 6.17 USD. Not scored: pricing an
 ingredient list with Nutrition5k's table (a name gives no grams) and our own food models (they read photos).
+
+## Two pulse foundation models on a watch's atrial fibrillation (runner, 2026-12-28; Anton's 655785018)
+
+PaPaGei-S (Nokia Bell Labs, weights from https://zenodo.org/records/13983110, no licence stated, so open, D4; the
+builder's download) and AnyPPG (https://github.com/Ngk03/AnyPPG, no licence file; gluco-astra's verified copy), each
+frozen, with a logistic probe on its embedding, on RM11's task: AF against the rest in PulseWatch's 30 s segments of
+50 Hz watch PPG, the same 5 folds by person, threshold and 1,000-draw person bootstrap as `rm11_af_score.py`.
+Neither trained on PulseWatch (PaPaGei-S: VitalDB, MIMIC-III, MESA; AnyPPG: CFS, HSP, MC-MED, MESA, PulseDB). The
+controls were recomputed in the same run and match RM11 exactly (job 6779741, code `eb0f7df`), so the folds are the
+same.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-28 15:40 | `ppg_encoder_af.py embed`: both encoders, authors' code pinned in `vendor/`, all 168,269 segments | 7058447 `gml-run-ppg-encoder-af-embed`, gpu9 (2080 Ti), 12 min | `8f62b2a` | done; 12 tests passed |
+| 2026-12-28 17:10 | `ppg_encoder_af.py score`: probes and controls | 7058460 `gml-run-ppg-encoder-af-score`, compute node11, 16 cores, 15 min (an hour queued at the CPU cap) | `8f62b2a` | done |
+
+Result on RM11's 158,029 segments with usable beats (`results/pulsewatch-af-encoders-v1/`), 95 % intervals over
+people:
+
+| Method | AUROC | Sensitivity | Specificity | PAC/PVC called AF |
+|---|---|---|---|---|
+| never AF | 0.500 | 0 | 1 | 0 |
+| Shannon entropy alone (RM11) | 0.944 [0.921, 0.963] | 0.926 | 0.842 | 0.24 |
+| LightGBM, all beat features (RM11) | 0.982 [0.973, 0.990] | 0.946 | 0.944 | 0.18 |
+| PaPaGei-S, frozen, probe | 0.851 [0.789, 0.901] | 0.779 | 0.787 | 0.70 |
+| AnyPPG, frozen, probe | 0.992 [0.983, 0.998] | 0.980 [0.965, 0.990] | 0.955 [0.910, 0.985] | 0.36 |
+
+Paired against Shannon entropy on the same draws: AnyPPG +0.048 [+0.029, +0.070], LightGBM +0.038 [+0.023, +0.057],
+PaPaGei-S -0.093 [-0.161, -0.043]. AnyPPG against LightGBM was not computed paired, so which of the two is better is
+not shown. On all 168,269 segments, the ones without readable beats included, AnyPPG gives AUROC 0.994 [0.988,
+0.999] and calls 18 % of extra beats AF; PaPaGei-S 0.859.
+
+Trial check, since AF sits mostly in trial 4xx. AUROC within each trial:
+
+| Trial | AF segments | Shannon | LightGBM | PaPaGei-S | AnyPPG |
+|---|---|---|---|---|---|
+| 0xx | 168 | 0.962 | 0.989 | 0.944 | 0.991 |
+| 3xx | 148 | 0.929 | 0.924 | 0.691 | 0.996 |
+| 4xx | 23,951 | 0.902 | 0.962 | 0.751 | 0.989 |
+
+The same probe told 4xx people from the rest on normal rhythm only weakly (AUROC 0.66 AnyPPG, 0.53 PaPaGei-S).
+Reading: AnyPPG reads AF from a watch's pulse as rhythm, about as well as our beat-feature model and far ahead of
+PaPaGei-S, which also takes most extra beats for AF. Build notes: each segment's mean is removed before filtering
+(AnyPPG's filter rang at the edges on raw offsets; a test breaks without it); a window is flat below a spread of
+1e-6; the probe uses `alpha=1` since scikit-learn 1.10 deprecated `C`.

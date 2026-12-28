@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Pulse foundation models can be scored on a watch's atrial fibrillation: `scripts/ppg_encoder_af.py` embeds
+  PulseWatch's segments with a frozen encoder (PaPaGei-S, AnyPPG; authors' code pinned) and fits a probe on
+  RM11's folds. AnyPPG reaches AUROC 0.992; PaPaGei-S falls below beat irregularity alone.
 - MenuStat, a US restaurant menu table no food model of ours trained on, now scores models that read a dish's
   name: `scripts/food_menustat.py`, with controls that leave the item's own chain out. Two text models beat the
   category median on the typical item, but not on the mean, because servings in the name are unclear.

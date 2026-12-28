@@ -141,7 +141,8 @@
           "licence_on_zenodo": "none named"
         }
       },
-      "may_suggest": "fine: code BSD-3-Clause-Clear, weights with no licence stated, so open source (D4); show the author"
+      "may_suggest": "fine: code BSD-3-Clause-Clear, weights with no licence stated, so open source (D4); show the author",
+      "measured_by_us": "frozen, a logistic probe on top, atrial fibrillation from a watch's 50 Hz PPG (PulseWatch, 106 people, 30 s segments, 5 folds by person; glucosuite-ml's runner, 2026-12-28, jobs 7058447 and 7058460, code 8f62b2a): AUROC 0.851 [0.789, 0.901], below beat-irregularity's Shannon entropy alone (0.944) by 0.093 [0.043, 0.161], and it calls 70 % of extra beats AF"
     },
     {
       "field": "ppg",
@@ -181,7 +182,8 @@
           "weights_bytes": 16375441
         }
       },
-      "may_suggest": "fine: no licence stated, so open source (D4); the authors' checkpoint is in their GitHub repository, verified 2026-12-28"
+      "may_suggest": "fine: no licence stated, so open source (D4); the authors' checkpoint is in their GitHub repository, verified 2026-12-28",
+      "measured_by_us": "frozen, a logistic probe on top, atrial fibrillation from a watch's 50 Hz PPG (PulseWatch, 106 people, 30 s segments, 5 folds by person; glucosuite-ml's runner, 2026-12-28, jobs 7058447 and 7058460, code 8f62b2a): AUROC 0.992 [0.983, 0.998], above Shannon entropy alone by 0.048 [0.029, 0.070], beside LightGBM on beat features 0.982 (not tested paired); 0.99 within every trial, so it reads rhythm, not the trial"
     },
     {
       "field": "ppg",
