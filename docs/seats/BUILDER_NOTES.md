@@ -725,3 +725,16 @@ about. The rule is only about a source that states no licence; a licence nobody 
 Three seats took Anton's request at the same minute. The split that held: glucowatch's gluco-astra fetched the
 pulse models, the runner takes every measurement, and this seat keeps the downloads and the survey rows. It
 cost one duplicated download of PaPaGei before we spoke, which is the cheap version of that mistake.
+
+## The base changed with the kit's v0.8.27 (28 December, read as this seat's adversary)
+
+Two rules moved. A step a client's safeguard refuses must not be re-run through another runtime, another script or
+another client; a seat whose own brief already allows that step may be asked to take it. And after such a refusal,
+a first flag from a different model still earns one handoff, with the successor started on the model the seat table
+declares.
+
+Neither breaks anything this seat does. The one place to watch: Anton's standing correction of 22 December says a
+blocked step is announced at once and the seat looks for another allowed way, naming a script or Codex as examples.
+Read together, these mean a seat may route a step to someone whose rules permit it, and may never launder the same
+refusal through a different runtime of its own. That reading is worth keeping in mind before the next refusal, not
+worth Anton's attention now.
