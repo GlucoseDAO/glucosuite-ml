@@ -205,6 +205,32 @@ def check_url(url: str, get=fetch) -> dict:
     return result
 
 
+CARRIED = ("weights", "weight_files", "weights_in", "weights_bytes", "onnx", "github", "zenodo", "files",
+           "licence_on_hub", "licence_on_zenodo", "last_modified")
+
+
+def keep_what_was_known(before: dict | None, after: dict) -> tuple[dict, int]:
+    """Carry a link's last known facts into a check whose forge would not answer, and say they were carried.
+
+    GitHub answers sixty callers an hour without a token, and a run that meets the limit learns nothing about
+    those repositories. Writing that back would erase real knowledge and read, next month, as weights that
+    vanished. So the earlier facts are kept, with `carried_from` naming the day they were read.
+    """
+    carried = 0
+    for key in ("url", "weights_url"):
+        was, now = (before or {}).get(key), after.get(key)
+        if not isinstance(was, dict) or not isinstance(now, dict):
+            continue
+        if "weights" in now or "weights" not in was:
+            continue
+        for fact in CARRIED:
+            if fact in was:
+                now[fact] = was[fact]
+        now["carried_from"] = (before or {}).get("date", "an earlier check")
+        carried += 1
+    return after, carried
+
+
 def check_row(row: dict, get=fetch) -> dict:
     checked = {"date": date.today().isoformat()}
     for key in ("url", "weights_url"):
@@ -341,14 +367,15 @@ def main() -> int:
         if not breaches:
             print(f"all {len(rows)} rows: none is held back for a licence it does not state", flush=True)
         return 1 if breaches else 0
-    moved, checked_now = [], 0
+    moved, checked_now, carried = [], 0, 0
     for row in rows:
         if args.only and row.get("field") != args.only:
             continue
         if args.name and not any(want.lower() in str(row.get("name", "")).lower() for want in args.name):
             continue
         before = row.get("checked")
-        row["checked"] = check_row(row)
+        row["checked"], carried_here = keep_what_was_known(before, check_row(row))
+        carried += carried_here
         checked_now += 1
         lines = row_changes(before, row["checked"])
         if lines:
@@ -357,6 +384,9 @@ def main() -> int:
         print(f"{row.get('field', '?'):12} {row.get('name', '?')[:44]:44} {main_check.get('state', 'no link'):16} "
               f"{main_check.get('weights', ''):10} {'onnx' if main_check.get('onnx') else '':4} {row['checked'].get('licence_differs', '')}", flush=True)
     Path(args.out or path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    if carried:
+        print(f"{carried} link(s) could not be asked this run, most likely the forge's limit for callers without a "
+              f"token; what the last check knew about them was kept and marked carried_from", flush=True)
     text = report_text(moved, checked_now)
     print("\n" + text, flush=True)
     if args.changes:

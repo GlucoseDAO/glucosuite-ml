@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- A survey run that cannot reach a forge no longer erases what the last run knew. GitHub answers sixty callers
+  an hour without a token, and three runs in one afternoon met that limit: thirty-seven rows came back with
+  their weights unknown, which written back would read next month as weights that vanished. Those facts are
+  now carried forward, each marked with the day it was read, and the run says aloud how many links it could
+  not ask.
+
 - The survey's link checker was calling pages empty that are not. It knew Hugging Face and GitHub and nothing
   else, so a Zenodo record read as having no weights, a pickled scikit-learn pipeline did not count as a model,
   and checkpoints shipped as one archive were invisible. All three now count, each with tests, and a wrongly

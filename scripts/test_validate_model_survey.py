@@ -68,6 +68,39 @@ class HubChecks(unittest.TestCase):
         self.assertNotIn("weights", result)
 
 
+class ARunThatCouldNotAskKeepsWhatWasKnown(unittest.TestCase):
+    """GitHub answers sixty callers an hour without a token; a refused run must not erase real knowledge."""
+
+    def test_the_earlier_facts_are_carried_and_marked(self):
+        before = {"date": "2026-12-26", "url": {"url": "https://github.com/a/b", "state": "reachable",
+                                                "weights": "yes", "weight_files": [".pt"], "onnx": False,
+                                                "weights_bytes": 99, "github": "a/b"}}
+        after = {"date": "2026-12-28", "url": {"url": "https://github.com/a/b", "state": "reachable", "http": 200}}
+        kept, carried = survey.keep_what_was_known(before, after)
+        self.assertEqual(carried, 1)
+        self.assertEqual((kept["url"]["weights"], kept["url"]["weight_files"]), ("yes", [".pt"]))
+        self.assertEqual(kept["url"]["carried_from"], "2026-12-26")
+
+    def test_an_answered_check_is_left_as_it_came(self):
+        before = {"date": "2026-12-26", "url": {"weights": "yes", "weight_files": [".pt"]}}
+        after = {"date": "2026-12-28", "url": {"weights": "none found", "weight_files": []}}
+        kept, carried = survey.keep_what_was_known(before, after)
+        self.assertEqual((carried, kept["url"]["weights"]), (0, "none found"))
+        self.assertNotIn("carried_from", kept["url"])
+
+    def test_a_link_nobody_ever_read_carries_nothing(self):
+        after = {"date": "2026-12-28", "url": {"url": "https://example.org", "state": "reachable"}}
+        self.assertEqual(survey.keep_what_was_known(None, after)[1], 0)
+        self.assertEqual(survey.keep_what_was_known({"date": "2026-12-26", "url": {"state": "reachable"}}, after)[1], 0)
+
+    def test_carrying_leaves_the_change_report_silent(self):
+        before = {"date": "2026-12-26", "url": {"state": "reachable", "http": 200, "weights": "yes",
+                                                "weight_files": [".pt"], "onnx": False}}
+        after = {"date": "2026-12-28", "url": {"state": "reachable", "http": 200}}
+        kept, _ = survey.keep_what_was_known(before, after)
+        self.assertEqual(survey.row_changes(before, kept), [])
+
+
 class WhatCountsAsASavedModel(unittest.TestCase):
     def test_the_usual_weight_files(self):
         for name in ("model.onnx", "a/b/model.safetensors", "papagei_s.pt", "pipeline.joblib", "fit.pkl"):
