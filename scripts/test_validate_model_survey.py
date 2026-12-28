@@ -57,10 +57,79 @@ class HubChecks(unittest.TestCase):
         self.assertEqual(survey.check_hub("models", "a/b", get=hub({}, 404))["state"], "not found")
         self.assertEqual(survey.check_hub("models", "a/b", get=hub({}, 0))["state"], "unreachable")
 
+    def test_a_pickled_pipeline_is_a_model_the_page_holds(self):
+        result = survey.check_hub("models", "a/b", get=hub({"siblings": [{"rfilename": "stress_pipeline.joblib", "size": 900_000},
+                                                                         {"rfilename": "README.md", "size": 10}]}))
+        self.assertEqual((result["weights"], result["weight_files"]), ("yes", [".joblib"]))
+
     def test_dataset_counts_data_files(self):
         result = survey.check_hub("datasets", "a/b", get=hub({"siblings": [{"rfilename": "train.parquet"}, {"rfilename": "README.md"}]}))
         self.assertEqual((result["state"], result["data_files"]), ("public", 1))
         self.assertNotIn("weights", result)
+
+
+class WhatCountsAsASavedModel(unittest.TestCase):
+    def test_the_usual_weight_files(self):
+        for name in ("model.onnx", "a/b/model.safetensors", "papagei_s.pt", "pipeline.joblib", "fit.pkl"):
+            self.assertTrue(survey.is_weights(name), name)
+
+    def test_an_archive_that_names_its_contents(self):
+        for name in ("pulseppg_model_weights.zip", "checkpoints.tar.gz", "PRETRAINED_CKPT.7z"):
+            self.assertTrue(survey.is_weights(name), name)
+
+    def test_anything_else_is_not_a_model(self):
+        for name in ("README.md", "figures.zip", "data.tar.gz", "paper.pdf", "results.csv"):
+            self.assertFalse(survey.is_weights(name), name)
+
+
+class ZenodoRecords(unittest.TestCase):
+    """A paper's weights often sit on Zenodo, where pinging the page says nothing about them."""
+
+    def record(self, answer, status=200):
+        return lambda url, method="GET", timeout=40: (status, json.dumps(answer).encode())
+
+    def test_the_record_number_is_read_from_every_shape_of_link(self):
+        for link in ("https://zenodo.org/records/13983110", "https://zenodo.org/record/13983110",
+                     "https://www.zenodo.org/records/13983110", "https://zenodo.org/doi/10.5281/zenodo.13983110"):
+            self.assertEqual(survey.ZENODO.match(link).group(1), "13983110", link)
+        self.assertIsNone(survey.ZENODO.match("https://github.com/a/b"))
+        self.assertEqual(survey.check_zenodo("https://github.com/a/b"), {})
+
+    def test_checkpoints_are_counted_with_their_size(self):
+        result = survey.check_zenodo("https://zenodo.org/records/1", get=self.record(
+            {"metadata": {"license": {"id": "cc-by-4.0"}},
+             "files": [{"key": "model_s.pt", "size": 20}, {"key": "model_p.pt", "size": 30}, {"key": "notes.md", "size": 5}]}))
+        self.assertEqual((result["files"], result["weights"], result["weights_bytes"]), (3, "yes", 50))
+        self.assertEqual((result["weight_files"], result["weights_in"], result["onnx"]), ([".pt"], ["zenodo"], False))
+        self.assertEqual(result["licence_on_zenodo"], "cc-by-4.0")
+
+    def test_a_record_naming_no_licence_says_so(self):
+        result = survey.check_zenodo("https://zenodo.org/records/1", get=self.record(
+            {"metadata": {"license": None}, "files": [{"key": "weights.onnx", "size": 9}]}))
+        self.assertEqual(result["licence_on_zenodo"], "none named")
+        self.assertTrue(result["onnx"])
+
+    def test_a_record_of_papers_only_holds_no_weights(self):
+        result = survey.check_zenodo("https://zenodo.org/records/1", get=self.record(
+            {"metadata": {}, "files": [{"key": "paper.pdf", "size": 9}]}))
+        self.assertEqual((result["files"], result["weights"], result["weights_bytes"]), (1, "none found", None))
+
+    def test_an_answer_zenodo_did_not_give_is_not_read_as_an_empty_record(self):
+        self.assertEqual(survey.check_zenodo("https://zenodo.org/records/1", get=self.record({}, 500)), {})
+        self.assertEqual(survey.check_zenodo("https://zenodo.org/records/1", get=self.record({}, 0)), {})
+        half = lambda url, method="GET", timeout=40: (200, b'{"files": [{"key": "a.pt"')
+        self.assertEqual(survey.check_zenodo("https://zenodo.org/records/1", get=half), {})
+
+    def test_a_zenodo_link_in_a_row_reports_its_weights(self):
+        answer = self.record({"metadata": {"license": {"id": "cc-by-4.0"}}, "files": [{"key": "m.pt", "size": 7}]})
+        checked = survey.check_url("https://zenodo.org/records/13983110", get=answer)
+        self.assertEqual((checked["state"], checked["weights"], checked["zenodo"]), ("reachable", "yes", "13983110"))
+
+    def test_a_zenodo_licence_that_moved_is_said_in_the_report(self):
+        before = {"url": "https://zenodo.org/records/1", "state": "reachable", "licence_on_zenodo": "none named"}
+        after = {"url": "https://zenodo.org/records/1", "state": "reachable", "licence_on_zenodo": "cc-by-nc-4.0"}
+        self.assertEqual(survey.link_changes(before, after),
+                         ["Zenodo records the licence as cc-by-nc-4.0, and recorded none named"])
 
 
 class Licences(unittest.TestCase):

@@ -4,6 +4,16 @@ Newest first.
 
 ## Unreleased
 
+- The survey's link checker was calling pages empty that are not. It knew Hugging Face and GitHub and nothing
+  else, so a Zenodo record read as having no weights, a pickled scikit-learn pipeline did not count as a model,
+  and checkpoints shipped as one archive were invisible. All three now count, each with tests, and a wrongly
+  empty page can no longer pass as a model nobody released. `--name TEXT` re-checks only the rows whose name
+  holds that text. Six rows are corrected from what was read at the source on 28 December: the PaPaGei
+  checkpoints and the AnyPPG checkpoint exist, open-rppg ships fifteen weight files in its PyPI wheel, the Hub
+  stress pipeline does hold a model, FitRec's page forbids redistribution and commercial use, and LifeSnaps is
+  held back by restricted access rather than by any licence. The PaPaGei checkpoints and the MenuStat nutrition
+  table are on the cluster with manifests; measuring them is the runner's.
+
 - Fifteen rows of the model survey were refusing to suggest a model because its page names no licence. Anton
   decided the opposite twice, on 11 and 27 December: a source that states no licence is used as open source.
   Each of those rows now gives its real reason instead. Most of them have no weights for anyone to download,

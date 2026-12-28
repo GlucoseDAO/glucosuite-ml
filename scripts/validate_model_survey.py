@@ -6,7 +6,7 @@
 """Check what docs/model-survey.json says is available: ask the Hugging Face Hub and each link directly.
 
     uv run scripts/validate_model_survey.py [docs/model-survey.json] [--out FILE] [--only FIELD]
-                                            [--changes REPORT.md] [--licence-rule]
+                                            [--changes REPORT.md] [--name TEXT] [--licence-rule]
 
 For each row it looks at `url` and `weights_url`. A Hugging Face repository is asked through the Hub's public
 API: does it exist, is it private or gated, which licence does the Hub record, which weight files it holds
@@ -38,9 +38,13 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-WEIGHTS = (".onnx", ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".tflite", ".gguf", ".h5", ".pb", ".mlmodel")
+# What a saved model looks like on a page. The pickled kinds (.joblib, .pkl, .sav) are how a scikit-learn
+# pipeline ships, and a page holding one does hold a model, whatever we then decide about running it.
+WEIGHTS = (".onnx", ".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".tflite", ".gguf", ".h5", ".pb", ".mlmodel",
+           ".joblib", ".pkl", ".pickle", ".sav")
 HUB = re.compile(r"https?://huggingface\.co/(datasets/|spaces/)?([\w.\-]+/[\w.\-]+)")
 GITHUB = re.compile(r"https?://github\.com/([\w.\-]+/[\w.\-]+?)(?:\.git)?(?:/tree/([^/]+)/(.+?))?/?$")
+ZENODO = re.compile(r"https?://(?:www\.)?zenodo\.org/(?:records?|doi/10\.5281/zenodo\.)/?(\d+)")
 
 
 def fetch(url: str, method: str = "GET", timeout: int = 40) -> tuple[int, bytes]:
@@ -57,6 +61,23 @@ def fetch(url: str, method: str = "GET", timeout: int = 40) -> tuple[int, bytes]
         return error.code, b""
     except (urllib.error.URLError, TimeoutError, OSError):
         return 0, b""
+
+
+ARCHIVES = (".zip", ".tar", ".tar.gz", ".tgz", ".7z")
+ARCHIVE_SAYS = ("weight", "model", "ckpt", "checkpoint", "pretrain")
+
+
+def is_weights(name: str) -> bool:
+    """True when a file on a page is a saved model, archives included.
+
+    A paper often ships its checkpoints as one zip, and reading only the suffix calls such a page empty: Pulse-PPG
+    keeps a 315 MB `pulseppg_model_weights.zip` on Zenodo, which this survey read as "none found" until 28 December.
+    An archive counts only when its own name says what is inside, so a zip of figures is not read as a model.
+    """
+    low = name.lower()
+    if low.endswith(WEIGHTS):
+        return True
+    return low.endswith(ARCHIVES) and any(word in low for word in ARCHIVE_SAYS)
 
 
 def hub_id(url: str) -> tuple[str, str] | None:
@@ -81,7 +102,7 @@ def check_hub(kind: str, repo: str, get=fetch) -> dict:
     except json.JSONDecodeError:  # a cut or garbled answer: unknown, never "no weights"
         return {"hub": f"{kind}/{repo}", "state": "unknown: the Hub's answer could not be read", "http": status}
     files = info.get("siblings") or []
-    weights = [f for f in files if f.get("rfilename", "").lower().endswith(WEIGHTS)]
+    weights = [f for f in files if is_weights(f.get("rfilename", ""))]
     card = info.get("cardData") or {}
     licence = card.get("license") or next((t.split(":", 1)[1] for t in info.get("tags", []) if t.startswith("license:")), None)
     if isinstance(licence, list):  # a card may name several
@@ -133,11 +154,41 @@ def check_github(url: str, get=fetch) -> dict:
             found += [(e["path"], e.get("size"), where) for e in answer.get("tree", []) if e.get("type") == "blob"]
         else:
             found += [(a["name"], a.get("size"), where) for release in answer for a in release.get("assets", [])]
-    weights = [f for f in found if f[0].lower().endswith(WEIGHTS)]
+    weights = [f for f in found if is_weights(f[0])]
     sizes = [size for _, size, _ in weights if isinstance(size, int) and size > 10_000]
     return {"github": repo, "weights": "yes" if weights else "none found", "weights_in": sorted({w for _, _, w in weights}),
             "weight_files": sorted({Path(name).suffix.lower() for name, _, _ in weights}),
             "onnx": any(name.lower().endswith(".onnx") for name, _, _ in weights), "weights_bytes": sum(sizes) if sizes else None}
+
+
+def check_zenodo(url: str, get=fetch) -> dict:
+    """Files in a Zenodo record, through its public API.
+
+    A Zenodo page is where a paper's weights often sit, and pinging the page says nothing about them, so a
+    record is asked what it holds. {} when Zenodo did not answer, so a record is never reported as empty on a
+    failed call. The licence is as Zenodo records it, and a record that names none says so.
+    """
+    match = ZENODO.match(url or "")
+    if not match:
+        return {}
+    record = match.group(1)
+    status, body = get(f"https://zenodo.org/api/records/{record}")
+    try:
+        answer = json.loads(body) if status == 200 else None
+    except ValueError:
+        answer = None
+    if answer is None:
+        return {}
+    files = [(f.get("key", ""), f.get("size")) for f in answer.get("files", [])]
+    weights = [f for f in files if is_weights(f[0])]
+    sizes = [size for _, size in weights if isinstance(size, int)]
+    licence = ((answer.get("metadata") or {}).get("license") or {})
+    return {"zenodo": record, "files": len(files),
+            "weights": "yes" if weights else "none found", "weights_in": ["zenodo"] if weights else [],
+            "weight_files": sorted({Path(name).suffix.lower() for name, _ in weights}),
+            "onnx": any(name.lower().endswith(".onnx") for name, _ in files),
+            "weights_bytes": sum(sizes) if sizes else None,
+            "licence_on_zenodo": (licence.get("id") if isinstance(licence, dict) else str(licence)) or "none named"}
 
 
 def check_url(url: str, get=fetch) -> dict:
@@ -150,6 +201,7 @@ def check_url(url: str, get=fetch) -> dict:
     result = {"url": url, "state": "reachable" if 200 <= status < 400 else ("unreachable" if status == 0 else "error"), "http": status}
     if result["state"] == "reachable":
         result.update(check_github(url, get=get))
+        result.update(check_zenodo(url, get=get))
     return result
 
 
@@ -165,12 +217,13 @@ def check_row(row: dict, get=fetch) -> dict:
     return checked
 
 
-WATCHED = ("state", "http", "licence_on_hub", "weights", "onnx", "weight_files", "last_modified")
+WATCHED = ("state", "http", "licence_on_hub", "licence_on_zenodo", "weights", "onnx", "weight_files", "last_modified")
 
 SAID = {
     "state": "the repository is {now}, and was {before}",
     "http": "the link answers {now}, and answered {before}",
     "licence_on_hub": "the Hub records the licence as {now}, and recorded {before}",
+    "licence_on_zenodo": "Zenodo records the licence as {now}, and recorded {before}",
     "weights": "its weights read {now}, and read {before}",
     "onnx": "an ONNX file is {now}, and was {before}",
     "weight_files": "the weight files are {now}, and were {before}",
@@ -272,6 +325,8 @@ def main() -> int:
     parser.add_argument("survey", nargs="?", default="docs/model-survey.json")
     parser.add_argument("--out", help="Write here instead of back into the survey file")
     parser.add_argument("--only", help="Check only rows of this field")
+    parser.add_argument("--name", action="append", default=[],
+                        help="Check only rows whose name holds this text, case ignored; may be given more than once")
     parser.add_argument("--changes", help="Write the markdown report of what moved here as well as printing it")
     parser.add_argument("--licence-rule", action="store_true",
                         help="Only check that no row is held back for a licence it does not state; no network")
@@ -289,6 +344,8 @@ def main() -> int:
     moved, checked_now = [], 0
     for row in rows:
         if args.only and row.get("field") != args.only:
+            continue
+        if args.name and not any(want.lower() in str(row.get("name", "")).lower() for want in args.name):
             continue
         before = row.get("checked")
         row["checked"] = check_row(row)

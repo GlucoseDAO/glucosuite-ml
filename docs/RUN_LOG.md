@@ -2396,3 +2396,39 @@ counts 133 analysable players against a target of 320.
 The dashboard calls itself live and its own header reads "updated 2026-11-09", while the game site now shows
 227 players against the 197 the dashboard counts. Every number above is therefore seven weeks old, and both
 Anton and glucowatch's lead were told so rather than letting the figures pass as current.
+
+## What the survey's "no licence" rows were really hiding (builder, 2026-12-28; Anton's 655785018)
+
+Anton read the correction of the fifteen rows and answered: "that fucking reevaluate those decisions and get
+data/model whatever. it was terrible mistakes from them in the past". So each row was taken back to its source,
+and our own link checker turned out to be part of the problem. It knew how to look inside Hugging Face and
+GitHub and nothing else, so three kinds of page read as empty when they were not: a Zenodo record, a page whose
+model is a pickled scikit-learn pipeline, and a page whose checkpoints ship as one archive. All three are now
+read, with tests, and `--name TEXT` re-checks named rows instead of all 130.
+
+What came back, by source, on 28 December:
+
+| source | what it really holds | where it is now |
+|---|---|---|
+| PaPaGei (Zenodo 13983110) | three pulse-model checkpoints, 60 MB, no licence named | `papagei-s-v1`, with digests |
+| MenuStat (New York City open data) | 65,219 menu items, 50,498 with carbohydrates and calories | `menustat-v1`, with digests |
+| Pulse-PPG (Zenodo 17345536) | 315 MB of weights inside `pulseppg_model_weights.zip` | read, not fetched |
+| AnyPPG, open-rppg | checkpoint in the repository; fifteen weight files in the PyPI wheel | fetched by glucowatch/gluco-astra |
+| the stress pipeline on the Hub | one pickled pipeline, and no numbers on its card | left alone |
+
+Two rows moved the other way, which is the part worth remembering. FitRec was recorded as naming no licence;
+its dataset page in fact says academic use only, no redistribution and no commercial use, so it is held to
+those terms, and the row now says so. LifeSnaps was recorded as "restricted, no licence field"; Zenodo names
+no licence, and what actually holds it back is that the record serves no files at all, which is a request to
+make, not a licence to argue about.
+
+Three sources still hold nothing a month after their papers: the step foundation model, the wearable-signal
+foundation model and the night-breathing apnoea model, each checked on its abstract page this afternoon. Three
+GitHub repositories (GlucoLens, MealMeter, the accelerometer-age pipeline) hold code and no weights, their
+readme files read as well as their trees. Those rows say "no weights released: cite only", which was always
+the true obstacle; the licence never was.
+
+The MenuStat table is the most useful thing to come out of this: a nutrition set no food model of ours has
+trained on, which is the owner's standing rule for scoring food models. It is dish names and numbers, not
+photographs, so it scores a model that reads a name, not one that reads a plate. The measurements are the
+runner's, which it has taken.
