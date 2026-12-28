@@ -234,6 +234,9 @@ machine and this project that reading the code does not reveal.
   rewritten, never a one-off script for one fetch or one count. Facts about datasets live in one list that the tools
   read and the docs are made from. The owner, 2026-12-23: "try to make more or less production-based code and avoid
   throw-away scripting".
+- CPU jobs go to `compute` under account `cluster` when `itmz`'s shared 320 cores are full (a pending job moves with
+  `scontrol update JobId=ID Account=cluster`); small GPU work may ask kron-fm for a spare card. The owner, 2026-12-28:
+  "tak with kronfm, maybe it can allocate some small gpus. In terms of cpu threads use cluster if itmz is busy".
 
 ## Seats
 
