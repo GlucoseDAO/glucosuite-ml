@@ -4,6 +4,15 @@ Newest first.
 
 ## Unreleased
 
+- Fifteen rows of the model survey were refusing to suggest a model because its page names no licence. Anton
+  decided the opposite twice, on 11 and 27 December: a source that states no licence is used as open source.
+  Each of those rows now gives its real reason instead. Most of them have no weights for anyone to download,
+  which was always the true obstacle; one PPG model and two datasets are now suggestable; one model is still
+  not suggested, because nothing is measured on its card, and the row says the licence is no obstacle.
+  `validate_model_survey.py --licence-rule` checks the rule in the file without touching the network, and
+  every ordinary run checks it too, so the old habit cannot come back unnoticed. An unread licence is left
+  alone: unread is not absent.
+
 - An issue filed on this repository's GitHub page now reaches the builder seat, which had no watcher for them:
   the seat table gives it the kit's issues watcher. Workshop issues are filed there by students, so one left
   unanswered was invisible to every seat. Checked by running the watcher once: it read the page and found no

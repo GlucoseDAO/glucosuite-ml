@@ -29,6 +29,9 @@ State: `unattended`. Owner: `builder` (rows checked against the Hub and GitHub),
 `docs/model-survey.json` and its page. All 129 links were checked again on 26 December and the run now reports what
 moved since each row's last check (`validate_model_survey.py --changes FILE`); ten rows moved, none of them in a way
 that changes what we may use (run log, "The model survey's links checked again"). Worth repeating about monthly.
+On 28 December fifteen rows that withheld a model for want of a licence were corrected to Anton's decision that
+a source stating no licence is open source, and the run now checks that rule every time
+(`validate_model_survey.py --licence-rule`).
 The food numbers of the run log's three-test table go into it; glucowatch's lead
 collects the trainers' best models by data type (its RM9) and hands the list here.
 

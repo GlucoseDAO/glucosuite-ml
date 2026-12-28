@@ -222,5 +222,64 @@ class TheWholeRunKeepsTheSurvey(unittest.TestCase):
             self.assertIn("1 of 1 rows checked this run moved", out.getvalue())
 
 
+class NoRowIsHeldBackForALicenceItDoesNotState(unittest.TestCase):
+    """D4: a source that names no licence is open source, so that absence is never a reason to withhold."""
+
+    def held(self, said):
+        return survey.held_back_for_missing_licence({"name": "a model", "may_suggest": said})
+
+    def test_withheld_for_an_absent_licence_is_a_breach(self):
+        self.assertTrue(self.held("no licence: do not suggest"))
+        self.assertTrue(self.held("ask first: no licence on its page"))
+        self.assertTrue(self.held("code only: weights carry no licence, do not suggest"))
+        self.assertTrue(self.held("none found, so do not list it"))
+
+    def test_withheld_for_another_reason_is_not(self):
+        self.assertFalse(self.held("no weights released: cite only"))
+        self.assertFalse(self.held("no numbers on its card: do not suggest"))
+        self.assertFalse(self.held("do not list: its terms restrict medical use"))
+        self.assertFalse(self.held("endpoint only"))
+
+    def test_an_unread_licence_is_unknown_and_left_alone(self):
+        self.assertFalse(self.held("licence unread: do not suggest yet"))
+        self.assertFalse(self.held("code only: the weights' licence still to read"))
+
+    def test_saying_the_absence_is_fine_is_not_a_breach(self):
+        self.assertFalse(self.held("fine: no licence stated, so open source (D4); cite the source"))
+        self.assertFalse(self.held("no numbers on its card: do not suggest; its licence is no obstacle "
+                                   "(none stated, so open source, D4)"))
+
+    def test_a_row_with_no_may_suggest_has_nothing_to_check(self):
+        self.assertFalse(survey.held_back_for_missing_licence({"name": "a model"}))
+        self.assertFalse(survey.held_back_for_missing_licence({"name": "a model", "may_suggest": None}))
+
+    def test_the_breaches_are_listed_in_the_survey_order_with_their_reason(self):
+        rows = [{"name": "first", "may_suggest": "no licence: do not suggest"},
+                {"name": "second", "may_suggest": "fine: show the licence and author"},
+                {"name": "third", "may_suggest": "ask first: no licence on its page"}]
+        self.assertEqual(survey.licence_rule_breaches(rows),
+                         ["first: no licence: do not suggest", "third: ask first: no licence on its page"])
+
+    def test_the_survey_we_keep_breaks_no_row(self):
+        rows = json.loads(Path("docs/model-survey.json").read_text())["rows"]
+        self.assertEqual(survey.licence_rule_breaches(rows), [])
+
+    def test_the_check_alone_reads_no_network_and_fails_on_a_breach(self):
+        import contextlib
+        import io
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "survey.json"
+            path.write_text(json.dumps({"rows": [{"name": "a model", "may_suggest": "no licence: do not suggest"}]}))
+            argv = ["validate_model_survey.py", str(path), "--licence-rule"]
+            exploding = lambda *a, **k: self.fail("the licence check asked the network")
+            with unittest.mock.patch.object(survey.sys, "argv", argv), \
+                 unittest.mock.patch.object(survey, "fetch", exploding), \
+                 contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(survey.main(), 1)
+            self.assertIn("which D4 forbids: a model", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
   "title": "GlucoWatch model survey",
   "built": "2026-12-08; 2026-12-09 builder: watch-or-phone rows (runs_on, user_value, testable_here) after the owner's redirect",
   "by": "builder seat; three search agents (sound, camera, phone and watch) plus the PPG trainer's notes; our own glucose models and food runs added by glucosuite-ml's builder, 2026-12-09",
-  "rule": "every number is as its authors report it unless measured_by_us says otherwise; licence_reported is what the page said, not a legal reading; source says whether an agent opened the page; may_suggest groups licence_reported as the correspondence seat set out on 2026-12-08: no model is shipped inside the app, so a licence decides only whether we suggest it and with what warning",
+  "rule": "every number is as its authors report it unless measured_by_us says otherwise; licence_reported is what the page said, not a legal reading; source says whether an agent opened the page; no model is shipped inside the app, so a licence decides only whether we suggest it and with what warning; a source that states no licence is open source and is never held back for that (D4; Anton, 2026-12-11 and again 2026-12-27), while a source that states terms is held to them, and a licence nobody has read yet is unread, not absent",
   "rows": [
     {
       "field": "ppg",
@@ -117,7 +117,7 @@
           "http": 200
         }
       },
-      "may_suggest": "code only: weights carry no licence, do not suggest"
+      "may_suggest": "fine: code BSD-3-Clause-Clear, weights with no licence stated, so open source (D4); show the author"
     },
     {
       "field": "ppg",
@@ -141,7 +141,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "ppg",
@@ -276,7 +276,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "phone-watch",
@@ -324,7 +324,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "phone-watch",
@@ -845,7 +845,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "sound",
@@ -869,7 +869,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "camera",
@@ -942,7 +942,7 @@
           "http": 200
         }
       },
-      "may_suggest": "code only: weights carry no licence, do not suggest"
+      "may_suggest": "fine: code MIT, weights per the paper; the zoo's weight files are not located yet"
     },
     {
       "field": "camera",
@@ -1109,7 +1109,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no weights released: cite only"
     },
     {
       "field": "camera",
@@ -1133,7 +1133,7 @@
           "http": 200
         }
       },
-      "may_suggest": "no licence: do not suggest"
+      "may_suggest": "no model to download: cite only"
     },
     {
       "field": "camera",
@@ -2202,7 +2202,7 @@
       "size": null,
       "verdict": "data",
       "source": "web search by the lead, 2026-12-08; terms read by the correspondence seat on its page, 2026-12-08",
-      "may_suggest": "ask first: no licence on its page",
+      "may_suggest": "fine: no licence stated, so open source (D4); cite the source",
       "checked": {
         "date": "2026-12-26",
         "url": {
@@ -3368,7 +3368,7 @@
       "size": null,
       "verdict": "research only",
       "source": "search snippet only",
-      "may_suggest": "no licence: do not suggest",
+      "may_suggest": "no weights released: cite only",
       "user_value": "activity age gap",
       "testable_here": "NHANES 2011-14 (retrain)",
       "runs_on": "watch (a research-grade wrist logger at 100 Hz)",
@@ -3627,7 +3627,7 @@
       "size": null,
       "verdict": "research only",
       "source": "opened",
-      "may_suggest": "no licence: do not suggest",
+      "may_suggest": "no weights released: cite only",
       "user_value": "how big this meal's spike will be",
       "testable_here": "CGMacros",
       "runs_on": "medical hardware: thigh activPAL; the CGM and food log are phone-side",
@@ -3661,7 +3661,7 @@
       "size": null,
       "verdict": "research only",
       "source": "opened",
-      "may_suggest": "no licence: do not suggest",
+      "may_suggest": "no weights released: cite only",
       "user_value": "passive meal logging",
       "testable_here": "BIG IDEAs, CGMacros",
       "runs_on": "medical hardware: E4",
@@ -3902,7 +3902,7 @@
       "size": null,
       "verdict": "skip",
       "source": "opened",
-      "may_suggest": "no licence: do not suggest",
+      "may_suggest": "no numbers on its card: do not suggest; its licence is no obstacle (none stated, so open source, D4)",
       "user_value": "stress flag (hobby-grade)",
       "testable_here": "needs WESAD",
       "runs_on": "medical hardware: E4 skin conductance",
@@ -4061,7 +4061,7 @@
       "size": null,
       "verdict": "research only, a candidate to score",
       "source": "opened",
-      "may_suggest": "ask first: no licence on its page",
+      "may_suggest": "fine: no licence stated, so open source (D4); cite the authors",
       "user_value": "expected HR for a planned run; fitness trend from HR against pace",
       "testable_here": "needs the FitRec (Endomondo) data, a public download",
       "runs_on": "watch or phone export (Strava, Samsung Health)",

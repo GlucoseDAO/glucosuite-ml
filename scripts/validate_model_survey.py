@@ -6,7 +6,7 @@
 """Check what docs/model-survey.json says is available: ask the Hugging Face Hub and each link directly.
 
     uv run scripts/validate_model_survey.py [docs/model-survey.json] [--out FILE] [--only FIELD]
-                                            [--changes REPORT.md]
+                                            [--changes REPORT.md] [--licence-rule]
 
 For each row it looks at `url` and `weights_url`. A Hugging Face repository is asked through the Hub's public
 API: does it exist, is it private or gated, which licence does the Hub record, which weight files it holds
@@ -20,6 +20,11 @@ Keeping the survey means noticing what moved, so each row's previous `checked` i
 before it is overwritten, and the differences are said in plain words: a model gone gated, a licence the Hub
 now records differently, weights added or taken away. A link the run could not reach says only that; an
 unreachable host is not read as a model that lost its weights.
+
+Every run also checks one rule of the owner's, and `--licence-rule` checks only that one, without touching the
+network: no row may be withheld because its source names no licence. A source that names none is used as open
+source (D4), so the reason for withholding has to be something else, such as weights nobody released. A licence
+nobody has read yet is a different case, left alone: unread is not absent.
 """
 from __future__ import annotations
 
@@ -232,6 +237,27 @@ def row_changes(before: dict | None, after: dict) -> list[str]:
     return lines
 
 
+# Anton's standing decision (D4; his words on 2026-12-11 and again on 2026-12-27, "if something states no licence
+# treat it as opensource"): a source that names no licence is used as open source, so no row may be held back for
+# the licence it does not have. A licence nobody has read yet is unread, not absent, and is left alone.
+WITHHOLDING = ("do not suggest", "do not list", "ask first")
+NO_LICENCE_SAID = ("no licence", "no license", "none stated", "none found", "carry no licence", "carries no licence")
+LICENCE_IS_FINE = "open source"
+
+
+def held_back_for_missing_licence(row: dict) -> bool:
+    """True when a row's may_suggest withholds the model and gives the absent licence as the reason."""
+    said = str(row.get("may_suggest") or "").lower()
+    if LICENCE_IS_FINE in said:
+        return False
+    return any(w in said for w in WITHHOLDING) and any(n in said for n in NO_LICENCE_SAID)
+
+
+def licence_rule_breaches(rows: list[dict]) -> list[str]:
+    """One line per row held back for a licence it does not state, in the survey's own order."""
+    return [f"{row.get('name', '?')}: {row.get('may_suggest')}" for row in rows if held_back_for_missing_licence(row)]
+
+
 def report_text(moved: list[tuple[str, str, str, list[str]]], rows: int) -> str:
     """The change report as markdown, in the order the rows were checked."""
     head = f"# The model survey's links, checked {date.today().isoformat()}\n\n"
@@ -247,10 +273,19 @@ def main() -> int:
     parser.add_argument("--out", help="Write here instead of back into the survey file")
     parser.add_argument("--only", help="Check only rows of this field")
     parser.add_argument("--changes", help="Write the markdown report of what moved here as well as printing it")
+    parser.add_argument("--licence-rule", action="store_true",
+                        help="Only check that no row is held back for a licence it does not state; no network")
     args = parser.parse_args()
     path = Path(args.survey)
     data = json.loads(path.read_text())
     rows = data["rows"] if isinstance(data, dict) else data
+    breaches = licence_rule_breaches(rows)
+    for line in breaches:
+        print(f"held back for a licence it does not state, which D4 forbids: {line}", flush=True)
+    if args.licence_rule:
+        if not breaches:
+            print(f"all {len(rows)} rows: none is held back for a licence it does not state", flush=True)
+        return 1 if breaches else 0
     moved, checked_now = [], 0
     for row in rows:
         if args.only and row.get("field") != args.only:
