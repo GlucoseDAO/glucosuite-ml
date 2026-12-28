@@ -12,9 +12,15 @@ seed 7) and every number so far are in `#glucowatch > carbs and food`.
 
 State: `unattended`. Owner: `builder` (loading across cards), `runner` (the runs). Never the A100s.
 `food_photo_vlm.py --cards N` now spreads the weights over several cards and refuses a load that would spill
-into host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti. Not yet loaded on the cluster, and
-blocked on one question: the standing rule here is one 2080 Ti at a time, which the 8B model fits and the 32B
-does not. Asked of Anton on 27 December; until he answers, only the 8B is run, on one card.
+into host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti. Not yet loaded on the cluster.
+
+The one-card rule no longer blocks it. Anton answered on 28 December, sending us to kron-fm for the cards:
+"tak with kronfm , maybe it can allocate some small gpus". kron-fm holds no claim on the 2080 Ti cards, since
+SLURM does not schedule them and its queue filler simply took every idle one; it has stopped filling gpu4.
+Three cards on gpu4 come free when two of its runs end, about 11 hours after 20:45 CET on 28 December. We
+declined its offer to end those runs early, and declined the single card free tonight, which the camera-pulse
+benchmark needs more. Next step: submit the 32B load across three cards on gpu4 once kron-fm says its runs
+ended, as one job, telling it when the node is free again.
 
 ## RM5 — Training labels from other kitchens
 
