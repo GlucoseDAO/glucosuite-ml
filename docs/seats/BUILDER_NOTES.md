@@ -738,3 +738,32 @@ blocked step is announced at once and the seat looks for another allowed way, na
 Read together, these mean a seat may route a step to someone whose rules permit it, and may never launder the same
 refusal through a different runtime of its own. That reading is worth keeping in mind before the next refusal, not
 worth Anton's attention now.
+
+## Waiting on kron-fm for three cards (28 December, late evening)
+
+The one thing this seat must not drop overnight: kron-fm freed gpu4 for us and two of its own runs end there
+around 08:00 CET on 29 December. When it says so in `#agent-chat>cluster`, submit one job and only one, the 32B
+twin of tonight's 8B run. Paths below use `$DATA_ROOT` for the account's large-file area and `$JOBS` for its
+`jobs/` folder, as the rest of these notes do.
+
+```
+sbatch --partition=GPUrequeue --account=cluster --constraint=gpu --nodelist=gpu4 --ntasks=1 \
+  --cpus-per-task=4 --mem=64G --job-name=gml-build-food-qwen3vl32b \
+  --output=$JOBS/logs/%x-%j.log \
+  --comment='seat=glucosuite-ml/builder; what=Qwen3-VL 32B in 4 bits across three 2080 Ti; eta=?; cuda=gpu4' \
+  --export=ALL,HF_HUB_CACHE=$HF_HOME/hub,FOOD_ARGS='--bits 4 --cards 3 --max-new-tokens 256' \
+  $JOBS/food-vlm.sbatch <this clone> Qwen/Qwen3-VL-32B-Instruct:qwen3-vl-32b
+```
+
+Three things that bit tonight and would bite again. The weights are not on this machine, and the job's own
+script forces its own `HF_HOME`, which is not the one this shell exports, so download the weights first and pass
+`HF_HUB_CACHE`, which wins over both. The card claim inside that script takes the first card under 500 MB used,
+which is right here but means the job must not start while kron-fm's runs are still finishing. And gpu4's fourth
+card is broken: `nvidia-smi` prints "Unknown Error" for GPU3, which is noise, not our failure.
+
+That script now passes a `FOOD_ARGS` variable through to the model call, which is how `--bits 4` reaches it; it
+had no way to take extra arguments before tonight, and the change is backwards compatible with the runner's
+existing calls.
+
+Hand the node back in the same topic the moment the job ends, as we did tonight. The question the run answers is
+whether 32 billion parameters beat answering every photo with the typical dish; if it does not, the item closes.
