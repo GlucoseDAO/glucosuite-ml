@@ -2508,3 +2508,35 @@ Reading: AnyPPG reads AF from a watch's pulse as rhythm, about as well as our be
 PaPaGei-S, which also takes most extra beats for AF. Build notes: each segment's mean is removed before filtering
 (AnyPPG's filter rang at the edges on raw offsets; a test breaks without it); a window is flat below a spread of
 1e-6; the probe uses `alpha=1` since scikit-learn 1.10 deprecated `C`.
+
+## Qwen3-VL 8B in 4 bits on one borrowed 2080 Ti (builder, 2026-12-28; Anton's 655872437)
+
+**A bigger picture-to-food model is much better than the smaller one, and still no better than guessing the
+typical dish.** This was meant only as a load check before the 32-billion model goes across three cards, and it
+answered a harder question on the way.
+
+What ran: `Qwen/Qwen3-VL-8B-Instruct` at 4 bits, job 7058951 on gpu4 card 1, 60 Nutrition5k test dishes, the same
+60 the 2-billion and 4-billion models answered, the same prompt and the same scorer. The card was lent by
+kron-fm, which holds no claim on the 2080 Ti cards and stopped its queue filler on that node; it was handed back
+when the job ended.
+
+| Estimator | Carbohydrate error, mean absolute | Direction against the trivial guess |
+|---|---|---|
+| Always the typical test dish | 12.8 g | the control |
+| Qwen3-VL 8B, 4 bits | 14.5 g | cannot be told apart |
+| Qwen3-VL 4B | 30.7 g | clearly worse |
+| Qwen3-VL 2B | 31.3 g | clearly worse |
+
+The control is the existing one in `food_photo_eval.py`: every dish answered with the mean carbohydrate of the
+test dishes, which uses the test truth and so is the generous version of a trivial guess.
+
+Paired on the same dishes, the 8-billion model beats the 4-billion one by 16.1 g (95 % interval 7.9 to 25.0), so
+the jump with size is real. Against the trivial guess it is 1.7 g worse, with an interval from 1.7 g better to
+5.6 g worse: we cannot tell the two apart. Every model still reads dishes as larger than they are; the bias is
++11 g even at 8 billion.
+
+Timing, which is what the three-card run should be planned around: about twenty minutes to quantize the weights
+on the card, then 2.5 to 3 seconds a photo. The cost is the load, not the answers.
+
+Reading: scaling this family keeps helping and has not yet reached the point of beating a constant. The 32B run
+is therefore worth one job and no more, and it should be judged against the same control, not against the 4B.
