@@ -2476,8 +2476,8 @@ same.
 
 | Started | Run | Job | Code | State |
 |---|---|---|---|---|
-| 2026-12-28 15:40 | `ppg_encoder_af.py embed`: both encoders, authors' code pinned in `vendor/`, all 168,269 segments | 7058447 `gml-run-ppg-encoder-af-embed`, gpu9 (2080 Ti), 12 min | `8f62b2a` | done; 12 tests passed |
-| 2026-12-28 17:10 | `ppg_encoder_af.py score`: probes and controls | 7058460 `gml-run-ppg-encoder-af-score`, compute node11, 16 cores, 15 min (an hour queued at the CPU cap) | `8f62b2a` | done |
+| 2026-12-28 15:08 | `ppg_encoder_af.py embed`: both encoders, authors' code pinned in `vendor/`, all 168,269 segments | 7058447 `gml-run-ppg-encoder-af-embed`, gpu9 (2080 Ti), 12 min | `8f62b2a` | done; 12 tests passed |
+| 2026-12-28 16:31 | `ppg_encoder_af.py score`: probes and controls | 7058460 `gml-run-ppg-encoder-af-score`, compute node11, 16 cores, 15 min (an hour queued at the CPU cap) | `8f62b2a` | done |
 
 Result on RM11's 158,029 segments with usable beats (`results/pulsewatch-af-encoders-v1/`), 95 % intervals over
 people:
