@@ -7,3 +7,11 @@ One dated line a day, the middle memory between the notes and the decisions. Lin
   `asleep` entered the survey; two tools built for the advisory board report, a page-shot tool and a figure of
   every published model against the cheap answer; the Sugar-Sugar site and study dashboard photographed, and
   the dashboard found to be seven weeks stale while calling itself live.
+
+- 2026-12-27: the kit pin taken to v0.8.24; `--cards N` landed for the food photo model, unproven on hardware
+  and waiting on Anton's word about holding three cards; the advisory board report's figures handed over.
+- 2026-12-28: issues on our GitHub page now reach this seat, which had no watcher for them; the survey's
+  fifteen "no licence" rows corrected to Anton's decision and the rule now checked on every pass; he sent them
+  back to their sources, which exposed three blind spots in our own checker (Zenodo, pickled pipelines,
+  checkpoints in an archive), a run that erased what it could not ask, and an hourly limit that no
+  unauthenticated pass can live within; PaPaGei's checkpoints and the MenuStat nutrition table fetched.

@@ -696,3 +696,32 @@ three checked by breaking what they guard.
 Not proven on hardware, and deliberately so: the standing rule is one 2080 Ti at a time, the 8B model fits one
 card in 4 bits and the 32B needs three. Asked of Anton on 27 December (research topic, message 655399016,
 copied to human decisions); the default while he decides is one card and the 8B only, and the runner knows.
+
+## A checker that said "nothing here" too easily (28 December, RM7's builder half)
+
+Anton read the licence correction and sent every one of those rows back to its source: "that fucking
+reevaluate those decisions and get data/model whatever. it was terrible mistakes from them in the past". He
+was right, and the rows were only the surface. Four lessons, each now in code with tests.
+
+**Our checker only knew two kinds of page.** It asked Hugging Face and GitHub and pinged everything else, so a
+Zenodo record read as a page with no weights. That is where papers put their checkpoints: PaPaGei's three
+files and Pulse-PPG's 315 MB archive were both sitting there, recorded by us as nothing to download.
+
+**A model is not always a file called weights.** A scikit-learn pipeline ships as one `.joblib`, and
+checkpoints often ship as one zip. Both read as empty. An archive counts now only when its own name says what
+is inside, so a zip of figures is still not a model.
+
+**A run that cannot ask must not forget.** GitHub answers sixty callers an hour without a token, and three
+passes in one afternoon met the limit: thirty-seven rows came back with their weights unknown. Writing that
+back would have read, next month, as thirty-seven models whose weights had vanished. The last known facts are
+carried forward now and marked with their date. With the machine's own login in `GITHUB_TOKEN` the allowance
+is five thousand, which is what a full pass needs; the monthly command is in the roadmap's survey item.
+
+**Two rows moved against us, and that is the honest part.** FitRec's page does state terms, academic use only
+and no redistribution, so my own morning correction of it was wrong and I reversed it in public. LifeSnaps
+names no licence but serves no files: restricted access, which is a request to make, not a licence to argue
+about. The rule is only about a source that states no licence; a licence nobody has read is still unread.
+
+Three seats took Anton's request at the same minute. The split that held: glucowatch's gluco-astra fetched the
+pulse models, the runner takes every measurement, and this seat keeps the downloads and the survey rows. It
+cost one duplicated download of PaPaGei before we spoke, which is the cheap version of that mistake.
