@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- The survey run can now use the machine's own GitHub login, through `GITHUB_TOKEN` or `GH_TOKEN` in the
+  environment, which raises its hourly allowance from sixty calls to five thousand. The survey asks GitHub
+  about some ninety repositories, so one unauthenticated pass could never finish them. The token is sent to
+  GitHub's API and to nothing else, and is never written to the survey, the report or the screen; a test
+  breaks if it ever goes anywhere but GitHub. Run it as
+  `GITHUB_TOKEN=$(gh auth token) uv run scripts/validate_model_survey.py`.
+
 - A survey run that cannot reach a forge no longer erases what the last run knew. GitHub answers sixty callers
   an hour without a token, and three runs in one afternoon met that limit: thirty-seven rows came back with
   their weights unknown, which written back would read next month as weights that vanished. Those facts are

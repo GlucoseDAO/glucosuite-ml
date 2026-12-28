@@ -68,6 +68,29 @@ class HubChecks(unittest.TestCase):
         self.assertNotIn("weights", result)
 
 
+class TheGithubToken(unittest.TestCase):
+    """Sixty calls an hour without a token is not enough for ninety repositories; the token never leaks."""
+
+    def test_a_token_in_the_environment_is_sent_to_github_only(self):
+        with unittest.mock.patch.dict(survey.os.environ, {"GITHUB_TOKEN": "secret-value"}, clear=False):
+            github = survey.headers_for("https://api.github.com/repos/a/b")
+            hub = survey.headers_for("https://huggingface.co/api/models/a/b")
+            page = survey.headers_for("https://zenodo.org/api/records/1")
+        self.assertEqual(github["Authorization"], "Bearer secret-value")
+        self.assertNotIn("Authorization", hub)
+        self.assertNotIn("Authorization", page)
+
+    def test_gh_token_is_read_too_and_no_token_sends_none(self):
+        with unittest.mock.patch.dict(survey.os.environ, {"GH_TOKEN": "other-value"}, clear=True):
+            self.assertEqual(survey.headers_for("https://api.github.com/repos/a/b")["Authorization"], "Bearer other-value")
+        with unittest.mock.patch.dict(survey.os.environ, {}, clear=True):
+            self.assertNotIn("Authorization", survey.headers_for("https://api.github.com/repos/a/b"))
+
+    def test_every_request_still_names_the_caller(self):
+        with unittest.mock.patch.dict(survey.os.environ, {}, clear=True):
+            self.assertIn("glucowatch", survey.headers_for("https://example.org")["User-Agent"])
+
+
 class ARunThatCouldNotAskKeepsWhatWasKnown(unittest.TestCase):
     """GitHub answers sixty callers an hour without a token; a refused run must not erase real knowledge."""
 

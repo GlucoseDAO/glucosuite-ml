@@ -163,6 +163,22 @@
           "url": "https://arxiv.org/abs/2511.01747",
           "state": "reachable",
           "http": 200
+        },
+        "weights_url": {
+          "url": "https://github.com/Ngk03/AnyPPG",
+          "state": "reachable",
+          "http": 200,
+          "github": "Ngk03/AnyPPG",
+          "weights": "yes",
+          "weights_in": [
+            "tree"
+          ],
+          "weight_files": [
+            ".pt",
+            ".pth"
+          ],
+          "onnx": false,
+          "weights_bytes": 16375441
         }
       },
       "may_suggest": "fine: no licence stated, so open source (D4); the authors' checkpoint is in their GitHub repository, verified 2026-12-28"
@@ -962,6 +978,11 @@
         "date": "2026-12-28",
         "url": {
           "url": "https://kegangwangccnu.github.io/open-rppg/intro.html",
+          "state": "reachable",
+          "http": 200
+        },
+        "weights_url": {
+          "url": "https://pypi.org/project/open-rppg/0.1.1/",
           "state": "reachable",
           "http": 200
         }
@@ -1900,6 +1921,7 @@
             "tree"
           ],
           "weight_files": [
+            ".gz",
             ".onnx"
           ],
           "onnx": true,

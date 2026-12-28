@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -47,13 +48,28 @@ GITHUB = re.compile(r"https?://github\.com/([\w.\-]+/[\w.\-]+?)(?:\.git)?(?:/tre
 ZENODO = re.compile(r"https?://(?:www\.)?zenodo\.org/(?:records?|doi/10\.5281/zenodo\.)/?(\d+)")
 
 
+def headers_for(url: str) -> dict:
+    """The request headers, with a GitHub token from the environment when one is there.
+
+    GitHub answers sixty callers an hour without a token and five thousand with one, and this survey asks it
+    about ninety repositories, so one pass cannot finish unauthenticated. The token is read from GITHUB_TOKEN or
+    GH_TOKEN and never written anywhere: not to the survey file, not to the report, not to the screen. Run it as
+    `GITHUB_TOKEN=$(gh auth token) uv run scripts/validate_model_survey.py` to use the machine's own login.
+    """
+    headers = {"User-Agent": "glucowatch-model-survey"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 def fetch(url: str, method: str = "GET", timeout: int = 40) -> tuple[int, bytes]:
     """HTTP status and body; 0 when the host could not be reached.
 
     A page is read to 4 MB; a Hub API answer to 256 MB, since a dataset with many files lists them all (the Food
     Portion Benchmark's passed 4 MB, and the cut answer was not JSON)."""
     limit = 256_000_000 if url.startswith("https://huggingface.co/api/") else 4_000_000
-    request = urllib.request.Request(url, method=method, headers={"User-Agent": "glucowatch-model-survey"})
+    request = urllib.request.Request(url, method=method, headers=headers_for(url))
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, response.read(limit) if method == "GET" else b""

@@ -31,7 +31,11 @@ moved since each row's last check (`validate_model_survey.py --changes FILE`); t
 that changes what we may use (run log, "The model survey's links checked again"). Worth repeating about monthly.
 On 28 December fifteen rows that withheld a model for want of a licence were corrected to Anton's decision that
 a source stating no licence is open source, and the run now checks that rule every time
-(`validate_model_survey.py --licence-rule`).
+(`validate_model_survey.py --licence-rule`). The same day the checker learnt to read Zenodo records, pickled
+pipelines and checkpoints packed in an archive, to keep what it already knew when a forge will not answer, and
+to use the machine's GitHub login; a monthly pass is run as
+`GITHUB_TOKEN=$(gh auth token) uv run scripts/validate_model_survey.py --changes FILE`, since sixty calls an
+hour cannot cover the ninety repositories the survey names.
 The food numbers of the run log's three-test table go into it; glucowatch's lead
 collects the trainers' best models by data type (its RM9) and hands the list here.
 
