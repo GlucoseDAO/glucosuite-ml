@@ -2543,7 +2543,7 @@ is therefore worth one job and no more, and it should be judged against the same
 
 ## Mistral 5 Nano and Muse Glimmer 1.5 on dish carbohydrates (builder, 2026-12-29; Anton's 656288768)
 
-**A hosted model finally beats guessing the typical dish, and it is Muse Glimmer 1.5.** Anton asked for these two
+**Muse Glimmer 1.5 reads dish carbohydrates about as well as the best hosted models we had already scored, and Mistral 5 Nano does not.** Anton asked for these two
 against what we already have. Both were asked through OpenRouter, on the same 60 Nutrition5k test dishes, with
 the same prompt and the same scorer as every model in the table.
 
@@ -2556,7 +2556,14 @@ the same prompt and the same scorer as every model in the table.
 | Qwen3-VL 4B | 30.7 g | 0.33 | clearly worse |
 
 The control is `food_photo_eval.py`'s own: every dish answered with the mean carbohydrate of the test dishes.
-Paired on the same dishes, Muse Glimmer beats Qwen3-VL 8B by 6.7 g (interval 3.6 to 10.1). Every model still
+Paired on the same dishes, Muse Glimmer beats Qwen3-VL 8B by 6.7 g (interval 3.6 to 10.1).
+
+**Correction, the same day.** This entry first called Muse Glimmer the first model to beat that control. That was
+wrong, and glucowatch/gluco-astra caught it: three hosted models already did, and their saved answers were in the
+folder all along. Rescoring every hosted model that has answers gives Qwen4-35B-A3B 7.5 g, Muse Glimmer 7.9 g,
+DeepSeek V4.1 Flash 8.0 g and GLM-5.3-flash 8.9 g, all under the control's 12.8 g, with Kimi K3.1 Pro at 13.3 g
+and Mistral 5 Nano at 17.7 g above it. Muse Glimmer cannot be told apart from Qwen4 or DeepSeek. The mistake was
+listing only the estimators of the moment instead of every one with answers on disk. Every model still
 overestimates, but Muse Glimmer's bias is 4.6 g against 11.2 g for the 8B and 29.5 g for the 4B. All 60 dishes
 answered by both new models; no call failed.
 
