@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import csv
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -64,3 +65,41 @@ def test_acetada_rows_are_the_onnx_scorers_and_predictions_pair_up(tmp_path, mon
     scores = json.loads((out / "scores.json").read_text())
     assert scores["answered"] == 3 and scores["failed_calls"] == 0
     assert scores["mass"]["no_number"] == 1 and scores["carbs"]["no_number"] == 0
+
+
+def test_draw_keeps_k_per_group_and_the_same_ids_in_either_view():
+    top = [{"id": f"apple{p:03d}({k})", "path": f"T{p}{k}", "mass": p} for p in range(1, 6) for k in range(1, 5)]
+    side = [{**r, "path": "S" + r["path"][1:]} for r in reversed(top)]  # other photos, other order, same ids
+    a = vu.choose(top, per_group=2, group=r"^([a-z_]+\d{3})", seed=0)
+    b = vu.choose(side, per_group=2, group=r"^([a-z_]+\d{3})", seed=0)
+    assert [r["id"] for r in a] == [r["id"] for r in b]
+    per = Counter(r["id"].split("(")[0] for r in a)
+    assert set(per) == {f"apple{p:03d}" for p in range(1, 6)} and set(per.values()) == {2}
+    assert [r["id"] for r in a] == sorted(r["id"] for r in a)
+    assert a != vu.choose(top, per_group=2, group=r"^([a-z_]+\d{3})", seed=1)
+
+
+def test_draw_takes_a_rows_own_group_first_then_a_sample_of_n():
+    rows = [{"id": f"r{i:02d}", "group": f"g{i % 3}"} for i in range(30)]
+    one = vu.choose(rows, per_group=1)
+    assert sorted(r["group"] for r in one) == ["g0", "g1", "g2"]
+    some = vu.choose(rows, sample=7, seed=3)
+    assert len(some) == 7 and len({r["id"] for r in some}) == 7 and some == vu.choose(rows, sample=7, seed=3)
+    assert vu.choose(rows, sample=100) == sorted(rows, key=lambda r: r["id"])  # more than there are: all
+
+
+def test_cached_only_asks_nothing_and_counts_the_photos_with_no_answer(tmp_path, monkeypatch):
+    (tmp_path / "list.csv").write_text("id,path,group,carbs\na,/x/a.jpg,a,10\nb,/x/b.jpg,b,30\nc,/x/c.jpg,c,50\n")
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / f"a.{vu.safe('or:t/m')}.txt").write_text('{"carbs_g": 12}\n')
+    asked = []
+    monkeypatch.setattr(vu, "openrouter", lambda *a: asked.append(a) or '{"carbs_g": 1}')
+    monkeypatch.setattr(vu, "openrouter_key", lambda: "k")
+    monkeypatch.setattr(sys, "argv", ["x", "--dataset", "photo-list", "--root", str(tmp_path), "--model", "t/m",
+                                      "--cache", str(cache), "--out", str(tmp_path / "out"), "--cached-only"])
+    vu.main()
+    scores = json.loads((tmp_path / "out" / "scores.json").read_text())
+    assert asked == [] and scores["answered"] == 1 and scores["not_cached"] == 2
+    assert scores["carbs"]["photos"] == 1 and scores["carbs"]["mae"] == pytest.approx(2.0)
+    assert sorted(p.name for p in cache.iterdir()) == [f"a.{vu.safe('or:t/m')}.txt"]
