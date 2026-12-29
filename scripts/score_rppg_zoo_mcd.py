@@ -138,12 +138,37 @@ def zoo_pulse(times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
     return bvp, t0 + np.arange(len(bvp)) / m.fps
 
 
-def score_video(mcd: Path, boxes: Path, pid: str, step: str) -> list[dict]:
+def score_video(mcd: Path, boxes: Path, pid: str, step: str) -> tuple[list[dict], float]:
+    """One video's windows, and the worker's peak memory so far in GB (its high-water mark, which the job's memory
+    must hold once per worker)."""
+    import resource
     frame_t, ppg, ppg_t, bad = recording(mcd, pid, step)
     d = np.load(boxes / f"{pid}_{step}.npz")
     missed = int((~d["found"] & (d["box"][:, 0] >= 0)).sum())
     bvp, kept = zoo_pulse(frame_t, crops_from_boxes(video_path(mcd, pid, step), d["box"]))
-    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad)
+    peak_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20  # ru_maxrss is in kB on Linux
+    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad), peak_gb
+
+
+def memory_limit_gb(env: dict) -> float | None:
+    """The job's memory in GB as SLURM states it (--mem, or --mem-per-cpu times the cores), None outside a job."""
+    if env.get("SLURM_MEM_PER_NODE"):
+        return int(env["SLURM_MEM_PER_NODE"]) / 1024
+    if env.get("SLURM_MEM_PER_CPU") and env.get("SLURM_CPUS_PER_TASK"):
+        return int(env["SLURM_MEM_PER_CPU"]) * int(env["SLURM_CPUS_PER_TASK"]) / 1024
+    return None
+
+
+def fit_workers(asked: int, limit_gb: float | None, gb_per_worker: float) -> int:
+    """As many workers as asked, cut so that each has `gb_per_worker` of the job's memory (a jax model on the CPU
+    holds a few GB, the Mamba models more: PhysMamba.pure with 16 workers in 48 GB was killed for memory). Refuses
+    when the memory cannot hold even one."""
+    if limit_gb is None:
+        return asked
+    fit = int(limit_gb // gb_per_worker)
+    if fit < 1:
+        raise SystemExit(f"the job's {limit_gb:.0f} GB cannot hold one worker of {gb_per_worker} GB: ask for more memory")
+    return min(asked, fit)
 
 
 def scores_of(rows: list[dict], name: str, extra: dict) -> dict:
@@ -229,6 +254,8 @@ def main():
     s.add_argument("--mcd", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--workers", type=int, default=1)
+    s.add_argument("--gb-per-worker", type=float, default=4.0,
+                   help="memory each worker needs; fewer workers are run when the job's memory holds fewer")
     s.add_argument("--limit", type=int, default=0, help="only the first N videos (a smoke test)")
     t = sub.add_parser("table", help="the runs beside the control, on the windows all share")
     t.add_argument("runs", type=Path, nargs="+")
@@ -258,19 +285,35 @@ def main():
             todo = todo[:args.limit]
         import importlib.util
         wpath = Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model)
-        rows = []
-        with pool(args.workers, load_model, (args.model,)) as p:
+        from concurrent.futures.process import BrokenProcessPool
+        limit = memory_limit_gb(os.environ)
+        workers = fit_workers(args.workers, limit, args.gb_per_worker)
+        if workers < args.workers:
+            print(f"{args.model}: {workers} workers, not {args.workers}: the job's {limit:.0f} GB holds {workers} of "
+                  f"{args.gb_per_worker} GB", flush=True)
+        rows, peak, done = [], 0.0, 0
+        with pool(workers, load_model, (args.model,)) as p:
             futs = [p.submit(score_video, args.mcd, args.boxes, pid, st) for pid, st in todo]
-            for k, f in enumerate(futs):
-                rows += f.result()
-                if k % 20 == 0:
-                    print(f"{k + 1}/{len(todo)} videos", flush=True)
+            try:
+                for k, f in enumerate(futs):
+                    part, gb = f.result()
+                    rows += part
+                    peak, done = max(peak, gb), k + 1
+                    if k % 20 == 0:
+                        print(f"{k + 1}/{len(todo)} videos, worker peak {peak:.1f} GB", flush=True)
+            except BrokenProcessPool:
+                raise SystemExit(f"{args.model}: a worker died without a word after {done} of {len(todo)} videos "
+                                 f"({workers} workers, {args.gb_per_worker} GB each, the job's memory "
+                                 f"{'unknown' if limit is None else f'{limit:.0f} GB'}, worker peak seen "
+                                 f"{peak:.1f} GB). Most often the memory killer: give each worker more "
+                                 f"(--gb-per-worker) or the job more --mem. Nothing was written; a rerun starts over.")
         if not rows:
             raise SystemExit("no windows scored")
         extra = {"package": "open-rppg 0.1.1", "weights": wpath.name,
                  "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
                  "face_finder": "MediaPipe face mesh 0.10.18 (the control's crop)",
                  "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),
+                 "workers": workers, "worker_peak_rss_gb": round(peak, 2),
                  "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values()))}
         sc = scores_of(rows, args.model, extra)
         args.out.mkdir(parents=True, exist_ok=True)

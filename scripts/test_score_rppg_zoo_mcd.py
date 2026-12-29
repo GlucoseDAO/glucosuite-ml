@@ -153,3 +153,18 @@ def test_write_rows_replaces_a_preempted_runs_file_whole(tmp_path):
     z.write_rows(path, [{"person": "2", "step": "after"}])
     with path.open() as f:
         assert list(csv.DictReader(f)) == [{"person": "2", "step": "after"}]
+
+
+def test_memory_limit_reads_either_way_slurm_states_it():
+    assert z.memory_limit_gb({"SLURM_MEM_PER_NODE": "49152"}) == 48
+    assert z.memory_limit_gb({"SLURM_MEM_PER_CPU": "4096", "SLURM_CPUS_PER_TASK": "16"}) == 64
+    assert z.memory_limit_gb({}) is None
+
+
+def test_fit_workers_gives_each_worker_its_memory_and_refuses_when_none_fits():
+    """16 workers of 4 GB in 48 GB was what killed PhysMamba.pure (job 7061331_3): 12 fit, never more than asked."""
+    assert z.fit_workers(16, 48, 4) == 12
+    assert z.fit_workers(16, 200, 10) == 16
+    assert z.fit_workers(8, None, 4) == 8  # outside a job nothing is known, so nothing is cut
+    with pytest.raises(SystemExit, match="cannot hold one worker"):
+        z.fit_workers(4, 3, 4)
