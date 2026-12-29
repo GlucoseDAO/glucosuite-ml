@@ -15,3 +15,6 @@ One dated line a day, the middle memory between the notes and the decisions. Lin
   back to their sources, which exposed three blind spots in our own checker (Zenodo, pickled pipelines,
   checkpoints in an archive), a run that erased what it could not ask, and an hourly limit that no
   unauthenticated pass can live within; PaPaGei's checkpoints and the MenuStat nutrition table fetched.
+- 2026-12-29: Qwen3-VL 8B in 4 bits ran on a 2080 Ti kron-fm lent us: much better than the 4B, level with guessing
+  the typical dish. Found that a `cluster` job on the `compute` partition is accepted and never scheduled, and
+  corrected the rule both CLAUDE.md files had wrong. Kit pin took v0.8.27; the pane still cannot reload itself.
