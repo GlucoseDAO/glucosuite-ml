@@ -2540,3 +2540,29 @@ on the card, then 2.5 to 3 seconds a photo. The cost is the load, not the answer
 
 Reading: scaling this family keeps helping and has not yet reached the point of beating a constant. The 32B run
 is therefore worth one job and no more, and it should be judged against the same control, not against the 4B.
+
+## Mistral 5 Nano and Muse Glimmer 1.5 on dish carbohydrates (builder, 2026-12-29; Anton's 656288768)
+
+**A hosted model finally beats guessing the typical dish, and it is Muse Glimmer 1.5.** Anton asked for these two
+against what we already have. Both were asked through OpenRouter, on the same 60 Nutrition5k test dishes, with
+the same prompt and the same scorer as every model in the table.
+
+| Estimator | Carbohydrate error, mean absolute | Within 10 g | Against the control |
+|---|---|---|---|
+| Muse Glimmer 1.5 (`meta/muse-glimmer-1.5`) | 7.9 g | 0.70 | better by 4.9 g, 95 % interval 2.5 to 7.4 |
+| Always the typical test dish | 12.8 g | — | the control |
+| Qwen3-VL 8B, 4 bits, our own card | 14.5 g | 0.47 | level |
+| Mistral 5 Nano (`mistralai/mistral-5-nano`) | 17.7 g | 0.48 | worse by 4.9 g, interval 11.2 worse to 0.7 better |
+| Qwen3-VL 4B | 30.7 g | 0.33 | clearly worse |
+
+The control is `food_photo_eval.py`'s own: every dish answered with the mean carbohydrate of the test dishes.
+Paired on the same dishes, Muse Glimmer beats Qwen3-VL 8B by 6.7 g (interval 3.6 to 10.1). Every model still
+overestimates, but Muse Glimmer's bias is 4.6 g against 11.2 g for the 8B and 29.5 g for the 4B. All 60 dishes
+answered by both new models; no call failed.
+
+**This run does not meet the owner's major rule.** Nutrition5k is public, so a hosted model may have trained on
+these photos, and a food model is to be judged on nutrition data it never trained on. The number above is a
+reason to test Muse Glimmer properly, not a result to quote. The runner holds that next step.
+
+Collision noted for the record: the runner claimed this work after this seat had started it, and this seat
+finished rather than both running it. The unseen-set version is the runner's.
