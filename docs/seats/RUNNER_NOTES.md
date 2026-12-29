@@ -20,14 +20,16 @@ First seated 2026-12-09, on the cluster login node.
 - One 2080 Ti at a time; check `nvidia-smi` first: glucose-forecasting-metabonet's lead runs many jobs on the 2080 Ti nodes.
 - GPUrequeue under account cluster with only `--constraint=gpu` can land on the A100 nodes (kron-fm/dna-trainer,
   655492062): always pass `--nodelist=gpuN` with N in 1-10, as the job scripts here do.
+- When itmz's 320 cores are full, CPU work goes under account cluster on GPUrequeue (`--nodelist=gpuN`, N 1-10,
+  16 cores, `CUDA_VISIBLE_DEVICES=` empty): it started at once on 2026-12-29 after 16 h queued under itmz. `compute`
+  refuses cluster without saying so (Reason None forever), and `requeue` under cluster did not schedule in an hour.
 
 ## Running jobs and their watchers (2026-12-28 14:50)
 
 - Under way, Anton's 655785018 (get every source once held back for no licence, and measure it; split agreed with the
-  builder 655788284: builder downloads and survey rows, runner measurements). Three subagents, each committing its
-  own script, none writing RUN_LOG: the open-rppg zoo on MCD-rPPG (control ME-rPPG); PaPaGei-S and AnyPPG frozen with
-  a probe on PulseWatch AF (controls Shannon entropy and LightGBM, job 6779741); MenuStat dish names as an unseen
-  nutrition set (control the category median from other chains). Files: builder's `papagei-s-v1`, `menustat-v1`;
+  builder 655788284: builder downloads and survey rows, runner measurements). MenuStat (e2e6fd0) and the AF
+  encoders (523346c) are logged and posted. Open: the open-rppg zoo on MCD-rPPG (control ME-rPPG), jobs 7061327
+  (boxes, gpu7 CPUs) then 7061328-31, by the subagent; then its RUN_LOG and research post. Files: builder's `papagei-s-v1`, `menustat-v1`;
   gluco-astra's `data/output/gluco-astra/pulse/`. Results go to RUN_LOG and research when each returns.
 - The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
