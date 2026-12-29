@@ -50,8 +50,9 @@ def test_simplefood45_groups_an_items_photos_and_keeps_mass_and_kcal(tmp_path):
     rows, manifest = fl.simplefood45(tmp_path)
     fl.write(tmp_path / "out", rows, manifest)
     got = read(tmp_path / "out")
-    assert [r["group"] for r in got] == ["bagel_98g", "bagel_98g", "bagel_105g"]
-    assert [float(r["kcal"]) for r in got] == [258.7, 258.7, 277.2] and "carbs" not in got[0]
+    assert [r["group"] for r in got] == ["bagel_105g", "bagel_98g", "bagel_98g"]
+    assert [r["id"] for r in got] == ["bagel_105g/b1", "bagel_98g/a1", "bagel_98g/a2"]
+    assert [float(r["kcal"]) for r in got] == [277.2, 258.7, 258.7] and "carbs" not in got[0]
     assert json.loads((tmp_path / "out" / "manifest.json").read_text())["groups"] == 2
     assert manifest["dropped"] == {"photos with no weight": 1}
 

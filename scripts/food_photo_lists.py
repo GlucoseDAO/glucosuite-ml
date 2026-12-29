@@ -25,7 +25,8 @@ Sets:
   weights (checked: it equals the ingredient columns' sum), not the weight of the cooked plate, so it is written
   as `ingredient_mass` and is not a `mass` truth; kcal (from kJ), carbs, protein and fat are.
 - `simplefood45 --folder DIR`: SimpleFood45 (`data/metadata.csv`), 513 phone photos of single foods, weighed; mass
-  and kcal. An item is the label with its weight and kcal (the card shares those values across an item's photos).
+  and kcal. An item is the label with its weight (the card shares those values across an item's photos); the id
+  starts with it (`bagel_98g/20230927_102352`), so `food_paired_compare.py --group '^([^/]+)/'` resamples items.
 - `mensa --folder DIR`: the Italian canteen set (`labels_flat.csv`, `GT_Mensa_2025/resized_images/`), 200 photos;
   the plate's mass is the sum of its weighed items with plain water left out (a photo model does not weigh a glass
   of water; ACETADA's loader leaves zero-energy drinks out the same way). Mass only.
@@ -117,8 +118,9 @@ def simplefood45(folder: Path) -> tuple[list[dict], dict]:
         if r["weight_g"] is None:
             dropped["photos with no weight"] += 1
             continue
-        rows.append({"id": Path(r["file_name"]).stem, "path": folder / "data" / r["file_name"],
-                     "group": f"{r['label']}_{r['weight_g']:g}g", "mass": r["weight_g"], "kcal": r["energy_kcal"]})
+        group = f"{r['label']}_{r['weight_g']:g}g"
+        rows.append({"id": f"{group}/{Path(r['file_name']).stem}", "path": folder / "data" / r["file_name"],
+                     "group": group, "mass": r["weight_g"], "kcal": r["energy_kcal"]})
     return rows, {"set": "SimpleFood45", "truth": "weighed single foods; kcal from the card",
                   "dropped": dict(dropped)}
 
