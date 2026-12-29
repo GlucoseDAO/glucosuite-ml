@@ -44,8 +44,8 @@ def test_simplefood45_groups_an_items_photos_and_keeps_mass_and_kcal(tmp_path):
     (tmp_path / "data").mkdir()
     (tmp_path / "data" / "metadata.csv").write_text(
         "file_name,label,weight_g,volume_ml,energy_kcal\na1.jpg,bagel,98.0,299,258.7\na2.jpg,bagel,98.0,299,258.7\n"
-        "b1.jpg,bagel,105.0,310,277.2\n")
-    for n in ("a1", "a2", "b1"):
+        "b1.jpg,bagel,105.0,310,277.2\nc1.jpg,pizza,,,\n")
+    for n in ("a1", "a2", "b1", "c1"):
         photo(tmp_path / "data" / f"{n}.jpg")
     rows, manifest = fl.simplefood45(tmp_path)
     fl.write(tmp_path / "out", rows, manifest)
@@ -53,6 +53,7 @@ def test_simplefood45_groups_an_items_photos_and_keeps_mass_and_kcal(tmp_path):
     assert [r["group"] for r in got] == ["bagel_98g", "bagel_98g", "bagel_105g"]
     assert [float(r["kcal"]) for r in got] == [258.7, 258.7, 277.2] and "carbs" not in got[0]
     assert json.loads((tmp_path / "out" / "manifest.json").read_text())["groups"] == 2
+    assert manifest["dropped"] == {"photos with no weight": 1}
 
 
 def test_nutriconv_reads_its_semicolon_table(tmp_path):

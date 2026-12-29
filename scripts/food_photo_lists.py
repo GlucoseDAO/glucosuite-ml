@@ -112,10 +112,15 @@ def omnifood(food: Path) -> tuple[list[dict], dict]:
 
 def simplefood45(folder: Path) -> tuple[list[dict], dict]:
     meta = pl.read_csv(folder / "data" / "metadata.csv")
-    rows = [{"id": Path(r["file_name"]).stem, "path": folder / "data" / r["file_name"],
-             "group": f"{r['label']}_{r['weight_g']:g}g", "mass": r["weight_g"], "kcal": r["energy_kcal"]}
-            for r in meta.iter_rows(named=True)]
-    return rows, {"set": "SimpleFood45", "truth": "weighed single foods; kcal from the card"}
+    rows, dropped = [], Counter()
+    for r in meta.iter_rows(named=True):
+        if r["weight_g"] is None:
+            dropped["photos with no weight"] += 1
+            continue
+        rows.append({"id": Path(r["file_name"]).stem, "path": folder / "data" / r["file_name"],
+                     "group": f"{r['label']}_{r['weight_g']:g}g", "mass": r["weight_g"], "kcal": r["energy_kcal"]})
+    return rows, {"set": "SimpleFood45", "truth": "weighed single foods; kcal from the card",
+                  "dropped": dict(dropped)}
 
 
 def plain_water(name: str) -> bool:
