@@ -2566,3 +2566,48 @@ reason to test Muse Glimmer properly, not a result to quote. The runner holds th
 
 Collision noted for the record: the runner claimed this work after this seat had started it, and this seat
 finished rather than both running it. The unseen-set version is the runner's.
+
+## Food: Mistral 5 Nano and Muse Glimmer 1.5 on the sets no model of ours trained on (runner, 2026-12-29; Anton's 656288768)
+
+Anton asked for both through OpenRouter beside the current models. The builder scored them on Nutrition5k the same
+day (656291786: Glimmer 7.9 g carbs, Mistral 17.7 g, the typical dish 12.8 g), but those photos are public and may
+have been seen in training. This run uses the two sets of Anton's major rule, with the prompt, call, parsing and scorer
+of the earlier OpenRouter runs (`rm13_vlm_unseen.py`, as jobs 7005793 and 7005826).
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-29 17:26 | `mistralai/mistral-5-nano` and `meta/muse-glimmer-1.5` on ACETADA (764 hospital meals) and the Danish set (119 dishes, plain and with a reference object), `jobs/tmp/gml-run-food-vlm-mistral-glimmer.sh` | 7061798, gpu8 CPUs under account cluster, 45 min | `06e9e42` | done; every photo answered, no call failed |
+
+Spend: Glimmer 1.67 USD on ACETADA and 0.49 on Danish; Mistral 0.43 and 0.12. Compared with `food_paired_compare.py`
+(2,000 resamples over meals, seed 0) against **our best model**, DINOv2-small replaced by DINOv3-small and fine-tuned
+on MM-Food and the other sets (`benchmark/food-finetune-dinov3-small-mm-all-v1`), and **guessing the set's own mean**.
+
+ACETADA, mean absolute error, and the difference from our best (95 % interval, below 0 better;
+`results/acetada-vlm-v2/paired_vs_ft_dinov3.csv`):
+
+| Model | Carbs, g | vs our best | Mass, g | vs our best | kcal | vs our best |
+|---|---|---|---|---|---|---|
+| guessing the set's mean | 35.5 | | 249 | | 303 | |
+| our best: fine-tuned DINOv3-small | 28.4 | 0 | 221 | 0 | 217 | 0 |
+| Mistral 5 Nano | 31.2 | +2.9 (+0.5 to +5.2) | 220 | -1 (-20 to +17) | 227 | +10 (-7 to +27) |
+| Qwen4-35B-A3B (job 7005793) | 21.1 | -7.3 (-9.1 to -5.5) | 157 | -65 (-78 to -52) | 183 | -34 (-47 to -22) |
+| DeepSeek V4.1 Flash (job 7005793) | 20.9 | -7.5 (-9.4 to -5.6) | 163 | -59 (-74 to -43) | 171 | -45 (-59 to -32) |
+| Muse Glimmer 1.5 | 18.4 | -10.0 (-11.7 to -8.2) | 138 | -83 (-98 to -69) | 153 | -64 (-77 to -52) |
+
+Glimmer against DeepSeek, the best earlier open model, meal by meal: carbs -2.5 g (-3.7 to -1.3), mass -25 g (-35 to
+-15), kcal -19 (-28 to -10); so on ACETADA Glimmer is better than every model we have scored, on all three targets.
+
+Danish home dishes, carbs (`results/danish-vlm-v2/<view>/paired_vs_ft_dinov3.csv`; guessing 19.3 g, our best 13.4
+plain and 13.1 with the reference object):
+
+| Model | Plain | vs our best | With reference | vs our best |
+|---|---|---|---|---|
+| Mistral 5 Nano | 18.2 | +4.7 (+1.4 to +8.0) | 19.5 | +6.4 (+2.7 to +10.0) |
+| Qwen4-35B-A3B | 12.1 | -1.4 (-3.7 to +0.9) | 11.6 | -1.6 (-3.8 to +0.8) |
+| DeepSeek V4.1 Flash | 13.2 | -0.3 (-2.9 to +2.5) | 12.0 | -1.1 (-3.4 to +1.1) |
+| Muse Glimmer 1.5 | 11.9 | -1.6 (-4.0 to +0.9) | 12.0 | -1.1 (-3.6 to +1.1) |
+
+Reading: Glimmer is the best photo reader we have on hospital trays, about 10 g of carbs closer per meal than our
+own best model and 2.5 g closer than DeepSeek. On the 119 Danish home dishes it sits with Qwen4 and DeepSeek, and we
+could not tell any of them from our best model. Mistral 5 Nano is worse than our best model on carbs on both sets and
+barely better than guessing; it overestimates (Danish bias +13 g carbs, median answer 1.8 times the truth).
