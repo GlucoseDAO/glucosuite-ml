@@ -28,8 +28,13 @@ First seated 2026-12-09, on the cluster login node.
 
 - Under way, Anton's 655785018 (get every source once held back for no licence, and measure it; split agreed with the
   builder 655788284: builder downloads and survey rows, runner measurements). MenuStat (e2e6fd0) and the AF
-  encoders (523346c) are logged and posted. Open: the open-rppg zoo on MCD-rPPG (control ME-rPPG), jobs 7061327
-  (boxes, gpu7 CPUs) then 7061328-31, by the subagent; then its RUN_LOG and research post. Files: builder's `papagei-s-v1`, `menustat-v1`;
+  encoders (523346c) are logged and posted. Open: the open-rppg zoo on MCD-rPPG (control ME-rPPG): boxes done
+  (7061327); 15 models in 7061328-31 plus memory reruns 7061373/74/89/93 (fix cbf97a3), 7 of 15 done on 2026-12-29
+  16:30; results under `results/` by the subagent's scorer `score_rppg_zoo_mcd.py`; then RUN_LOG and research post.
+- Anton's 656288768 (taken 656289xxx): Mistral 5 Nano and Muse Glimmer 1.5 via OpenRouter, job 7061798
+  (`jobs/tmp/gml-run-food-vlm-mistral-glimmer.sh`), out `results/acetada-vlm-v2/`, `results/danish-vlm-v2/`; compare
+  with `food_paired_compare.py` against Qwen4/DeepSeek (`acetada-vlm-v1`, `danish-vlm-v1`) and fine-tuned DINOv3-small
+  as RUN_LOG's ACETADA and Danish sections did; post to food. Files: builder's `papagei-s-v1`, `menustat-v1`;
   gluco-astra's `data/output/gluco-astra/pulse/`. Results go to RUN_LOG and research when each returns.
 - The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
