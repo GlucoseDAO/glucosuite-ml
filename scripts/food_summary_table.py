@@ -4,7 +4,7 @@
 # ///
 """One table of every food model on the three 60-dish tests, each error with a 95 % bootstrap interval over dishes.
 
-    uv run --script scripts/food_summary_table.py --food DIR [--out FILE.csv] [--draws 2000]
+    uv run --script scripts/food_summary_table.py --food DIR [--out FILE.csv] [--draws 2000] [--predictions DIR]
 
 DIR is the food folder of the data area: `nutrition5k`, `nutritionverse-real/test60` and `fpb/test60` under it,
 as the prep scripts laid them out, with the models' answers cached in each `answers/`.
@@ -19,6 +19,11 @@ as the prep scripts laid them out, with the models' answers cached in each `answ
 A dish whose answer is missing or does not parse is left out and the count says so; the interval is over the
 dishes scored. Intervals are percentile bootstraps (seed 7), not a comparison between rows: two rows whose
 intervals overlap may still differ on paired dishes.
+
+`--predictions DIR` also writes each row's answers on each test as `DIR/<test>/<row>/predictions.csv` (`id`, the
+truth, `pred_<target>`), the shape `food_paired_compare.py` reads, so two rows are compared dish by dish: carbs on
+N5k and NV (with mass and kcal for a direct answer), plate grams as `mass` on FPB. A dish with no answer is an empty
+cell. The mean guess is not written: the comparison computes it.
 """
 from __future__ import annotations
 
@@ -58,6 +63,8 @@ ROWS = [
     ("DeepSeek V4.1 Flash (OpenRouter)", ("or_deepseek_deepseek-v4.1-flash", "direct"), ("or_deepseek_deepseek-v4.1-flash", "direct"), ("or_deepseek_deepseek-v4.1-flash", "direct")),
     ("GLM-5.3 Flash (OpenRouter)", ("or_z-ai_glm-5.3-flash", "direct"), ("or_z-ai_glm-5.3-flash", "direct"), ("or_z-ai_glm-5.3-flash", "direct")),
     ("Qwen4-35B-A3B (OpenRouter)", ("or_qwen_qwen4-35b-a3b", "direct"), ("or_qwen_qwen4-35b-a3b", "direct"), ("or_qwen_qwen4-35b-a3b", "direct")),
+    ("Muse Glimmer 1.5 (OpenRouter)", ("or_meta_muse-glimmer-1.5", "direct"), ("or_meta_muse-glimmer-1.5", "direct"), ("or_meta_muse-glimmer-1.5", "direct")),
+    ("Mistral 5 Nano (OpenRouter)", ("or_mistralai_mistral-5-nano", "direct"), ("or_mistralai_mistral-5-nano", "direct"), ("or_mistralai_mistral-5-nano", "direct")),
 ]
 
 
@@ -77,57 +84,107 @@ def priced(items: list[tuple[str, float]], foods: dict[str, dict[str, float]], n
     return carbs
 
 
-def carb_errors(folder: Path, extra: Path, name: str, way: str) -> tuple[list[float], int]:
-    """Per-dish carb errors (estimate minus truth) on a carbs test, and the number of test dishes."""
-    truth = dishes(folder / "meta")
+def number(got: dict | None, key: str) -> float | None:
+    try:
+        return float(got[key])
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
+def carb_answers(folder: Path, extra: Path, name: str, way: str) -> tuple[dict[str, dict], dict[str, dict], int]:
+    """Per test dish: the truths (`carbs`, `mass`, `kcal`) and the answer (`carbs`, and for a direct answer `mass`
+    and `kcal`; a dish with no usable carbs is absent), and the number of test dishes."""
+    meta = dishes(folder / "meta")
     test = sorted({r["dish"] for r in csv.DictReader((folder / "estimates.csv").open())})
+    truth = {d: {"carbs": meta[d]["carbs_g"], "mass": meta[d]["mass_g"], "kcal": meta[d]["kcal"]} for d in test}
     if way == "mean":
-        mean = statistics.fmean(truth[d]["carbs_g"] for d in test)
-        return [mean - truth[d]["carbs_g"] for d in test], len(test)
+        mean = statistics.fmean(t["carbs"] for t in truth.values())
+        return truth, {d: {"carbs": mean} for d in test}, len(test)
     foods = table(folder / "meta", extra)
     names = list(foods)
-    errors = []
+    got: dict[str, dict] = {}
     for d in test:
         path = folder / "answers" / (f"{d}.{name}.txt" if way == "direct" else f"{d}.{name}-{way}.txt")
         if not path.exists():
             continue
         if way == "direct":
-            got = answer(path.read_text())
-            try:
-                errors.append(float(got["carbs_g"]) - truth[d]["carbs_g"])
-            except (TypeError, KeyError, ValueError):
-                pass
+            parsed = answer(path.read_text())
+            if number(parsed, "carbs_g") is not None:
+                got[d] = {"carbs": number(parsed, "carbs_g"), "mass": number(parsed, "mass_g"),
+                          "kcal": number(parsed, "kcal")}
         else:
             items = ingredients(path.read_text())
             if items:
-                errors.append(priced(items, foods, names) - truth[d]["carbs_g"])
-    return errors, len(test)
+                got[d] = {"carbs": priced(items, foods, names)}
+    return truth, got, len(test)
 
 
-def gram_errors(folder: Path, name: str, way: str) -> tuple[list[float], int]:
-    """Per-plate gram errors on the Food Portion Benchmark test, and the number of plates."""
-    truth: dict[str, float] = {}
+def carb_errors(folder: Path, extra: Path, name: str, way: str) -> tuple[list[float], int]:
+    """Per-dish carb errors (estimate minus truth) on a carbs test, and the number of test dishes."""
+    truth, got, total = carb_answers(folder, extra, name, way)
+    return [got[d]["carbs"] - truth[d]["carbs"] for d in sorted(got)], total
+
+
+def gram_answers(folder: Path, name: str, way: str) -> tuple[dict[str, dict], dict[str, dict], int]:
+    """Per plate of the Food Portion Benchmark test: the weighed grams as `mass` and the answer's, and the count."""
+    grams: dict[str, float] = {}
     for r in csv.DictReader((folder / "truth_items.csv").open()):
-        truth[r["plate"]] = truth.get(r["plate"], 0.0) + float(r["grams"])
+        grams[r["plate"]] = grams.get(r["plate"], 0.0) + float(r["grams"])
+    truth = {p: {"mass": g} for p, g in grams.items()}
     if way == "mean":
-        mean = statistics.fmean(truth.values())
-        return [mean - g for g in truth.values()], len(truth)
-    errors = []
-    for plate, grams in truth.items():
+        mean = statistics.fmean(grams.values())
+        return truth, {p: {"mass": mean} for p in grams}, len(grams)
+    got: dict[str, dict] = {}
+    for plate in grams:
         path = folder / "answers" / (f"{plate}.{name}.txt" if way == "direct" else f"{plate}.{name}-{way}.txt")
         if not path.exists():
             continue
         if way == "direct":
-            got = answer(path.read_text())
-            try:
-                errors.append(float(got["mass_g"]) - grams)
-            except (TypeError, KeyError, ValueError):
-                pass
+            value = number(answer(path.read_text()), "mass_g")
+            if value is not None:
+                got[plate] = {"mass": value}
         else:
             items = ingredients(path.read_text())
             if items:
-                errors.append(sum(g for _, g in items) - grams)
-    return errors, len(truth)
+                got[plate] = {"mass": sum(g for _, g in items)}
+    return truth, got, len(grams)
+
+
+def gram_errors(folder: Path, name: str, way: str) -> tuple[list[float], int]:
+    """Per-plate gram errors on the Food Portion Benchmark test, and the number of plates."""
+    truth, got, total = gram_answers(folder, name, way)
+    return [got[p]["mass"] - truth[p]["mass"] for p in truth if p in got], total
+
+
+def slug(label: str) -> str:
+    return "".join(c if c.isalnum() or c in "-." else "_" for c in label).strip("_")
+
+
+def write_predictions(food: Path, out: Path) -> list[Path]:
+    """Each row's answers on each test as a `predictions.csv` for `food_paired_compare.py` (the mean guess left out)."""
+    extra = food / "nutrition5k" / "finetune" / "nv_table.csv"
+    written = []
+    for label, *specs in ROWS:
+        for (test, sub), spec in zip(TESTS.items(), specs):
+            if spec is None or spec == MEAN:
+                continue
+            folder = food / sub
+            truth, got, _ = gram_answers(folder, *spec) if test == "FPB" else carb_answers(folder, extra, *spec)
+            if not got:
+                continue
+            targets = [t for t in ("carbs", "mass", "kcal")
+                       if all(t in v for v in truth.values()) and any(g.get(t) is not None for g in got.values())]
+            path = out / test / slug(label) / "predictions.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("w", newline="") as handle:
+                writer = csv.writer(handle)
+                writer.writerow(["id", *targets, *(f"pred_{t}" for t in targets)])
+                for d in sorted(truth):
+                    pred = got.get(d, {})
+                    writer.writerow([d, *(truth[d][t] for t in targets),
+                                     *("" if pred.get(t) is None else pred[t] for t in targets)])
+            written.append(path)
+    return written
 
 
 def build(food: Path, draws: int) -> list[dict]:
@@ -157,7 +214,10 @@ def main():
     parser.add_argument("--food", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--draws", type=int, default=2000)
+    parser.add_argument("--predictions", type=Path, help="also write each row's answers per test for food_paired_compare.py")
     args = parser.parse_args()
+    if args.predictions is not None:
+        print(f"{len(write_predictions(args.food, args.predictions))} predictions files under {args.predictions}")
     rows = build(args.food, args.draws)
     header = ["model", *TESTS]
     print("| Model | N5k carbs g | NV carbs g | FPB plate g |\n|---|---|---|---|")

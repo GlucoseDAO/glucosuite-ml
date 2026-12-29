@@ -55,3 +55,17 @@ def test_rows_match_the_scorers_that_wrote_the_earlier_numbers():
         assert mae(rows["Qwen3-VL 4B, table"][test]) == pytest.approx(extra["qwen3-vl-4b", "ingredients, free"]["carbs_mae_g"], abs=0.05)
         assert mae(rows["Qwen3-VL 4B, direct"][test]) == pytest.approx(extra["qwen3-vl-4b", "direct answer"]["carbs_mae_g"], abs=0.05)
         assert mae(rows["2B LoRA on N5k + NV"][test]) == pytest.approx(extra["qwen3-vl-2b-ftmix-rp1.1", "ingredients, free"]["carbs_mae_g"], abs=0.05)
+
+
+@real
+def test_predictions_written_for_the_paired_comparison_give_each_rows_own_error(tmp_path):
+    import csv
+    written = summary.write_predictions(FOOD, tmp_path)
+    rows = {summary.slug(r["model"]): r for r in summary.build(FOOD, 50)}
+    assert written and all(p.parent.name in rows for p in written)
+    for path in written:
+        test, label = path.parent.parent.name, path.parent.name
+        target = "mass" if test == "FPB" else "carbs"
+        pairs = [(float(r[target]), float(r[f"pred_{target}"])) for r in csv.DictReader(path.open())
+                 if r[f"pred_{target}"] != ""]
+        assert mae(rows[label][test]) == pytest.approx(statistics.fmean(abs(p - t) for t, p in pairs), abs=0.05)
