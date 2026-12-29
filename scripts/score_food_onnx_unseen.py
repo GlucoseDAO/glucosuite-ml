@@ -29,6 +29,9 @@ Datasets (`--dataset`), each read by a loader into one row per photo with the tr
 - packed-first-view: a folder of photos packed for training (`labels.csv` with `id`, `group` and the truths, and
   `img/ID.*`), as `food_nvsynth_pack.py` writes NutritionVerse-Synth's rendered plates; the first photo of each group in
   id order, so a plate counts once. A row whose photo is missing, or with no group, is dropped and counted.
+- photo-list: a `list.csv` that `food_photo_lists.py` writes (`id`, `path`, `group`, and the truths it has of mass,
+  kcal, carbs, protein, fat; an empty cell is unknown), the folder holding it given as the data. Every row is a
+  photo; a missing photo is refused there, before any scoring.
 
 Every photo with a truth row is prepared as the model card's example prepares one (short side 256, centre crop 224, RGB in [0, 1]) and
 run through the ONNX file as it is; nothing is fitted on this data. Per output: the mean absolute error with a 95 %
@@ -201,12 +204,23 @@ def load_packed_first_view(folder: Path):
     return [first[g] for g in sorted(first)], {f"dropped: {k}": v for k, v in sorted(dropped.items())}
 
 
+def load_photo_list(folder: Path):
+    """A `food_photo_lists.py` list: one row per photo with its group and the truths the list has (NaN if empty)."""
+    with open(folder / "list.csv", newline="") as f:
+        table = list(csv.DictReader(f))
+    targets = [t for t in ORDER if table and t in table[0]]
+    rows = [{"id": r["id"], "path": Path(r["path"]), "group": r["group"],
+             **{t: float(r[t]) if r[t] not in ("", None) else float("nan") for t in targets}} for r in table]
+    return rows, {}
+
+
 LOADERS = {"dfood-tj": (load_dfood, "DFood-TJ F-Nutr (V3)"), "acetada": (load_acetada, "ACETADA (before photos)"),
            "danish-carbs": (load_danish, "Danish carbs set, plain photos"),
            "danish-carbs-ref": (lambda f: load_danish(f, "ref"), "Danish carbs set, photos with a reference object"),
            "ecustfd-top": (lambda f: load_ecustfd(f, "T"), "ECUSTFD, top views"),
            "ecustfd-side": (lambda f: load_ecustfd(f, "S"), "ECUSTFD, side views"),
-           "packed-first-view": (load_packed_first_view, "a packed training folder, first photo of each group")}
+           "packed-first-view": (load_packed_first_view, "a packed training folder, first photo of each group"),
+           "photo-list": (load_photo_list, "a photo list written by food_photo_lists.py")}
 
 
 DINO_PREP = {"resize": 256, "crop": 224, "interpolation": "bicubic"}  # v1's, which has no preprocess.json

@@ -220,3 +220,12 @@ def test_packed_folder_scores_one_photo_per_group_and_counts_what_it_drops(tmp_p
     assert np.isnan(got[0]["fat"])
     assert got[0]["path"] == tmp_path / "img" / "s1_v01.jpg"
     assert counts == {"dropped: rows whose photo is missing": 1, "dropped: rows with no group": 1}
+
+
+def test_photo_list_reads_its_truths_and_leaves_an_empty_cell_unknown(tmp_path):
+    from score_food_onnx_unseen import LOADERS
+    (tmp_path / "list.csv").write_text("id,path,group,mass,carbs\na,/x/a.jpg,g1,120.5,\nb,/x/b.jpg,g1,,30\n")
+    rows, counts = LOADERS["photo-list"][0](tmp_path)
+    assert [r["id"] for r in rows] == ["a", "b"] and rows[0]["group"] == "g1" and str(rows[1]["path"]) == "/x/b.jpg"
+    assert rows[0]["mass"] == 120.5 and np.isnan(rows[0]["carbs"]) and np.isnan(rows[1]["mass"])
+    assert "kcal" not in rows[0] and counts == {}
