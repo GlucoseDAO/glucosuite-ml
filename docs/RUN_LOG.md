@@ -2929,3 +2929,54 @@ Reading: on both sets the 32B beats the guess, and we could not tell it from Gli
 Only Kimi K3.1 Pro reads FPB plate weight better. So an open model on our own cards matches the hosted ones on food it
 never saw, at server speed (no phone or watch could run it). Results: `results/food-qwen3vl32b-unseen-v1/`
 (`summary.csv`, `predictions/`, `compare/`); answers in each set's `test60/answers/*.qwen3-vl-32b.txt`.
+
+## Our face pulse model against ME-flow: a better readout and an ensemble (builder, 2026-12-30; Anton's 656732219)
+
+Anton asked whether ours can be improved to beat ME-flow, how alike the two are, and what an ensemble gives. "Ours" is
+ME-rPPG at bec0855, the authors' weights we package for the app, not a model we trained; ME-flow is `ME-flow.rlap` of
+open-rppg 0.1.1. Neither saw MCD-rPPG in training.
+
+**Design.** The 200 test people are those of every earlier face-video score. The other 400 people of MCD-rPPG had not
+been used; every setting was chosen on them (4,000 windows of 30 s) and scored once on the 200 (1,995 windows).
+Nothing was retrained. Code: pulses at 5a75732, `scripts/rppg_ensemble.py` at 08227bd, `scripts/mcd_ecg_reference.py` at
+d943d26. Jobs, CPU only: 7063277 (face boxes of the 400, 33 min), 7063279 and 7063281 (ours, 18 and 36 min), 7063278 and
+7063280 (ME-flow, 50 and 97 min), 7063468 (the comparison). 7063289 failed: three of MCD-rPPG's ECG files hold two
+recordings one after the other. Our new run gives the same heart rate as the earlier one (job 6827757) on every window.
+
+**Readout.** Until now the heart rate was the highest peak of the pulse's spectrum, and a slow wave of movement or light
+often stands above the pulse. The new readout multiplies the power by the rate, adds the power at twice the rate to a
+peak, and answers nothing below 45 bpm. Of 45 settings the 400 people chose the same one for both models.
+
+Mean miss in bpm, 95 % interval over people; lower is better:
+
+| Estimate, on the 200 test people | Mean miss | Within 5 bpm | Off by more than 10 |
+|---|---|---|---|
+| Guessing the 400 people's mean rate | 11.5 [10.4, 12.6] | 31 % | 45 % |
+| Ours, highest peak (as published) | 9.4 [8.1, 10.9] | 71 % | 24 % |
+| ME-flow, highest peak | 8.6 [7.3, 10.0] | 72 % | 21 % |
+| Ours, new readout | 7.4 [6.3, 8.5] | 74 % | 21 % |
+| ME-flow, new readout | 6.4 [5.6, 7.3] | 75 % | 18 % |
+| Both, spectra summed, new readout | 5.8 [5.0, 6.7] | 77 % | 17 % |
+
+Paired by window: ours with the new readout minus ME-flow as it was, -1.2 [-1.9, -0.5]; minus ME-flow with the same new
+readout, +1.0 [+0.2, +1.7]; the ensemble minus ME-flow with the new readout, -0.6 [-1.0, -0.2]. The other ensembles
+with the new readout (mean 6.1, the clearer peak 6.2, the higher 6.5) could not be told from ME-flow alone; the lower
+of the two was worse (7.3).
+
+**How alike.** The errors correlate at 0.63 with the highest peak and 0.55 with the new readout. Where the two agree
+within 5 bpm (74 % of windows) ours misses by 3.4 bpm, elsewhere by 18.7. Always knowing the better of the two would give
+4.2 bpm.
+
+**The truth.** The ECG confirms the fingertip's rate (within 15 bpm) in 1,726 of the 1,845 windows it can judge. On those
+the order is the same and every miss is smaller: ours 8.8, then 6.6 with the new readout; ME-flow 8.0, then 5.5; the
+ensemble 5.0. So about half a bpm to a bpm of every published miss was the sensor's.
+
+**Limits.**
+- On the 400 people the ensemble and ME-flow alone were level (5.62 and 5.59 bpm), and ME-flow alone was the choice there.
+  The ensemble's lead on the 200 is therefore less sure than its interval says.
+- No test recording has an ECG rate below 53 bpm. The readout prefers faster rates and stops at 45, so a slow resting
+  heart is untested and could be read at twice its rate. A limit of 40 bpm cost ours 0.1 bpm on the 400 people.
+- One dataset, one phone, in a lab; not a selfie held in the hand.
+
+Results: `results/rppg-ensemble-v1/` (`scores.json`, with every setting; `windows.csv`), pulses in
+`benchmark/rppg-mcd-{test200,rest400}-{merppg,meflow}-v1/`.

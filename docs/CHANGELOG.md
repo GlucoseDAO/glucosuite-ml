@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- A better readout of the same pulse signal cuts our face-video heart rate's mean miss from 9.4 to 7.4 bpm on people it
+  was not tuned on, below ME-flow's 8.6; summed with ME-flow it is 5.8 (run log, 2026-12-30). Not in the published
+  model yet (roadmap, "The better pulse readout").
+
 - Two face-video pulse models can be compared and combined: `scripts/rppg_ensemble.py` says how alike their errors are,
   tunes each one's readout (which peak of the spectrum is the pulse) on one group of people, and scores the readouts
   and five ensembles on another. `scripts/mcd_ecg_reference.py` marks which of MCD-rPPG's fingertip rates its ECG
