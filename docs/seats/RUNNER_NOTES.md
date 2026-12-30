@@ -31,11 +31,8 @@ First seated 2026-12-09, on the cluster login node.
   their rows to the RUN_LOG table when they end (`score_rppg_zoo_mcd.py`, results `rppg-zoo-mcd-v1/`).
 - Glimmer and Mistral on every food set: done, logged (2a163ef), posted to food (656536345), replied under
   656318752. OpenRouter is out of credits (402); any further call waits for Anton to add some.
-- Qwen3-VL 32B on NV-Real and FPB test60 (builder's handover 656645153): asked kron-fm/dna-trainer for three
-  cards (656683267). On its yes: two jobs on the named node, `FOOD_CARDS=3`, `HF_HUB_CACHE=$HF_HOME/hub`,
-  `FOOD_ARGS='--bits 4 --cards 3 --max-new-tokens 256'`, `FOOD_OUT=food/nutritionverse-real/test60` then
-  `food/fpb/test60`, `jobs/food-vlm.sbatch <clone> Qwen/Qwen3-VL-32B-Instruct:qwen3-vl-32b`, as builder notes
-  8ed0021; then `food_summary_table.py`, RUN_LOG, post to food; hand the node back in #agent-chat>cluster.
+- Qwen3-VL 32B on NV-Real and FPB test60: done (job 7063140 on gpu8 lent by kron-fm, fd5f5e6), posted to food
+  (656718547), node handed back.
 - The held-out glucose benchmark is scored (job 7038252, RUN_LOG, posted 655216287); the tune cases
   stay unused until a model is tuned on them.
 - Synthetic food is closed: the light-renders run is worse on all four sets (RUN_LOG, posted 654961211 and after).
