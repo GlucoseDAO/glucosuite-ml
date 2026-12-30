@@ -11,21 +11,22 @@ seed 7) and every number so far are in `#glucowatch > carbs and food`.
 ## RM4 — Larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards
 
 State: `unattended`. Owner: `builder` (loading across cards), `runner` (the runs). Never the A100s.
-`food_photo_vlm.py --cards N` now spreads the weights over several cards and refuses a load that would spill
-into host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti. Not yet loaded on the cluster.
+`food_photo_vlm.py --cards N` spreads the weights over several cards and refuses a load that would spill into
+host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti.
 
-The one-card rule no longer blocks it. Anton answered on 28 December, sending us to kron-fm for the cards:
-"tak with kronfm , maybe it can allocate some small gpus". kron-fm holds no claim on the 2080 Ti cards, since
-SLURM does not schedule them and its queue filler simply took every idle one; it has stopped filling gpu4.
-Three cards on gpu4 come free when two of its runs end, about 11 hours after 20:45 CET on 28 December. We
-declined its offer to end those runs early.
+Both halves have now run on borrowed cards of gpu4, lent by kron-fm after Anton sent us there on 28 December:
+"tak with kronfm , maybe it can allocate some small gpus". The 8B ran on one card (job 7058951) and cannot be
+told apart from guessing the typical dish. The 32B ran on three cards on 30 December (job 7062672, run log) and
+beats that guess by 4.2 g of carbohydrate, a gap that holds from 1.6 to 6.8 g, and beats its own 8B twin by
+6.0 g. Against the best hosted models, Muse Glimmer 1.5 and Qwen4-35B, it cannot be told apart. The node was
+handed back the same morning.
 
-The 8B half is done. It ran on one borrowed card on 28 December (job 7058951, run log): it loads and answers in
-4 bits, beats the 4B model by 16 g of carbohydrate error, and still cannot be told apart from guessing the
-typical dish. Loading took about twenty minutes, each photo under three seconds. Next step: one job, the 32B
-across three cards on gpu4 once kron-fm says its runs ended, scored against the same constant control, with the
-node handed back at once. If the 32B also fails to beat that control, this family is finished for us and the
-item closes rather than growing.
+So the item does not close: a model on hardware we already have now reads a dish as well as the ones we pay for.
+What is left to settle, in order. Whether it holds on the two food tests it has not seen, NutritionVerse-Real
+and the Food Portion Benchmark, which is the owner's major rule and the only evidence that counts. Whether seven
+to nine seconds a photo on three cards can become something a phone or a watch owner would wait for, since
+nothing of this size runs on the device. And whether a smaller model fine-tuned on our own data reaches the same
+place more cheaply, which the runner's fine-tuning line is already testing.
 
 ## RM5 — Training labels from other kitchens
 

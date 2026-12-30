@@ -5,6 +5,45 @@ section. Results live under the data folder the runner's notes name, never in gi
 
 ## Food: carbs from a photo (RM1; glucowatch's RM14 and RM15)
 
+### Qwen3-VL 32B in 4 bits on three borrowed 2080 Ti cards (builder, 2026-12-30; Anton's 655872437)
+
+An open model we can run on our own cards finally reads a dish's carbohydrates better than guessing, and it reads
+them about as well as the best hosted models we pay for. Qwen3-VL 32B, quantized to 4 bits and spread over three
+2080 Ti cards of gpu4, misses by 8.6 g of carbohydrate on average over Nutrition5k's 60 test dishes. The control,
+answering every photo with the typical dish of that test, misses by 12.8 g.
+
+| Model | Carbohydrate error, grams | Within 10 g |
+|---|---|---|
+| Qwen4-35B-A3B, hosted | 7.5 | 73 % |
+| Muse Glimmer 1.5, hosted | 7.9 | 70 % |
+| DeepSeek V4.1 Flash, hosted | 8.0 | 67 % |
+| **Qwen3-VL 32B, 4 bits, our cards** | **8.6** | **63 %** |
+| GLM-5.3-flash, hosted | 8.9 | 68 % |
+| Always the typical dish (the control) | 12.8 | 0 % |
+| Qwen3-VL 8B, 4 bits, our cards | 14.5 | 47 % |
+| Qwen3-VL 4B, 4 bits, our cards | 30.7 | 33 % |
+
+Paired over the same dishes, with 10,000 bootstrap draws and seed 7, the 32B beats the control by 4.2 g, and the
+range that holds the true gap runs from 1.6 to 6.8 g, so the gap is real. It beats its own 8B twin by 6.0 g, from
+2.5 to 10.2 g. Against the two best hosted models it cannot be told apart: the gap to Muse Glimmer is 0.7 g with
+a range from 1.4 g better to 2.7 g worse, and the gap to Qwen4-35B is 1.1 g over a similar range. The 8B, scored
+again here, still cannot be told apart from the control.
+
+The run is job 7062672 on gpu4, 25 minutes in all: the weights load and quantize onto the three cards, then each
+photo takes seven to nine seconds. The weights are 14 shards, 67 GB, downloaded first because the job script
+forces a cache of its own. A first submission, job 7062667, was cancelled six minutes in: the script claimed one
+card and the model needs three, so the load refused. The claim now takes as many cards as it is asked for, and
+refuses when fewer are free rather than running on fewer.
+
+Every estimator with a full set of answers was rescored, not only the model of the day, which is the lesson from
+the Muse Glimmer correction of 29 December. Two older entries, calorie-lens at 3.6 g and codex at 4.0 g, sit above
+every model here; they are not photo readers of the same kind and are not the comparison this run is about. The
+models that answer with an ingredient list instead of carbohydrates, the fine-tuned small ones among them, are
+scored by the ingredient pipeline and do not appear in this table.
+
+What it means for the roadmap: the larger-open-model item does not close. The reason to keep going is that this
+is the first model of ours, running on hardware we have, that matches what we pay for.
+
 Three tests, 60 dishes each; the error is the mean absolute error over the dishes, in grams.
 
 - **N5k**: Nutrition5k's test split, one cafeteria, overhead photos (`food/nutrition5k`). Carbs.
