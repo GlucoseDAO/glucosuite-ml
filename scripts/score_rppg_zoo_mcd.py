@@ -47,7 +47,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from score_rppg_mcd import WINDOW_S, cut_windows, pick, recording, rise  # noqa: E402
+from score_rppg_mcd import WINDOW_S, cut_windows, face_boxes_detector, pick, recording, rise  # noqa: E402
 from score_rppg_ubfc import crop, face_boxes, summarise  # noqa: E402
 
 MODELS = ["FacePhys.rlap", "ME-flow.rlap", "ME-flow.pure", "PhysMamba.pure", "PhysMamba.rlap", "RhythmMamba.rlap",
@@ -57,6 +57,7 @@ WEIGHT_FILE = {"ME-flow.rlap": "ME.rlap", "ME-flow.pure": "ME.pure", "PhysNet.rl
                "PhysNet.pure": "physnet.pure"}
 
 
+FINDER_MESH, FINDER_ULTRA = "MediaPipe face mesh 0.10.18", "UltraFace {}"
 OURS = "ME-rPPG"  # the model in our app's package: not in the zoo, run on the same boxes for a like-for-like pulse
 
 
@@ -76,14 +77,15 @@ def box_info(video: Path, box: np.ndarray, fnd: np.ndarray) -> dict:
     return {"video": video.name, "frames": int(len(box)), "before_first_face": lead, "without_face": int((~fnd).sum())}
 
 
-def find_boxes(video: Path, out: Path) -> dict:
+def find_boxes(video: Path, out: Path, detector: Path | None = None) -> dict:
     """The face box of every frame of one video into `out` (npz); frames before the first face get -1. A file left
     by an earlier, preempted run is reused: it is written whole under a temporary name and only then renamed."""
     if out.is_file():
         d = np.load(out)
         return {**box_info(video, d["box"], d["found"]), "reused": True}
     boxes, found = [], []
-    for _, box, f in face_boxes(video, every_frame=True):
+    frames = (face_boxes_detector(video, detector, every_frame=True) if detector else face_boxes(video, every_frame=True))
+    for _, box, f in frames:
         boxes.append((-1, -1, -1, -1) if box is None else box)
         found.append(f)
     box = np.array(boxes, np.int32).reshape(-1, 4)
@@ -280,6 +282,8 @@ def main():
     b = sub.add_parser("boxes", help="find the face box of every frame once")
     b.add_argument("--mcd", type=Path, required=True)
     b.add_argument("--people", type=int, default=0)
+    b.add_argument("--detector", type=Path, help="an UltraFace ONNX file with box decoding (the app's face finder) "
+                   "instead of MediaPipe's face mesh")
     b.add_argument("--rest", action="store_true", help="everyone the draw of --people leaves out, instead of the drawn")
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--workers", type=int, default=1)
@@ -305,13 +309,15 @@ def main():
             return
         todo, recs, have = pick(args.mcd, args.people, args.rest)
         with pool(args.workers) as p:
-            futs = [p.submit(find_boxes, video_path(args.mcd, pid, st), args.out / f"{pid}_{st}.npz") for pid, st in todo]
+            futs = [p.submit(find_boxes, video_path(args.mcd, pid, st), args.out / f"{pid}_{st}.npz", args.detector) for pid, st in todo]
             info = []
             for k, f in enumerate(futs):
                 info.append(f.result())
                 if k % 20 == 0:
                     print(f"{k + 1}/{len(todo)} videos", flush=True)
-        write_atomic(args.out / "boxes.json", json.dumps({"people_seed7": args.people, "rest": args.rest, "videos": len(todo),
+        write_atomic(args.out / "boxes.json", json.dumps({"people_seed7": args.people, "rest": args.rest, "face_finder":
+                                                          FINDER_ULTRA.format(args.detector.name) if args.detector else FINDER_MESH,
+                                                          "videos": len(todo),
                                                           "videos_missing": len(recs) - len(have), "per_video": info}, indent=1) + "\n")
     elif args.cmd == "score":
         if finished(args.out, "scores.json"):
@@ -352,7 +358,7 @@ def main():
             raise SystemExit("no windows scored")
         extra = {"package": "ME-rPPG at bec0855" if args.me_rppg else "open-rppg 0.1.1", "weights": wpath.name,
                  "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
-                 "face_finder": "MediaPipe face mesh 0.10.18 (the control's crop)",
+                 "face_finder": meta.get("face_finder", FINDER_MESH),  # boxes made before the choice existed are the mesh's
                  "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),
                  "workers": workers, "worker_peak_rss_gb": round(peak, 2),
                  "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values()))}

@@ -185,3 +185,22 @@ def test_our_model_starts_each_video_afresh_and_keeps_the_frames_own_times():
     p2, _ = m.pulse(times, iter(frames))
     assert np.array_equal(p1, p2) and np.array_equal(t1, times[1:])
     assert np.allclose(p1, np.diff(times) + np.arange(4), atol=1e-6)
+
+
+def test_find_boxes_with_a_detector_keeps_its_boxes_and_the_frames_before_the_first_face(tmp_path, monkeypatch):
+    """A stand-in detector that sees a face from frame 2 on, loses it at frame 4: every frame keeps its place."""
+    class Session:
+        def __init__(self, *_):
+            self.n = -1
+
+        def run(self, *_):
+            self.n += 1
+            seen = self.n in (2, 3, 5)
+            return [np.array([[[0.1, 0.9 if seen else 0.2]]]), np.array([[[0.25, 0.5, 0.75, 1.0]]])]
+    import onnxruntime
+    monkeypatch.setattr(onnxruntime, "InferenceSession", Session)
+    video = write_video(tmp_path / "v.avi", [np.full((48, 64, 3), 90, np.uint8)] * 6)
+    info = z.find_boxes(video, tmp_path / "v.npz", tmp_path / "ultra.onnx")
+    d = np.load(tmp_path / "v.npz")
+    assert info["frames"] == 6 and info["before_first_face"] == 2 and d["found"].tolist() == [False, False, True, True, False, True]
+    assert (d["box"][:2] == -1).all() and (d["box"][2:] == [24, 48, 16, 48]).all()

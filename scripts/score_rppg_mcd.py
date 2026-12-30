@@ -86,10 +86,10 @@ def best_box(scores: np.ndarray, boxes: np.ndarray, h: int, w: int, min_score: f
     return box if box[1] > box[0] and box[3] > box[2] else None
 
 
-def face_crops_detector(video: Path, detector: Path):
-    """Yield (36x36x3 float32 RGB crop, found) per frame, the face found by an UltraFace ONNX file: the frame resized
-    to 320 x 240, (x - 127) / 128, the most confident face at 0.7 or more; with none, the last box is kept, as the
-    MediaPipe path does. The crop is the box as given, resized with area averaging."""
+def face_boxes_detector(video: Path, detector: Path, every_frame: bool = False):
+    """Yield (RGB uint8 frame, box, found) per frame from the first face found on, the face found by an UltraFace ONNX
+    file: the frame resized to 320 x 240, (x - 127) / 128, the most confident face at 0.7 or more; with none, the last
+    box is kept, as the MediaPipe path does. With `every_frame`, the frames before the first face too, with box None."""
     import cv2
     import onnxruntime as ort
     opts = ort.SessionOptions()
@@ -108,12 +108,18 @@ def face_crops_detector(video: Path, detector: Path):
         found_box = best_box(scores, boxes, h, w)
         if found_box is not None:
             box = found_box
-        if box is None:
+        if box is None and not every_frame:
             continue
-        y0, y1, x0, x1 = box
-        img = rgb[y0:y1, x0:x1].astype("float32") / 255
-        yield cv2.resize(img, (36, 36), interpolation=cv2.INTER_AREA), found_box is not None
+        yield rgb, box, found_box is not None
     cap.release()
+
+
+def face_crops_detector(video: Path, detector: Path):
+    """Yield (36x36x3 float32 RGB crop, found) per frame, UltraFace's box as given, resized with area averaging."""
+    import cv2
+    for rgb, (y0, y1, x0, x1), found in face_boxes_detector(video, detector):
+        img = rgb[y0:y1, x0:x1].astype("float32") / 255
+        yield cv2.resize(img, (36, 36), interpolation=cv2.INTER_AREA), found
 
 
 def pulse_timed(model_dir: Path, video: Path, times: np.ndarray, detector: Path | None = None):
