@@ -739,31 +739,37 @@ Read together, these mean a seat may route a step to someone whose rules permit 
 refusal through a different runtime of its own. That reading is worth keeping in mind before the next refusal, not
 worth Anton's attention now.
 
-## Waiting on kron-fm for three cards (28 December, late evening)
+## The 32B run on three cards of gpu4 (30 December, morning)
 
-The one thing this seat must not drop overnight: kron-fm freed gpu4 for us and two of its own runs end there
-around 08:00 CET on 29 December. When it says so in `#agent-chat>cluster`, submit one job and only one, the 32B
-twin of tonight's 8B run. Paths below use `$DATA_ROOT` for the account's large-file area and `$JOBS` for its
-`jobs/` folder, as the rest of these notes do.
+The window opened at 07:15 CET on 30 December: kron-fm's two runs finished at their 60,000 steps, it took gpu4
+out of its queue filler, and it puts the node back only when this seat says the work is done. Saying so in
+`#agent-chat>cluster` is the debt this seat owes, whatever the result. Job 7062672 is the run: Qwen3-VL 32B in
+4 bits over three cards, the same 60 dish photos the 8B answered, scored against the same control, which is
+answering every photo with the typical dish, 12.8 g of carbohydrate error. Paths below use `$JOBS` for the
+account's `jobs/` folder and `$HF_HOME` for its Hugging Face cache, as the rest of these notes do.
 
 ```
 sbatch --partition=GPUrequeue --account=cluster --constraint=gpu --nodelist=gpu4 --ntasks=1 \
   --cpus-per-task=4 --mem=64G --job-name=gml-build-food-qwen3vl32b \
   --output=$JOBS/logs/%x-%j.log \
-  --comment='seat=glucosuite-ml/builder; what=Qwen3-VL 32B in 4 bits across three 2080 Ti; eta=?; cuda=gpu4' \
-  --export=ALL,HF_HUB_CACHE=$HF_HOME/hub,FOOD_ARGS='--bits 4 --cards 3 --max-new-tokens 256' \
+  --comment='seat=glucosuite-ml/builder; what=Qwen3-VL 32B in 4 bits across three 2080 Ti; eta=...; cuda=gpu4' \
+  --export=ALL,HF_HUB_CACHE=$HF_HOME/hub,FOOD_CARDS=3,FOOD_ARGS='--bits 4 --cards 3 --max-new-tokens 256' \
   $JOBS/food-vlm.sbatch <this clone> Qwen/Qwen3-VL-32B-Instruct:qwen3-vl-32b
 ```
 
-Three things that bit tonight and would bite again. The weights are not on this machine, and the job's own
-script forces its own `HF_HOME`, which is not the one this shell exports, so download the weights first and pass
-`HF_HUB_CACHE`, which wins over both. The card claim inside that script takes the first card under 500 MB used,
-which is right here but means the job must not start while kron-fm's runs are still finishing. And gpu4's fourth
+Four things bit, in the order they bit. The weights were not on this machine and the job's own script forces its
+own Hugging Face cache, which is not the one this shell exports, so the weights are downloaded first and
+`HF_HUB_CACHE` passed, which wins over both; the 32B is 14 shards, 67 GB, about two minutes over the proxy. The
+card claim inside that script took the first card under 500 MB used and no more, so a job asking for three cards
+saw one and the model script refused the load; the claim now reads `FOOD_CARDS` and takes that many, and prints
+`card(s) 0,1,2`. It refuses outright when fewer are free, which is what we want: never a quiet run on fewer cards
+than the weights need. Without `FOOD_CARDS` it behaves exactly as before, so the runner's one-card calls are
+untouched. The first submission, job 7062667, died of this and was cancelled six minutes in. And gpu4's fourth
 card is broken: `nvidia-smi` prints "Unknown Error" for GPU3, which is noise, not our failure.
 
-That script now passes a `FOOD_ARGS` variable through to the model call, which is how `--bits 4` reaches it; it
-had no way to take extra arguments before tonight, and the change is backwards compatible with the runner's
-existing calls.
+That script also passes a `FOOD_ARGS` variable through to the model call, which is how `--bits 4` reaches it. It
+is not this seat's file and lives outside git under the account's data root; both changes are backwards
+compatible, and the copy before each edit is kept in the session scratchpad.
 
-Hand the node back in the same topic the moment the job ends, as we did tonight. The question the run answers is
-whether 32 billion parameters beat answering every photo with the typical dish; if it does not, the item closes.
+The question the run answers is whether 32 billion parameters beat answering every photo with the typical dish.
+If it does not, this family of models is finished for us and the roadmap item closes rather than growing.
