@@ -9,6 +9,10 @@ roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what th
 
 Scored and answered; numbers in the run log. Next is RM18, putting the new readout into the published gate.
 
+- RM18 step 1 under way: jobs 7063517 (UltraFace boxes of the 400 tune people) and 7063518 (our pulse on them, into
+  `benchmark/rppg-mcd-rest400-merppg-ultraface-v1`). The 200 test people's UltraFace pulses exist already
+  (`rppg-mcd-phone-v4-ultraface`). Then: the readout into `rppg_quality.py` and `rppg_gate_onnx.py`, lowest rate 40 bpm.
+
 - Jobs: `jobs/rppg-pulse.sbatch` (boxes, or a model's pulses) and `jobs/rppg-ensemble.sbatch`, CPU on GPUrequeue.
 - Some fingertip truths are false (person 7445 after squats: 85, 85, 34, 84, 30). `mcd_ecg_reference.py` marks them.
 - `score_rppg_mcd.py` numbers frames from the first face on, so a video whose first frames show no face gets times that
