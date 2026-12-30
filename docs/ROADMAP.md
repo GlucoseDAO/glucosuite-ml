@@ -8,25 +8,17 @@ model), the benchmark and the survey from its builder's notes; handed over by gl
 The three food tests (Nutrition5k test split, NutritionVerse-Real 60 dishes, Food Portion Benchmark 60 plates,
 seed 7) and every number so far are in `#glucowatch > carbs and food`.
 
-## RM4 — Larger open models: Qwen3-VL 8B or 32B in 4 bits over several 2080 Ti cards
+## RM4 — A small food model that reads a dish as well as Qwen3-VL 32B
 
-State: `unattended`. Owner: `builder` (loading across cards), `runner` (the runs). Never the A100s.
-`food_photo_vlm.py --cards N` spreads the weights over several cards and refuses a load that would spill into
-host memory or onto disk; a 32B model in 4 bits needs three 2080 Ti.
+State: `unattended`. Owner: `runner` (the fine-tuning line). Never the A100s.
+Loading larger open models over several cards is done. Qwen3-VL 32B in 4 bits beats guessing the average dish on
+Nutrition5k and on the two food tests it never saw, NutritionVerse-Real and the Food Portion Benchmark (run log,
+2026-12-30, jobs 7062672 and 7063140). It needs three 2080 Ti cards and takes 7 to 8 seconds a photo, so it can
+serve from a machine of ours but cannot run on a phone or a watch.
 
-Both halves have now run on borrowed cards of gpu4, lent by kron-fm after Anton sent us there on 28 December:
-"tak with kronfm , maybe it can allocate some small gpus". The 8B ran on one card (job 7058951) and cannot be
-told apart from guessing the typical dish. The 32B ran on three cards on 30 December (job 7062672, run log) and
-beats that guess by 4.2 g of carbohydrate, a gap that holds from 1.6 to 6.8 g, and beats its own 8B twin by
-6.0 g. Against the best hosted models, Muse Glimmer 1.5 and Qwen4-35B, it cannot be told apart. The node was
-handed back the same morning.
-
-So the item does not close: a model on hardware we already have now reads a dish as well as the ones we pay for.
-What is left to settle, in order. Whether it holds on the two food tests it has not seen, NutritionVerse-Real
-and the Food Portion Benchmark, which is the owner's major rule and the only evidence that counts. Whether seven
-to nine seconds a photo on three cards can become something a phone or a watch owner would wait for, since
-nothing of this size runs on the device. And whether a smaller model fine-tuned on our own data reaches the same
-place more cheaply, which the runner's fine-tuning line is already testing.
+Open: whether a smaller model, fine-tuned on several of our datasets, comes as close on the food tests it never
+trained on. The 32B's answers on all three 60-dish tests are kept, so it is the comparison to pair against, with no
+new run of it needed.
 
 ## RM5 — Training labels from other kitchens
 
