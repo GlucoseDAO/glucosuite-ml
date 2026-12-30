@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- The open-rppg camera-pulse zoo can be scored on a phone's face video: `scripts/score_rppg_zoo_mcd.py` runs each
+  of its 15 weight files on MCD-rPPG with our ME-rPPG's face crop and windows. Of 13 scored so far, only ME-flow.rlap
+  beats our ME-rPPG, by under a beat a minute; the scorer survives a requeue restart and sizes its workers by memory.
 - Pulse foundation models can be scored on a watch's atrial fibrillation: `scripts/ppg_encoder_af.py` embeds
   PulseWatch's segments with a frozen encoder (PaPaGei-S, AnyPPG; authors' code pinned) and fits a probe on
   RM11's folds. AnyPPG reaches AUROC 0.992; PaPaGei-S falls below beat irregularity alone.

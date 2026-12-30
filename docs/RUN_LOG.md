@@ -2618,3 +2618,61 @@ Reading: Glimmer is the best photo reader we have on hospital trays, about 10 g 
 own best model and 2.5 g closer than DeepSeek. On the 119 Danish home dishes it sits with Qwen4 and DeepSeek, and we
 could not tell any of them from our best model. Mistral 5 Nano is worse than our best model on carbs on both sets and
 barely better than guessing; it overestimates (Danish bias +13 g carbs, median answer 1.8 times the truth).
+
+## The open-rppg camera-pulse zoo on a phone's face video (runner, 2026-12-29; Anton's 655785018)
+
+open-rppg 0.1.1 (Kegang Wang, MIT, https://github.com/KegangWangCCNU/open-rppg) carries 15 weight files, eight
+architectures each trained on PURE (`.pure`) or on RLAP (`.rlap`); gluco-astra found and checked them, and the
+files inside the PyPI wheel are the same bytes. None was trained on MCD-rPPG, so every number here is on data the
+model never saw. Scored as ME-rPPG was (the section "Heart rate from a phone's face video" above): the same 200
+people by seed 7, phone camera, 30 s windows, Welch peak against the fingertip PPG, and the same face crop
+(MediaPipe face mesh). The zoo's own face finder and band-pass are not used, so only the model differs.
+
+`scripts/score_rppg_zoo_mcd.py` at e98bc3a found each video's face boxes once (job 7061327, gpu7, 16 cores, 18
+min, `benchmark/rppg-zoo-mcd-boxes-v1/`; 400 videos, 268 frames with no face), then ran each model through
+open-rppg's own `Model` on those crops with each frame's wall-clock time (`benchmark/rppg-zoo-mcd-v1/<model>/`).
+The control is ME-rPPG at bec0855, job 6827757 at 762aea8, `benchmark/rppg-mcd-phone-v3-pulse/`: mean error
+9.4 bpm against 11.5 for guessing the mean of everyone else's windows. All runs are compared on the 1,995 windows
+they share with it (`results/rppg-zoo-mcd-v1/table-13-of-15.csv`).
+
+The jobs ran CPU only on GPUrequeue under account cluster (itmz's 320 cores were full for 16 hours; the first
+submission, 7058470 and 7058471, was cancelled). Restarts are safe since f7b78e2. Four tasks died for memory with
+16 jax workers in 48 GB: PhysMamba.pure (7061331_3, out of memory), RhythmMamba.pure (7061330_6, out of memory),
+ME-flow.pure (7061330_2) and PhysFormer.rlap (7061328_8, both a worker killed without a word). Since cbf97a3 the
+scorer runs only as many workers as the job's memory holds at `--gb-per-worker`, and names the model when a worker
+dies. The reruns passed with 6 to 12 GB a worker on 8 cores: ME-flow.pure 7061374_2 (1 h 40 min), RhythmMamba
+7061389_5 and _6 (2 h 14 min, 2 h 11 min), PhysFormer.rlap 7061393_8 (4 h 46 min). The other tasks were
+7061328_0 and _12, 7061329_1, _9 and _13, 7061330_10 and _14, 7061331_7 and _11. The peak each worker reported
+was at most 2.5 GB, below what the kills implied: the killed peaks were not recorded.
+
+| Model | Mean error bpm | RMSE | Pearson | Bias | Within 5 bpm | Rise after squats, Spearman |
+|---|---|---|---|---|---|---|
+| ME-flow.rlap | 8.6 | 18.7 | 0.38 | -4.8 | 72 % | 0.45 |
+| ME-rPPG, the control | 9.4 | 19.4 | 0.37 | -7.0 | 71 % | 0.45 |
+| FacePhys.rlap | 11.1 | 22.2 | 0.37 | -6.5 | 68 % | 0.25 |
+| PhysNet.rlap | 11.3 | 18.1 | 0.30 | -6.8 | 52 % | 0.25 |
+| PhysFormer.rlap | 11.7 | 18.5 | 0.25 | -7.3 | 50 % | 0.17 |
+| PhysFormer.pure | 13.7 | 21.0 | 0.21 | -9.4 | 46 % | 0.22 |
+| RhythmMamba.rlap | 14.7 | 22.8 | 0.15 | -10.7 | 46 % | 0.19 |
+| ME-flow.pure | 16.4 | 25.1 | 0.16 | -11.7 | 46 % | 0.22 |
+| PhysNet.pure | 17.7 | 24.8 | 0.11 | -14.6 | 37 % | 0.17 |
+| EfficientPhys.rlap | 17.9 | 25.8 | 0.09 | -14.7 | 41 % | 0.15 |
+| TSCAN.rlap | 18.9 | 26.3 | 0.09 | -15.3 | 34 % | -0.04 |
+| RhythmMamba.pure | 21.1 | 28.7 | 0.06 | -17.9 | 31 % | 0.11 |
+| TSCAN.pure | 23.0 | 28.8 | 0.05 | -19.4 | 18 % | 0.05 |
+| EfficientPhys.pure | 23.9 | 30.8 | -0.07 | -21.4 | 26 % | 0.03 |
+
+Guessing the mean of everyone else's windows: 11.5 bpm. Each model's mean error minus the control's, paired by
+window, 95 % interval over people (2,000 draws): ME-flow.rlap -0.8 [-1.4, -0.2]; FacePhys.rlap +1.7 [0.8, 2.6];
+PhysNet.rlap +1.8 [1.0, 2.7]; PhysFormer.rlap +2.3 [1.5, 3.1]; every other model at least 4 bpm worse.
+
+Reading: only ME-flow.rlap beats our ME-rPPG, by under a beat a minute, and it reads the same pulse (its bias is
+smaller, 4.8 against 7.0 bpm low). Three more RLAP models come near guessing, and the rest are worse than guessing.
+Every model trained on RLAP beats its PURE twin, by 2 to 8 bpm. A likely reason, not tested here: RLAP is many
+people filmed by a consumer webcam while they work at a computer, PURE ten people before one lab camera, and
+MCD-rPPG's phone camera is nearer the first. Every model reads low, as ME-rPPG
+does: the slow peak from movement or light wins the window. Nothing here replaces ME-rPPG plus its quality gate for
+the app; ME-flow.rlap could take its place under the same gate, a small gain that would need its own export.
+
+PhysMamba (both weight files) is still to come: PhysMamba.pure has run 9 h 50 min in job 7061373_3 on gpu5 (8
+cores, 12 GB a worker), and PhysMamba.rlap, 7061373_4, waits behind it.
