@@ -182,9 +182,12 @@ def cut_windows(pid: str, step: str, bvp: np.ndarray, kept: np.ndarray, missed: 
     return rows
 
 
-def pick(mcd: Path, n_people: int = 0) -> tuple[list[tuple[str, str]], list, list]:
+def pick(mcd: Path, n_people: int = 0, rest: bool = False) -> tuple[list[tuple[str, str]], list, list]:
     """The phone recordings to score, (person, step) in order: every person whose video is on disk, or `n_people` of
-    them drawn by seed 7, both steps each; also every phone recording db.csv lists and those on disk."""
+    them drawn by seed 7, both steps each; with `rest`, everyone the draw leaves out instead (people to tune on when
+    the drawn ones are the test). Also every phone recording db.csv lists and those on disk."""
+    if rest and not n_people:
+        raise ValueError("rest needs a number of people drawn: it is everyone the draw leaves out")
     with (mcd / "db.csv").open() as f:
         recs = sorted({(r["patient_id"], r["step"]) for r in csv.DictReader(f) if r["camera"] == "IriunWebcam"})
     have = [(p, s) for p, s in recs if (mcd / "video" / f"{p}_IriunWebcam_{s}.avi").is_file()]
@@ -192,7 +195,8 @@ def pick(mcd: Path, n_people: int = 0) -> tuple[list[tuple[str, str]], list, lis
         print(f"{len(recs) - len(have)} of {len(recs)} phone videos not downloaded: scored without them", flush=True)
     people = sorted({p for p, _ in have})
     if n_people:
-        people = sorted(random.Random(7).sample(people, min(n_people, len(people))))
+        drawn = set(random.Random(7).sample(people, min(n_people, len(people))))
+        people = [p for p in people if (p in drawn) != rest]
     todo = [(p, s) for p, s in have if p in set(people)]
     if not todo:
         raise SystemExit(f"no phone videos under {mcd}/video")

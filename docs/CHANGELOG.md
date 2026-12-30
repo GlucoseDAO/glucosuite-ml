@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The face-video pulse scorer keeps each model's pulse signal (`score_rppg_zoo_mcd.py score --save-pulse`), runs our
+  ME-rPPG on the same face boxes as the open-rppg models (`--model ME-rPPG`), and can take the 400 MCD-rPPG people the
+  200-person test leaves out (`boxes --rest`), so a readout or an ensemble is tuned on people it is not tested on.
+
 - `food_summary_table.py` carries Qwen3-VL 32B (4 bits, three cards) on all three 60-dish tests and the 8B on
   Nutrition5k. On NutritionVerse-Real and FPB, which it never saw, the 32B beats the guess and cannot be told from the
   hosted models (run log, 2026-12-30). That settles the roadmap's larger-models item, which now holds

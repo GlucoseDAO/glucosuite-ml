@@ -7,6 +7,7 @@
 
     uv run --script scripts/score_rppg_zoo_mcd.py boxes --mcd MCD_DIR --people 200 --out BOX_DIR [--workers 8]
     uv run --script scripts/score_rppg_zoo_mcd.py score --model NAME --boxes BOX_DIR --mcd MCD_DIR --out OUT_DIR [--workers 8]
+    uv run --script scripts/score_rppg_zoo_mcd.py score --model ME-rPPG --me-rppg ME_RPPG_DIR --boxes BOX_DIR ... --save-pulse
     uv run --script scripts/score_rppg_zoo_mcd.py table OUT_DIR... --control CONTROL_DIR --out TABLE.csv
 
 open-rppg 0.1.1 (Kegang Wang, MIT, https://github.com/KegangWangCCNU/open-rppg, on PyPI with its weights inside)
@@ -54,6 +55,9 @@ MODELS = ["FacePhys.rlap", "ME-flow.rlap", "ME-flow.pure", "PhysMamba.pure", "Ph
           "PhysNet.pure", "EfficientPhys.pure", "EfficientPhys.rlap"]
 WEIGHT_FILE = {"ME-flow.rlap": "ME.rlap", "ME-flow.pure": "ME.pure", "PhysNet.rlap": "physnet.rlap",
                "PhysNet.pure": "physnet.pure"}
+
+
+OURS = "ME-rPPG"  # the model in our app's package: not in the zoo, run on the same boxes for a like-for-like pulse
 
 
 def weight_name(model: str) -> str:
@@ -109,9 +113,38 @@ def crops_from_boxes(video: Path, box: np.ndarray):
 _MODEL = None
 
 
-def load_model(name: str):
-    """One zoo model per worker process, its threads cut to one, its first state kept to start each video afresh."""
+class MeRppg:
+    """ME-rPPG (its ONNX file and first state) on one thread, giving the pulse `score_rppg_mcd.pulse_timed` gives."""
+
+    def __init__(self, folder: Path):
+        import onnxruntime as ort
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+        self.session = ort.InferenceSession(str(folder / "model.onnx"), opts)
+        self.state = {k: np.array(v, dtype=np.float32) for k, v in json.loads((folder / "state.json").read_text()).items()}
+
+    def pulse(self, times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
+        """The pulse of (frame index, uint8 crop) pairs, each given the time since the frame before it, and the frames' times."""
+        import cv2
+        steps = np.diff(times, prepend=times[0] - np.median(np.diff(times)))
+        state, out, kept = self.state, [], []
+        for k, img in crops:
+            if k >= len(times):
+                break
+            x = cv2.resize(img.astype("float32") / 255, (36, 36), interpolation=cv2.INTER_AREA)
+            got = self.session.run(None, {"arg_0.1": x[None, None], "onnx::Mul_37": np.array([steps[k]], np.float32), **state})
+            out.append(float(np.asarray(got[0]).ravel()[0]))
+            kept.append(times[k])
+            state = dict(zip(self.state, got[1:]))
+        return np.array(out), np.array(kept)
+
+
+def load_model(name: str, me_rppg: Path | None = None):
+    """One model per worker process, its threads cut to one, its first state kept to start each video afresh."""
     global _MODEL
+    if name == OURS:
+        _MODEL = MeRppg(me_rppg)
+        return
     os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
     import rppg
     m = rppg.Model(name)
@@ -138,16 +171,17 @@ def zoo_pulse(times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
     return bvp, t0 + np.arange(len(bvp)) / m.fps
 
 
-def score_video(mcd: Path, boxes: Path, pid: str, step: str) -> tuple[list[dict], float]:
+def score_video(mcd: Path, boxes: Path, pid: str, step: str, pulse_dir: Path | None = None) -> tuple[list[dict], float]:
     """One video's windows, and the worker's peak memory so far in GB (its high-water mark, which the job's memory
     must hold once per worker)."""
     import resource
     frame_t, ppg, ppg_t, bad = recording(mcd, pid, step)
     d = np.load(boxes / f"{pid}_{step}.npz")
     missed = int((~d["found"] & (d["box"][:, 0] >= 0)).sum())
-    bvp, kept = zoo_pulse(frame_t, crops_from_boxes(video_path(mcd, pid, step), d["box"]))
+    crops = crops_from_boxes(video_path(mcd, pid, step), d["box"])
+    bvp, kept = _MODEL.pulse(frame_t, crops) if isinstance(_MODEL, MeRppg) else zoo_pulse(frame_t, crops)
     peak_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20  # ru_maxrss is in kB on Linux
-    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad), peak_gb
+    return cut_windows(pid, step, bvp, kept, missed, ppg, ppg_t, bad, pulse_dir), peak_gb
 
 
 def memory_limit_gb(env: dict) -> float | None:
@@ -246,10 +280,13 @@ def main():
     b = sub.add_parser("boxes", help="find the face box of every frame once")
     b.add_argument("--mcd", type=Path, required=True)
     b.add_argument("--people", type=int, default=0)
+    b.add_argument("--rest", action="store_true", help="everyone the draw of --people leaves out, instead of the drawn")
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--workers", type=int, default=1)
     s = sub.add_parser("score", help="score one zoo model on the boxed videos")
-    s.add_argument("--model", required=True, choices=MODELS)
+    s.add_argument("--model", required=True, choices=[*MODELS, OURS])
+    s.add_argument("--me-rppg", type=Path, help=f"the ME-rPPG folder (model.onnx, state.json), needed for {OURS}")
+    s.add_argument("--save-pulse", action="store_true", help="also write each video's window signals to OUT/pulse/")
     s.add_argument("--boxes", type=Path, required=True)
     s.add_argument("--mcd", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
@@ -266,7 +303,7 @@ def main():
     if args.cmd == "boxes":
         if finished(args.out, "boxes.json"):
             return
-        todo, recs, have = pick(args.mcd, args.people)
+        todo, recs, have = pick(args.mcd, args.people, args.rest)
         with pool(args.workers) as p:
             futs = [p.submit(find_boxes, video_path(args.mcd, pid, st), args.out / f"{pid}_{st}.npz") for pid, st in todo]
             info = []
@@ -274,7 +311,7 @@ def main():
                 info.append(f.result())
                 if k % 20 == 0:
                     print(f"{k + 1}/{len(todo)} videos", flush=True)
-        write_atomic(args.out / "boxes.json", json.dumps({"people_seed7": args.people, "videos": len(todo),
+        write_atomic(args.out / "boxes.json", json.dumps({"people_seed7": args.people, "rest": args.rest, "videos": len(todo),
                                                           "videos_missing": len(recs) - len(have), "per_video": info}, indent=1) + "\n")
     elif args.cmd == "score":
         if finished(args.out, "scores.json"):
@@ -283,8 +320,12 @@ def main():
         todo = sorted(tuple(Path(v["video"]).stem.replace("_IriunWebcam", "").split("_")) for v in meta["per_video"])
         if args.limit:
             todo = todo[:args.limit]
+        if (args.model == OURS) != (args.me_rppg is not None):
+            raise SystemExit(f"--me-rppg goes with --model {OURS}, and only with it")
         import importlib.util
-        wpath = Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model)
+        wpath = (args.me_rppg / "model.onnx" if args.me_rppg else
+                 Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model))
+        pulse_dir = args.out / "pulse" if args.save_pulse else None
         from concurrent.futures.process import BrokenProcessPool
         limit = memory_limit_gb(os.environ)
         workers = fit_workers(args.workers, limit, args.gb_per_worker)
@@ -292,8 +333,8 @@ def main():
             print(f"{args.model}: {workers} workers, not {args.workers}: the job's {limit:.0f} GB holds {workers} of "
                   f"{args.gb_per_worker} GB", flush=True)
         rows, peak, done = [], 0.0, 0
-        with pool(workers, load_model, (args.model,)) as p:
-            futs = [p.submit(score_video, args.mcd, args.boxes, pid, st) for pid, st in todo]
+        with pool(workers, load_model, (args.model, args.me_rppg)) as p:
+            futs = [p.submit(score_video, args.mcd, args.boxes, pid, st, pulse_dir) for pid, st in todo]
             try:
                 for k, f in enumerate(futs):
                     part, gb = f.result()
@@ -309,7 +350,7 @@ def main():
                                  f"(--gb-per-worker) or the job more --mem. Nothing was written; a rerun starts over.")
         if not rows:
             raise SystemExit("no windows scored")
-        extra = {"package": "open-rppg 0.1.1", "weights": wpath.name,
+        extra = {"package": "ME-rPPG at bec0855" if args.me_rppg else "open-rppg 0.1.1", "weights": wpath.name,
                  "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
                  "face_finder": "MediaPipe face mesh 0.10.18 (the control's crop)",
                  "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),

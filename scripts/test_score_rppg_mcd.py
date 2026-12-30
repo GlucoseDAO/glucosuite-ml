@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from score_rppg_mcd import GRID_HZ, WINDOW_S, best_box, clock, on_grid, rise, save_pulse  # noqa: E402
+from score_rppg_mcd import GRID_HZ, WINDOW_S, best_box, clock, on_grid, pick, rise, save_pulse  # noqa: E402
 
 
 def test_clock_reads_both_mcd_formats(tmp_path):
@@ -84,3 +84,20 @@ def test_best_box_refuses_undecoded_offsets():
     raw = np.array([[[-0.239, 1.85, -0.589, 0.785]]], np.float32)
     with pytest.raises(ValueError, match="undecoded"):
         best_box(np.array([[[0.0, 1.0]]], np.float32), raw, 480, 640)
+
+
+def test_pick_rest_is_everyone_the_draw_leaves_out(tmp_path):
+    import csv
+    (tmp_path / "video").mkdir()
+    with (tmp_path / "db.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["patient_id", "step", "camera"])
+        for p in range(100, 130):
+            for step in ("before", "after"):
+                w.writerow([p, step, "IriunWebcam"])
+                (tmp_path / "video" / f"{p}_IriunWebcam_{step}.avi").touch()
+    drawn, rest, everyone = (pick(tmp_path, *a)[0] for a in ((10,), (10, True), ()))
+    assert len({p for p, _ in drawn}) == 10 and not {p for p, _ in drawn} & {p for p, _ in rest}
+    assert sorted(drawn + rest) == sorted(everyone)
+    with pytest.raises(ValueError, match="rest needs"):
+        pick(tmp_path, 0, True)

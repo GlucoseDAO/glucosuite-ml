@@ -168,3 +168,20 @@ def test_fit_workers_gives_each_worker_its_memory_and_refuses_when_none_fits():
     assert z.fit_workers(8, None, 4) == 8  # outside a job nothing is known, so nothing is cut
     with pytest.raises(SystemExit, match="cannot hold one worker"):
         z.fit_workers(4, 3, 4)
+
+
+def test_our_model_starts_each_video_afresh_and_keeps_the_frames_own_times():
+    """A stand-in session whose output is the step it was given plus its state: a state carried over from the first
+    video, or a step taken from the wrong frame, would change the second pulse."""
+    class Session:
+        def run(self, _, feed):
+            return [np.array([feed["onnx::Mul_37"][0] + feed["s"][0]]), feed["s"] + 1]
+
+    m = object.__new__(z.MeRppg)
+    m.session, m.state = Session(), {"s": np.zeros(1, np.float32)}
+    times = np.array([10.0, 10.1, 10.3, 10.6, 11.0])
+    frames = [(k, np.zeros((40, 40, 3), np.uint8)) for k in (1, 2, 3, 4, 5)]  # no face in frame 0; frame 5 has no time
+    p1, t1 = m.pulse(times, iter(frames))
+    p2, _ = m.pulse(times, iter(frames))
+    assert np.array_equal(p1, p2) and np.array_equal(t1, times[1:])
+    assert np.allclose(p1, np.diff(times) + np.arange(4), atol=1e-6)
