@@ -150,7 +150,8 @@ def auroc(score: np.ndarray, good: np.ndarray) -> float:
 
 
 def load(run: Path, readout: dict | None) -> tuple[list[dict], list[np.ndarray], float]:
-    """A run's windows with their features and their heart rate under the readout, their pulses, and the pulse's rate."""
+    """A run's windows with their features and their heart rate under the readout, their pulses, and the pulse's rate. The
+    heart rate is the one the gate answers, never `windows.csv`'s, whose highest peak may be as low as 30 bpm."""
     with (run / "windows.csv").open() as f:
         table = list(csv.DictReader(f))
     rows, xs, missing, fs = [], [], set(), float("nan")
@@ -168,7 +169,7 @@ def load(run: Path, readout: dict | None) -> tuple[list[dict], list[np.ndarray],
         feat = features(x, fs, readout)
         rows.append({"person": r["person"], "step": r["step"], "window": int(r["window"]), **feat,
                      "no_face": int(r["frames_without_face"]) / max(int(r["frames"]), 1),
-                     "hr_model": float(r["hr_model"]) if readout is None else feat["hr"], "hr_truth": float(r["hr_truth"])})
+                     "hr_model": feat["hr"], "hr_truth": float(r["hr_truth"])})
         xs.append(x)
     if missing:
         raise SystemExit(f"{len(missing)} videos in {run}/windows.csv have no pulse file, e.g. {sorted(missing)[0]}")

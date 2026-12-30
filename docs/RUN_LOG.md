@@ -2980,3 +2980,34 @@ ensemble 5.0. So about half a bpm to a bpm of every published miss was the senso
 
 Results: `results/rppg-ensemble-v1/` (`scores.json`, with every setting; `windows.csv`), pulses in
 `benchmark/rppg-mcd-{test200,rest400}-{merppg,meflow}-v1/`.
+
+## The better pulse readout in the published selfie heart-rate model (builder, 2026-12-30)
+
+The readout of the section above, now in the quality gate of https://huggingface.co/GlucoseDao/face-heart-rate-selfie
+(revision 5b99aa1a; card corrected after). Set to answer nothing below 40 bpm rather than 45, to leave room for slow
+hearts. Everything here uses the app's face finder (UltraFace), and the gate is fitted on the 400 tune people and scored
+on the 200 test people. Control: the old readout, highest peak from 42 bpm, its gate fitted on the same 400.
+
+| On the 200 test people | Old readout | New readout | Better is |
+|---|---|---|---|
+| Mean miss, all windows, bpm | 9.5 [8.2, 10.8] | 8.5 [7.3, 9.7] | lower |
+| Mean miss at the app's cut of 0.7, bpm | 3.6 [2.7, 4.5] | 2.9 [2.2, 3.7] | lower |
+| Windows shown at that cut | 53 % | 58 % | higher |
+| Shown windows within 5 bpm | 90 % | 91 % | higher |
+| AUROC of the quality score | 0.842 | 0.868 | higher |
+
+Over all windows the gain is 1.0 bpm, paired [0.6, 1.4]. At the cut the two show different windows, so their misses are
+not paired and their intervals overlap.
+
+**Smaller than the section above says for the app.** 9.4 to 7.4 bpm was with MediaPipe's face mesh and a floor of 45 bpm.
+With the app's face finder and that floor it is 9.5 to 8.4; the lower floor costs another 0.1.
+
+**Slow hearts.** 675 test windows played at 0.7 of their speed, true rate then 42 to 55 bpm: within 5 bpm 87 % with either
+readout; read at 1.5 times the truth or more, 1.5 % with the new and 0.6 % with the old. A stand-in only.
+
+Jobs: 7063517 (UltraFace boxes of the 400, 52 min), 7063518 (pulses, 34 min), 7063660 (both gates and the ONNX graph,
+11 min; it also reproduced `rppg-quality-v2` exactly), 7063668 (the control again). The first control took the old heart
+rate from `windows.csv`, whose peak may be as low as 30 bpm, and gave 9.7; the published gate never answers under 42, so
+the scorer now uses the gate's own rate and gives 9.5. The 9.7 in the December section has the same flaw. The graph
+matches numpy on all 1,995 windows (7.6e-6 bpm, 7.1e-7 quality). Files: `benchmark/rppg-quality-v3-readout`,
+`rppg-quality-v4-highest-peak`, `rppg-gate-onnx-v3`, `rppg-face-package-v3`.

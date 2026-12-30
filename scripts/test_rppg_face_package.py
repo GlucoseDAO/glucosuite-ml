@@ -21,3 +21,13 @@ def test_a_graph_whose_state_does_not_line_up_refuses():
         manifest(IN, OUT, list(reversed(STATE)), None)
     with pytest.raises(ValueError):
         manifest(IN, OUT[:-1], STATE, None)
+
+
+def test_notes_give_the_scores_on_other_people_when_there_are_some():
+    from rppg_face_package import QUALITY_MIN, notes
+    q = {"people": 400, "auroc": {"gate_cross_validated": 0.86}, "gate": {"1.0": "tune"}}
+    assert notes(q)["kept"] == {"1.0": "tune"} and "400 people" in notes(q)["scored_on"]
+    q |= {"readout": {"low": 40}, "test": {"people": 200, "auroc": 0.87, "gate": {"1.0": "test"}, f"gate_at_{QUALITY_MIN}": "cut"}}
+    n = notes(q)
+    assert (n["auroc"], n["kept"], n["kept_at_the_apps_cut"]) == (0.87, {"1.0": "test"}, "cut")
+    assert "200 people" in n["scored_on"] and "400 other people" in n["scored_on"]

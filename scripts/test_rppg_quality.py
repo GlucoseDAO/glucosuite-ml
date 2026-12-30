@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 pytest.importorskip("sklearn")
-from rppg_quality import features, kept_scores, person_folds, slowed  # noqa: E402
+from rppg_quality import features, kept_scores, load, person_folds, slowed  # noqa: E402
 
 FS = 30.0
 
@@ -69,3 +69,13 @@ def test_slowed_windows_carry_the_slowed_truth_and_show_an_overtone_taken_for_th
     assert kept["readout"]["within_5"] == kept["highest_peak"]["within_5"] == 1
     tilted = slowed(xs, truth, FS, {"low": 40.0, "tilt": 1.0, "harmonic": 0.0})  # no credit for the overtone: it wins
     assert tilted["readout"]["read_at_1.5_times_or_more"] == 0.5
+
+
+def test_a_window_is_scored_on_the_rate_the_gate_answers_not_the_scorers(tmp_path):
+    x = (pulse(75, 0.1) + 2 * np.sin(2 * np.pi * 33 / 60 * np.arange(900) / FS)).astype(np.float32)  # a 33 bpm sway on top
+    (tmp_path / "pulse").mkdir()
+    np.savez(tmp_path / "pulse" / "1_before.npz", model=x[None], hz=FS)
+    (tmp_path / "windows.csv").write_text("person,step,window,frames,frames_without_face,hr_model,hr_truth\n1,before,0,900,0,33,75\n")
+    rows, _, _ = load(tmp_path, {"low": 45.0, "tilt": 0.0, "harmonic": 0.0})
+    plain, _, _ = load(tmp_path, None)
+    assert abs(rows[0]["hr_model"] - 75) < 2 and plain[0]["hr_model"] == plain[0]["hr"] >= 42

@@ -5,13 +5,11 @@ roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what th
 `BUILDER_DIARY.md` beside this file.
 
 
-## Our face pulse model against ME-flow (30 December, Anton's 656732219): done, next is RM18
+## Our face pulse model against ME-flow, and the new readout published (30 December, Anton's 656732219): done
 
-Scored and answered; numbers in the run log. Next is RM18, putting the new readout into the published gate.
-
-- RM18 step 1 under way: jobs 7063517 (UltraFace boxes of the 400 tune people) and 7063518 (our pulse on them, into
-  `benchmark/rppg-mcd-rest400-merppg-ultraface-v1`). The 200 test people's UltraFace pulses exist already
-  (`rppg-mcd-phone-v4-ultraface`). Then: the readout into `rppg_quality.py` and `rppg_gate_onnx.py`, lowest rate 40 bpm.
+Numbers in the run log; the published model carries the readout (Hub 5b99aa1a). Open is RM18: real slow hearts, and
+ME-flow beside ours on the phone. Refit the gate with `jobs/rppg-gate.sbatch`; pack with the detector
+`ultraface-rfb320-clean.onnx`, not `version-RFB-320.onnx`, and upload only the files that changed.
 
 - Jobs: `jobs/rppg-pulse.sbatch` (boxes, or a model's pulses) and `jobs/rppg-ensemble.sbatch`, CPU on GPUrequeue.
 - Some fingertip truths are false (person 7445 after squats: 85, 85, 34, 84, 30). `mcd_ecg_reference.py` marks them.

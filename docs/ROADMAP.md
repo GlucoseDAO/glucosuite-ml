@@ -163,18 +163,15 @@ doi:10.1038/s41598-026-65514-4, CC BY 4.0; data location from its data-availabil
 script is refused); score the Hub's skin models (glowlytics-skin-models, MIT; varun1505/face-characteristics; skin-type
 classifiers) on it against guessing; the one that beats guessing on wrinkles or texture to ONNX for the photo input.
 
-## RM18 — The better pulse readout in the published selfie heart-rate model
+## RM18 — Selfie heart rate: slow hearts, then a second model beside ours
 
 State: `unattended`. Owner: `builder`.
-Reading the pulse better from the signal our face model already gives cuts its mean miss from 9.4 to 7.4 bpm on people
-it was not tuned on (run log, 2026-12-30, "Our face pulse model against ME-flow"). The published package still takes the
-highest peak.
+The better pulse readout is in the published model since 30 December (run log, "The better pulse readout in the
+published selfie heart-rate model"). Open:
 
-1. Put the new readout into the quality gate (`rppg_quality.py`, `rppg_gate_onnx.py`), with a lowest rate of 40 bpm;
-   refit the gate on the 400 tune people and score it on the 200 test people, with the app's face finder.
-2. Check slow resting hearts on data that has them, since MCD-rPPG has none below 53 bpm.
-3. Publish it to https://huggingface.co/GlucoseDao/face-heart-rate-selfie and tell glucowatch's lead.
-4. Then ME-flow beside it: it needs its own ONNX export and a second model's work on the phone, for about 1.5 bpm.
+1. Slow resting hearts on real data: MCD-rPPG has none below 53 bpm, and recordings played slower only stand in for them.
+2. ME-flow beside ours, spectra summed: 5.8 bpm against 7.4 for ours alone, with MediaPipe's faces. It needs ME-flow as
+   ONNX, a score with the app's face finder, and the phone to run a second model.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 

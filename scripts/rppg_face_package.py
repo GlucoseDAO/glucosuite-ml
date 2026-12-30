@@ -12,7 +12,8 @@ the face finder and the quality gate, with one manifest.
 - `--detector`: UltraFace RFB-320's full export with its weights taken out of the inputs (MIT, dffdddd), beside its
   `LICENSE`. A detector giving undecoded box offsets (the `_simplified` export) is refused, as score_rppg_mcd does.
 - `--gate`: an `rppg_gate_onnx.py` output whose `check.json` passed; `--quality` the `rppg_quality.py` output it was
-  built from (its cross-validated table goes into the manifest's notes).
+  built from (its scores go into the manifest's notes: those on people it was not fitted on when it has them, `--test`,
+  else the cross-validated ones).
 - `--reference`: a folder with `face.mp4` (a consenting person's 30 s or longer selfie) and `truth.json`
   (`{"heart_rate_bpm": ..., "how": ...}`). Without it the package is written with `"reference": null` and says so:
   the app's check (RM27's done-when) needs one, and no MCD-rPPG or UBFC face may be shown.
@@ -27,7 +28,7 @@ import json
 import shutil
 from pathlib import Path
 
-QUALITY_MIN = 0.7  # as the fingertip model; cross-validated on MCD-rPPG with UltraFace: 51 % kept, 3.4 bpm, 190/200
+QUALITY_MIN = 0.7  # as the fingertip model; on 200 people the gate was not fitted on: 58 % kept, 2.9 bpm, 191/200
 RATE_HZ, SECONDS, CROP = 30, 30, 36
 
 
@@ -88,6 +89,19 @@ def manifest(model_in: list, model_out: list, state_keys: list[str], reference: 
     }
 
 
+def notes(q: dict) -> dict:
+    """What the manifest says of the gate's scores, from its `quality.json`."""
+    t = q.get("test")
+    if t is None:
+        return {"scored_on": f"MCD-rPPG, {q['people']} people, phone camera, fingertip PPG truth; the pulse model never "
+                             "trained on it, the gate cross-validated by person",
+                "auroc": q["auroc"]["gate_cross_validated"], "kept": q["gate"]}
+    return {"scored_on": f"MCD-rPPG, {t['people']} people, phone camera, fingertip PPG truth; the pulse model never trained "
+                         f"on it, the gate and the readout fitted on {q['people']} other people of it",
+            "readout": q.get("readout"), "auroc": t["auroc"], "kept": t["gate"],
+            "kept_at_the_apps_cut": t[f"gate_at_{QUALITY_MIN}"]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     for a in ("--merppg", "--gate", "--quality", "--out"):
@@ -114,8 +128,7 @@ def main() -> None:
         reference = {"file": "reference/face.mp4", **truth}
     m = manifest(model_in, model_out, state_keys, reference)
     q = json.loads((a.quality / "quality.json").read_text())
-    m["notes"] = {"scored_on": "MCD-rPPG, 200 people, phone camera, fingertip PPG truth; never trained on",
-                  "auroc": q["auroc"]["gate_cross_validated"], "kept": q["gate"]}
+    m["notes"] = notes(q)
     a.out.mkdir(parents=True)
     shutil.copy(a.merppg / "model.onnx", a.out / "model.onnx")
     shutil.copy(a.merppg / "state.json", a.out / "state.json")
