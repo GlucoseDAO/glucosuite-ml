@@ -4,6 +4,23 @@ The state the seat's last holder left. State, not rules: the rules are `BUILDER.
 roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what the seat did is in
 `BUILDER_DIARY.md` beside this file.
 
+
+## Our face pulse model against ME-flow (30 December, Anton's 656732219)
+
+Anton asked whether ours (ME-rPPG) can beat ME-flow, how alike their errors are, and what an ensemble gives. Jobs, all
+CPU on GPUrequeue under account cluster (`jobs/rppg-pulse.sbatch`, `jobs/rppg-ensemble.sbatch`): 7063277 face boxes of
+the 400 MCD-rPPG people outside the test; 7063278 and 7063279 ME-flow and ours on the 200 test people with the pulse
+kept; 7063280 and 7063281 the same on the 400; then 7063289, `rppg_ensemble.py`, tuned on the 400 and scored on the
+200, into `results/rppg-ensemble-v1/`. If a job failed, the ones after it stay pending (afterok): resubmit it and them.
+
+- When it ends: check that our model on the shared boxes reproduces its earlier run (`rppg-mcd-phone-v3-pulse`, 9.4
+  bpm), write the run log, answer under 656732219 in research.
+- First look, on the test people themselves and so not a result: errors correlate 0.63; ours 9.4, ME-flow 8.6, their
+  mean 8.4, the higher of the two 6.9 bpm.
+- Some fingertip truths are false (person 7445 after squats: 85, 85, 34, 84, 30). `mcd_ecg_reference.py` marks them.
+- `score_rppg_mcd.py` numbers frames from the first face on, so a video whose first frames show no face gets times that
+  are early by that many frames; `score_rppg_zoo_mcd.py --model ME-rPPG` uses each frame's own time.
+
 ## Where the work is
 
 - `$DATA_ROOT` is glucowatch's data folder, `glucowatch-data` in this account's large-file area on the cluster
