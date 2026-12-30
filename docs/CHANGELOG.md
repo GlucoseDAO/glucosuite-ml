@@ -4,6 +4,14 @@ Newest first.
 
 ## Unreleased
 
+- Every food photo set with nutrition truths can now be scored by an exported model and a hosted model on the
+  same photos. `scripts/food_photo_lists.py` writes CGMacros, OmniFood8K's 60 test dishes, SimpleFood45,
+  Mensa-870, NutriConv and the recipe photos the recipe fine-tune held back as one list each, and the scorers read
+  them as `--dataset photo-list`. `rm13_vlm_unseen.py` can draw a seeded sample of a large set (`--per-group`,
+  `--sample`) and can score an earlier model's cached answers without asking again (`--cached-only`).
+  `food_summary_table.py` writes each row's answers for a paired comparison (`--predictions`). Muse Glimmer 1.5 and
+  Mistral 5 Nano were scored with all of this (run log, 2026-12-30).
+
 - The open-rppg camera-pulse zoo can be scored on a phone's face video: `scripts/score_rppg_zoo_mcd.py` runs each
   of its 15 weight files on MCD-rPPG with our ME-rPPG's face crop and windows. Of 13 scored so far, only ME-flow.rlap
   beats our ME-rPPG, by under a beat a minute; the scorer survives a requeue restart and sizes its workers by memory.

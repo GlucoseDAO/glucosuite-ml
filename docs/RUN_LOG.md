@@ -2676,3 +2676,175 @@ the app; ME-flow.rlap could take its place under the same gate, a small gain tha
 
 PhysMamba (both weight files) is still to come: PhysMamba.pure has run 9 h 50 min in job 7061373_3 on gpu5 (8
 cores, 12 GB a worker), and PhysMamba.rlap, 7061373_4, waits behind it.
+
+## Food: Muse Glimmer 1.5 and Mistral 5 Nano on every other food photo set with truths (runner, 2026-12-30; Anton's 656288768)
+
+Anton asked for both models on every food photo set we have with nutrition truths, recipes included, each beside
+the models already scored there. ACETADA and the Danish set are in the section above. This covers the rest. The
+prompt, call and parsing are the same as every earlier OpenRouter run (`food_photo_eval.py`'s `or:` estimator,
+through `rm13_vlm_unseen.py`). Each model is compared photo by photo with `food_paired_compare.py` (2,000
+resamples, seed 0) against the strongest model already scored on that set and against guessing the set's own
+mean. Below 0 means the new model did better. An interval crossing 0 means we could not tell them apart.
+
+| Started | Run | Job | Code | State |
+|---|---|---|---|---|
+| 2026-12-29 18:52 | photo lists of seven sets (`food_photo_lists.py`) | 7061931, gpu10 | `22e9d9a`, `4049ff4`, `a9d9188` | done |
+| 2026-12-29 18:54 | both models on every set below, the large ones drawn | 7061932, gpu9, 3 h 31 min | `b89b6b0`, `76eee00` | done |
+| 2026-12-29 18:54 | our fine-tuned DINOv2-small and DINOv3-small (ONNX, CPU) on the new lists, as controls | 7061933, gpu10, 38 min | `22e9d9a` | done |
+| 2026-12-30 01:31 | every DFood-TJ photo (the stage-1 draw of 1,500 reused) | 7062431, gpu4 | `b89b6b0` | done; Mistral 505 calls failed (HTTPError) |
+| 2026-12-30 02:24 | the comparisons | 7062432, gpu4 | | done |
+| 2026-12-30 02:47 | retry of the 505 Mistral DFood-TJ calls, then the DFood-TJ comparison again | 7062494, gpu4 | | all 505 refused again: HTTP 402, the OpenRouter credits ran out |
+
+**Spend:** 14.41 USD in all. By set, Glimmer / Mistral in USD: DFood-TJ 5.17 / 1.34, the held-back recipes
+2.52 / 0.60, CGMacros 1.54 / 0.40, ECUSTFD top 0.46 / 0.11 and side 0.47 / 0.10, NutritionVerse-Synth 0.45 / 0.13,
+Mensa-870 0.27 / 0.08, NutriConv 0.23 / 0.04, SimpleFood45 0.16 / 0.03, OmniFood8K 0.08 / 0.02, the NV and FPB
+60-dish tests 0.2 together. Nutrition5k was already answered by the builder (656291786), and its cached answers
+were reused.
+
+Earlier OpenRouter models served as controls from their cached answers alone (`rm13_vlm_unseen.py --cached-only`).
+They reproduce their logged numbers: Qwen4-35B-A3B gives 29.7 g on CGMacros and 17.4 g on DFood-TJ, and DeepSeek
+V4.1 Flash gives 32.2 g on CGMacros. Our ONNX models on CGMacros give 33.1 g carbs, as job 6827461 did.
+
+### Sets no model of ours trained on, with weighed truths
+
+**DFood-TJ** (Chinese hospital dishes, weighed plate; 2,771 of the 3,280 photos, the ones every model answered). Carbs, then kcal, in g and kcal:
+
+| Model | Carbs, g | vs our best | kcal | vs our best |
+|---|---|---|---|---|
+| guessing the mean | 26.5 | | 193.6 | |
+| our best: fine-tuned DINOv2-small (`food-finetune-dinov2-small-mm-all-v1`, job 6814834) | 17.3 | 0 | 105.5 | 0 |
+| fine-tuned DINOv3-small (`food-finetune-dinov3-small-mm-all-v1`) | 19.7 | +2.4 (+2.0 to +2.8) | 107.2 | +1.7 (-0.4 to +3.6) |
+| Qwen4-35B-A3B (job 6803714) | 17.1 | -0.2 (-1.8 to +1.6) | 136.8 | +31.2 (+21.2 to +41.4) |
+| Muse Glimmer 1.5 | 14.3 | -3.0 (-4.6 to -1.3) | 116.1 | +10.5 (+1.6 to +19.5) |
+| Mistral 5 Nano | 28.3 | +11.0 (+8.5 to +13.6) | 248.4 | +142.8 (+127.5 to +159.3) |
+
+Glimmer against guessing: carbs -12.3 (-14.0 to -10.5). On fat it is the best of all, -0.9 (-1.1 to -0.7) against
+DINOv2-small, and on protein it is worse, +1.5 (+1.0 to +1.9). On all 3,280 photos Glimmer's carbs error is 14.1
+[12.5, 15.5], bias +1 g. Mistral is level with guessing on carbs, +1.7 (-0.8 to +4.4), and overestimates kcal by
++203 on average. Mistral answered 2,775 photos. The 505 it did not answer (ids 2336 to 3280, the end of the set)
+failed because the OpenRouter account ran out of credits: HTTP 402, "Insufficient credits", checked by one direct
+call after the retry. So the comparison uses the first 2,771 photos that every model answered, not a random part of
+the set.
+
+**ECUSTFD**, mass in g. 319 photo pairs (2 per portion, seed 0, of 1,476 pairs). Resampled by portion (160 portions):
+
+| Model | Top | vs our best | Side | vs our best |
+|---|---|---|---|---|
+| guessing the mean | 81.9 | | 81.9 | |
+| our best: fine-tuned DINOv2-small (`food-finetune-dinov2-small-mm-all-v1`, job 7009450) | 48.4 | 0 | 84.7 | 0 |
+| fine-tuned DINOv3-small (job 7009450) | 68.2 | +19.8 (+13.7 to +26.6) | 84.7 | -0.1 (-6.7 to +6.9) |
+| Muse Glimmer 1.5 | 42.1 | -6.3 (-12.5 to +0.3) | 43.7 | -41.0 (-50.7 to -31.8) |
+| Mistral 5 Nano | 36.1 | -12.4 (-18.6 to -6.1) | 44.0 | -40.7 (-49.2 to -32.4) |
+
+**Mensa-870** (Italian canteen trays on six people's phones, 200 photos, weighed items summed, glasses of water left out),
+**NutriConv** (EFSA PANCAKE single foods, 210 tiny photos) and **SimpleFood45** (single foods on a phone, 74
+photos, 2 per item, 37 items, resampled by item). Mass in g. No model had been scored on these before this run, so the
+controls are our two fine-tunes, scored here (job 7061933). Our best is DINOv3-small:
+
+| Model | Mensa-870 | vs our best | NutriConv | vs our best | SimpleFood45 | vs our best |
+|---|---|---|---|---|---|---|
+| guessing the mean | 146.3 | | 66.0 | | 64.7 | |
+| fine-tuned DINOv3-small | 155.4 | 0 | 44.9 | 0 | 82.2 | 0 |
+| fine-tuned DINOv2-small (published) | 161.3 | +5.9 (-0.6 to +12.2) | 43.4 | -1.5 (-5.0 to +2.1) | 71.7 | -10.5 (-20.7 to -0.6) |
+| Muse Glimmer 1.5 | 90.8 | -64.6 (-80.4 to -49.0) | 35.0 | -9.9 (-15.7 to -4.7) | 24.6 | -57.6 (-74.6 to -42.5) |
+| Mistral 5 Nano | 196.9 | +41.5 (+12.5 to +70.5) | 41.7 | -3.3 (-8.1 to +1.4) | 42.0 | -40.2 (-57.1 to -24.4) |
+
+SimpleFood45 kcal: guessing 119.1, DINOv3-small 96.6, Glimmer 54.3 (-42.3, -61.4 to -25.7), Mistral 66.8 (-29.8,
+-53.9 to -5.7). Of SimpleFood45's 513 photos, 93 carry no label and are left out.
+
+### CGMacros: phone photos of real meals, carbs as logged by the participants
+
+The truth here is what people logged, not a weighed plate. Aggregates only. All 1,352 photos (1,349 that every model
+answered), and the 516 self-chosen meals (515):
+
+| Model | All meals | vs Qwen4 | Self-chosen | vs Qwen4 |
+|---|---|---|---|---|
+| guessing the mean | 27.6 | | 29.3 | |
+| Qwen4-35B-A3B (b461d12) | 29.7 | 0 | 27.3 | 0 |
+| DeepSeek V4.1 Flash (b461d12) | 32.2 | +2.5 (+1.4 to +3.7) | 29.9 | +2.5 (+0.6 to +4.6) |
+| fine-tuned DINOv2-small (published) | 33.0 | +3.3 (+2.2 to +4.4) | 26.4 | -1.0 (-2.6 to +0.8) |
+| fine-tuned DINOv3-small | 33.3 | +3.6 (+2.5 to +4.7) | 26.1 | -1.2 (-2.9 to +0.6) |
+| Muse Glimmer 1.5 | 31.1 | +1.4 (+0.4 to +2.3) | 27.8 | +0.5 (-1.0 to +2.1) |
+| Mistral 5 Nano | 34.3 | +4.6 (+3.2 to +6.1) | 33.6 | +6.2 (+3.9 to +8.7) |
+
+Against guessing, on all meals: Glimmer +3.5 (+2.0 to +5.0) and Mistral +6.7 (+5.1 to +8.5), so both are worse. On the
+self-chosen meals, Glimmer gives -1.5 (-3.5 to +0.7), level with guessing. Mistral gives +4.3 (+1.7 to +7.0), worse.
+As before, no photo reader beats guessing on all meals.
+
+### The 60-dish tests (Nutrition5k, NutritionVerse-Real, FPB)
+
+`food_summary_table.py` now carries both rows. N5k and NV give carbs in g; FPB gives plate grams. The interval is a
+bootstrap over dishes:
+
+| Model | N5k carbs | NV carbs | FPB plate g |
+|---|---|---|---|
+| mean guess | 12.8 | 30.6 | 190.7 |
+| Muse Glimmer 1.5 | 7.9 [6.0, 9.8] | 21.3 [12.5, 34.8] | 138.7 [106.9, 170.4] |
+| Mistral 5 Nano | 17.7 [12.8, 23.6] | 27.5 [18.6, 39.9] | 146.2 [112.4, 182.2] |
+
+Paired against the best earlier row on each:
+
+- **N5k**, against Codex (4.0 g). Glimmer is +3.9 (+2.1 to +5.8) and Mistral +13.7 (+8.3 to +19.7). calorie-lens,
+  trained on N5k, gives 3.6.
+- **NV**, against Codex (17.9 g). Glimmer is +3.3 (+1.0 to +5.9) and Mistral +9.6 (+3.8 to +15.6). The 2B LoRA trained
+  on N5k and NV gives 15.3. On NV mass and kcal, Glimmer is better than Codex: kcal -46 (-81 to -14), mass -11 (-27 to +3).
+- **FPB**, against Kimi K3.1 Pro (112.9 g). Glimmer is +25.7 (+7.4 to +46.2) and Mistral +33.3 (+8.1 to +62.4).
+
+N5k photos are public, so a hosted model may have seen them.
+
+### Sets whose kind of photo some of our models trained on
+
+- **OmniFood8K**, the 60 test dishes our fine-tunes are scored on (`omni_split`, seed 7). Our fine-tunes trained on
+  OmniFood's other dishes, so this is their in-distribution test. Mass is not scored: OmniFood's "Total Weight" is the
+  sum of the raw ingredients' weights, not the cooked plate. Carbs: guessing 13.2, DINOv2-small 2.3, DINOv3-small 3.4,
+  Glimmer 16.9 (+13.4 against DINOv3, +9.8 to +17.6; against guessing +3.7, -0.4 to +7.9), Mistral 27.0. A model
+  that never saw OmniFood's kitchen does not read its dishes.
+- **NutritionVerse-Synth renders**, 300 plates drawn from the 4,249 that job 7024000 scored (first view of each).
+  Rendered, not photographed. Carbs: guessing 23.3, the published DINOv2-small 19.3, Glimmer 21.9 (+2.6, +0.5 to
+  +5.0), Mistral 25.7. Mass: 154.8, 124.8, 128.5 (+3.7, -4.3 to +11.2), 142.2.
+
+### Recipe photos held back by the recipe fine-tune (Food.com and datahive)
+
+Recipe nutrition is per-serving arithmetic, not what is on the plate. A recipe photo often shows the whole dish, and
+the labels give one serving. The sample is 1,000 recipes from each source, drawn with seed 0 from the tenth that
+`food-finetune-dinov2-small-recipes-v1` held back (`finetune_food_encoder.held_back`, the run's seed 7). The
+`--extra` and `--drop` of that run's manifest were checked. The check found 0 drawn ids among the run's 123,994
+fitted recipe photos or its 2 dropped ones. The held-back totals were 10,101 of 101,012 for Food.com and 3,676 of
+36,759 for datahive. The recipe model saw these photos only in its per-epoch validation loss. Mass comes from
+datahive alone. One Mistral call failed (HTTPError) twice and stays unanswered.
+
+| Model | Carbs, 1,999 | vs recipe model | kcal | Mass (datahive, 999) |
+|---|---|---|---|---|
+| guessing the mean | 22.2 | | 201.7 | 135.1 |
+| recipe fine-tune (held-back photos) | 16.5 | 0 | 146.2 | 95.0 |
+| fine-tuned DINOv2-small (published, no recipes) | 22.6 | +6.1 (+5.5 to +6.7) | 189.7 | 147.5 |
+| fine-tuned DINOv3-small | 22.2 | +5.7 (+5.1 to +6.4) | 189.0 | 145.6 |
+| Muse Glimmer 1.5 | 53.5 | +37.0 (+32.8 to +41.2) | 479.4 | 249.2 |
+| Mistral 5 Nano | 55.8 | +39.3 (+35.8 to +42.7) | 494.6 | 253.7 |
+
+Both hosted models answer about 2.4 times the serving (Glimmer's bias is +41 g carbs, +363 kcal). They read the dish
+in the photo, and the label is one serving of it. This set measures how well a model has learnt the sites' serving
+convention, not how well it reads food. Food.com and datahive read alike (Glimmer carbs 58.6 and 48.4).
+
+### Left out, and why
+
+- **HPI Food Waste**: every photo is taken after the meal, and the card says there are no before-meal photos. The
+  photos show leftovers, so scoring them against the served amounts would be wrong, and the set is not scored.
+- **MM-Food-100K**: its labels are a large model's estimates, not measurements. It is not scored, and it sits in no
+  ranking here (our fine-tunes trained on part of it).
+- **MenuStat**: a table of dish names with no photos.
+
+### Reading
+
+Glimmer is the strongest photo reader we have on food it never saw when the truth was weighed. On DFood-TJ it is
+3.0 g of carbs per dish closer than our best model, and 12.3 g closer than guessing. On ECUSTFD's side photos it misses by half what our fine-tune does. It also leads on Mensa-870
+and SimpleFood45. It does not lead where our models were trained on the same kitchen (OmniFood8K, N5k, NV) or on the
+renders. On CGMacros' logged meals, it is no better than guessing, like every model before it. On the recipe photos,
+it is far off because the label is a serving and the photo is the dish. Mistral 5 Nano reads a single food's weight
+well (ECUSTFD, NutriConv, SimpleFood45), but on whole meals it overestimates carbs and kcal. On DFood-TJ, CGMacros,
+Mensa-870, OmniFood and the recipes it is no better than guessing, or worse.
+
+Data, in the data area: `results/food-vlm-glimmer-mistral-v1/` (per set and model `scores.json` and
+`predictions.csv`; `controls/`; `compare/*.csv` with every paired difference; `test60/`), the photo lists under
+`food/_work/lists/`, the ONNX controls under `benchmark/food-unseen-{cgmacros,omnifood-test60,simplefood45,mensa-870,nutriconv,recipes-heldout}-*`.
+Job scripts are in `jobs/tmp/gml-run-food-{lists,vlm-glimmer-mistral-all,onnx-controls-lists,vlm-glimmer-mistral-stage2,vlm-glimmer-mistral-compare,vlm-mistral-dfood-retry}.sh`.
