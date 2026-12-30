@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 pytest.importorskip("sklearn")
-from rppg_quality import features, kept_scores, person_folds  # noqa: E402
+from rppg_quality import features, kept_scores, person_folds, slowed  # noqa: E402
 
 FS = 30.0
 
@@ -51,3 +51,21 @@ def test_kept_scores_keep_the_best_scored_share_and_bound_the_point():
     for k in ("mae_bpm", "within_5", "over_10"):
         assert half[k][1] <= half[k][0] <= half[k][2]
     assert np.isclose(all_["mae_bpm"][0], err.mean(), atol=1e-3)
+
+
+def test_kept_scores_at_a_fixed_cut_keep_what_reaches_it():
+    score, err = np.array([0.1, 0.7, 0.9, 0.69]), np.array([40.0, 2.0, 4.0, 40.0])
+    k = kept_scores(score, err, np.array(list("abcd")), 1.0, draws=50, cut=0.7)
+    assert k["windows"] == 2 and k["share_kept"] == 0.5 and k["mae_bpm"][0] == 3 and k["within_5"][0] == 1
+
+
+def test_slowed_windows_carry_the_slowed_truth_and_show_an_overtone_taken_for_the_pulse():
+    t = np.arange(900) / FS
+    xs = [np.sin(2 * np.pi * 70 / 60 * t) + size * np.sin(2 * np.pi * 140 / 60 * t) for size in (0.3, 0.8)]
+    xs.append(pulse(120, 0.1))  # 84 bpm when slowed: not a slow heart, left out
+    truth = np.array([70.0, 70.0, 120.0])
+    kept = slowed(xs, truth, FS, {"low": 40.0, "tilt": 1.0, "harmonic": 1.0})
+    assert kept["windows"] == 2 and kept["truth_bpm"] == [49.0, 49.0]
+    assert kept["readout"]["within_5"] == kept["highest_peak"]["within_5"] == 1
+    tilted = slowed(xs, truth, FS, {"low": 40.0, "tilt": 1.0, "harmonic": 0.0})  # no credit for the overtone: it wins
+    assert tilted["readout"]["read_at_1.5_times_or_more"] == 0.5

@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The face-video quality gate can carry the better pulse readout (`rppg_quality.py --readout`, built into the graph by
+  `rppg_gate_onnx.py`), be scored on people it was not fitted on (`--test`), and be stressed with pulses played slower,
+  since MCD-rPPG has no slow resting hearts.
+
 - A better readout of the same pulse signal cuts our face-video heart rate's mean miss from 9.4 to 7.4 bpm on people it
   was not tuned on, below ME-flow's 8.6; summed with ME-flow it is 5.8 (run log, 2026-12-30). Not in the published
   model yet (roadmap, "The better pulse readout").

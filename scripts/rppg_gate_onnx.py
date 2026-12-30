@@ -9,7 +9,8 @@
 QUALITY_DIR is an `rppg_quality.py` output (its `quality.json` holds the gate fitted on everyone); RUN_DIR the
 `score_rppg_mcd.py --save-pulse` run it was fitted on. The graph recomputes `rppg_quality.features` inside: Welch's
 spectrum (Hann, 256-sample segments, half overlap, each segment's mean removed, 3,333-point transform, as
-`scipy.signal.welch` with `nfft=int(1e5 / 30)`), restricted to 42-180 bpm and done as a matrix product, so any ONNX
+`scipy.signal.welch` with `nfft=int(1e5 / 30)`), restricted to 42-180 bpm (or weighted as the `readout` kept in
+`quality.json` says, see `rppg_ensemble.weighted`) and done as a matrix product, so any ONNX
 runtime runs it. The face-lost share is not known to the graph and is taken as 0 (it was 0.02 % of frames in
 training).
 
@@ -33,14 +34,17 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from rppg_quality import features  # noqa: E402
+from rppg_ensemble import HIGH_BPM  # noqa: E402
+from rppg_quality import features, scored  # noqa: E402
 
 FS, N, SEG, HOP, NFFT = 30.0, 900, 256, 128, int(1e5 / 30)
 
 
-def band_bins() -> np.ndarray:
-    """The transform bins inside 42-180 bpm, as rppg_quality.spectrum keeps them."""
+def band_bins(readout: dict | None = None) -> np.ndarray:
+    """The transform bins the heart rate may be: 42-180 bpm as rppg_quality.spectrum keeps them, or the readout's."""
     bpm = np.fft.rfftfreq(NFFT, 1 / FS) * 60
+    if readout is not None:
+        return np.flatnonzero((bpm > readout["low"]) & (bpm < HIGH_BPM))
     return np.flatnonzero((bpm >= 42) & (bpm <= 180))
 
 
@@ -49,8 +53,14 @@ def build(quality: dict):
     import torch
     from scipy.signal import get_window
 
-    bins = band_bins()
+    readout = quality.get("readout")
+    bins = band_bins(readout)
+    count = len(bins)
     bpm = torch.tensor(np.fft.rfftfreq(NFFT, 1 / FS)[bins] * 60, dtype=torch.float32)
+    if readout is not None:  # the bins at twice each rate follow, for the harmonic
+        tilt = torch.tensor((np.fft.rfftfreq(NFFT, 1 / FS)[bins] * 60) ** readout["tilt"], dtype=torch.float32)
+        tilt2 = torch.tensor((np.fft.rfftfreq(NFFT, 1 / FS)[2 * bins] * 60) ** readout["tilt"], dtype=torch.float32)
+        bins = np.concatenate([bins, 2 * bins])
     n = np.arange(SEG)[:, None]
     win = get_window("hann", SEG)[:, None]
     cos = torch.tensor(win * np.cos(2 * np.pi * n * bins[None] / NFFT), dtype=torch.float32)
@@ -64,7 +74,12 @@ def build(quality: dict):
             starts = range(0, x.shape[0] - SEG + 1, HOP)
             segs = torch.stack([x[s:s + SEG] for s in starts])
             segs = segs - segs.mean(dim=1, keepdim=True)
-            return ((segs @ cos) ** 2 + (segs @ sin) ** 2).mean(dim=0)
+            q = ((segs @ cos) ** 2 + (segs @ sin) ** 2).mean(dim=0)
+            if readout is None:
+                return q
+            s, over = q[:count] * tilt, q[count:] * tilt2
+            top = torch.cat([torch.zeros(1), ((s[1:-1] >= s[:-2]) & (s[1:-1] >= s[2:])).to(s.dtype), torch.zeros(1)])
+            return s + readout["harmonic"] * top * torch.minimum(over, s)
 
         def forward(self, pulse):
             x = pulse[0] - pulse[0].mean()
@@ -87,7 +102,7 @@ def build(quality: dict):
 
 def numpy_gate(x: np.ndarray, quality: dict) -> tuple[float, float]:
     """The same answer from rppg_quality.features and the fitted coefficients, for the check."""
-    f = features(x, FS)
+    f = features(x, FS, quality.get("readout"))
     g = quality["fitted_on_everyone"]
     v = np.array([f["snr"], np.log(np.clip(f["peak_ratio"], 1e-3, 1e3)), f["half_gap"], 0.0])
     z = ((v - g["mean"]) / g["scale"] * g["coef"]).sum() + g["intercept"]
@@ -101,12 +116,12 @@ def tied_qualities(x: np.ndarray, quality: dict) -> list[float]:
     """The gate's quality for every way a near-tie of the two halves' peaks could break, from numpy alone: each half's
     heart rate may be any bin within TIE of that half's highest power. One value when neither half has a tie."""
     from itertools import product
-    from rppg_quality import spectrum
-    f = features(x, FS)
+    readout = quality.get("readout")
+    f = features(x, FS, readout)
     g = quality["fitted_on_everyone"]
     halves = []
     for s in (slice(0, N // 2), slice(N // 2, None)):
-        bpm, q = spectrum(x[s], FS)
+        bpm, q = scored(x[s], FS, readout)
         halves.append(bpm[q >= q.max() * (1 - TIE)])
     out = []
     for h1, h2 in product(*halves):
