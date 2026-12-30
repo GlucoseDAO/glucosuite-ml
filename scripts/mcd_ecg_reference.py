@@ -12,7 +12,8 @@ has 30 s of 12-lead ECG at 500 Hz (`ecg/<person>_<step>.json`). It carries no cl
 given window; it says what the person's heart rate was around the recording.
 
 The ECG's rate is 60 over the median gap between R peaks, per lead; the recording's rate is the median over the leads,
-taken only where at least half of the 12 are within 3 bpm of it, else it is unknown. A window is `ok` (1) when the
+taken only where at least half of the 12 are within 3 bpm of it, else it is unknown. Three files (5214, 5904 and 8001
+at rest) hold two ECGs one after the other: their mean is taken when both are within 5 bpm of it, else it is unknown. A window is `ok` (1) when the
 fingertip's rate is within `--within` bpm (15: heart rate settles over the three minutes after squats) of it, 0 when it
 is not, and is left out of the file when the ECG is missing or unknown. No model's answer is read.
 
@@ -50,10 +51,26 @@ def recording_rate(leads: np.ndarray, fs: float) -> float:
     return m if np.mean(np.abs(r - m) <= 3) >= 0.5 else float("nan")
 
 
+def documents(text: str) -> list[dict]:
+    """Every JSON document of a file, in order."""
+    out, at, decoder = [], 0, json.JSONDecoder()
+    while at < len(text):
+        d, at = decoder.raw_decode(text, at)
+        out.append(d)
+        while at < len(text) and text[at].isspace():
+            at += 1
+    return out
+
+
 def ecg_rate(path: Path) -> float:
-    d = json.loads(path.read_text())
-    n = min(len(x["values"]) for x in d["data"])
-    return recording_rate(np.array([x["values"][:n] for x in d["data"]], float), float(d["frequency"])) if n else float("nan")
+    """The file's heart rate; of two ECGs in one file the mean, NaN unless all are known and within 5 bpm of it."""
+    rates = []
+    for d in documents(path.read_text().strip()):
+        n = min(len(x["values"]) for x in d["data"])
+        rates.append(recording_rate(np.array([x["values"][:n] for x in d["data"]], float), float(d["frequency"])) if n
+                     else float("nan"))
+    m = float(np.mean(rates)) if rates else float("nan")
+    return m if all(abs(x - m) <= 5 for x in rates) else float("nan")
 
 
 def main() -> None:

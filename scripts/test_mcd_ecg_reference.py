@@ -52,3 +52,13 @@ def test_file_marks_far_windows_and_leaves_unknown_ones_out(tmp_path):
         assert [(x["person"], x["window"], x["ok"]) for x in csv.DictReader(f)] == [("1", "0", "1"), ("1", "1", "0")]
     assert json.loads(r.stdout) == {"recordings": 3, "ecg_missing": 1, "ecg_rate_unknown": 1, "windows": 4,
                                     "windows_checked": 2, "windows_confirmed": 1}
+
+
+def test_two_ecgs_in_one_file_count_only_when_they_agree(tmp_path):
+    def doc(bpm):
+        return json.dumps({"frequency": 500, "data": [{"title": str(k), "values": ecg(bpm).tolist()} for k in range(3)]})
+    for name, rates, want in (("same", (70, 76), 73), ("apart", (70, 95), None), ("one", (70,), 70)):
+        path = tmp_path / f"{name}.json"
+        path.write_text("".join(map(doc, rates)))
+        got = m.ecg_rate(path)
+        assert np.isnan(got) if want is None else abs(got - want) < 1
