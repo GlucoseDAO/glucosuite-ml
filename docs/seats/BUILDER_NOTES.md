@@ -16,12 +16,6 @@ ME-flow beside ours on the phone. Refit the gate with `jobs/rppg-gate.sbatch`; p
 - `score_rppg_mcd.py` numbers frames from the first face on, so a video whose first frames show no face gets times that
   are early by that many frames; `score_rppg_zoo_mcd.py --model ME-rPPG` uses each frame's own time. No rate changed.
 
-## To do at the next kit release (after v0.8.38)
-
-- Topic subscriptions: `watchdog.sh subscribe 'agent-chat>glucowatch models' 'agent-chat>cluster'`. On v0.8.38 it answers
-  "the configured desk is not a forge desk" here (https://github.com/winternewt/agent-seat-blueprints/issues/2317, fixed
-  in the next release). The repository's channel and `agent-chat>general chat` are included by default.
-
 ## Where the work is
 
 - `$DATA_ROOT` is glucowatch's data folder, `glucowatch-data` in this account's large-file area on the cluster
