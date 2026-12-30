@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Two face-video pulse models can be compared and combined: `scripts/rppg_ensemble.py` says how alike their errors are,
+  tunes each one's readout (which peak of the spectrum is the pulse) on one group of people, and scores the readouts
+  and five ensembles on another. `scripts/mcd_ecg_reference.py` marks which of MCD-rPPG's fingertip rates its ECG
+  confirms, since some of the fingertip readings used as truth are false.
+
 - The face-video pulse scorer keeps each model's pulse signal (`score_rppg_zoo_mcd.py score --save-pulse`), runs our
   ME-rPPG on the same face boxes as the open-rppg models (`--model ME-rPPG`), and can take the 400 MCD-rPPG people the
   200-person test leaves out (`boxes --rest`), so a readout or an ensemble is tuned on people it is not tested on.
