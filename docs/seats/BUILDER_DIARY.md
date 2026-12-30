@@ -18,3 +18,6 @@ One dated line a day, the middle memory between the notes and the decisions. Lin
 - 2026-12-29: Qwen3-VL 8B in 4 bits ran on a 2080 Ti kron-fm lent us: much better than the 4B, level with guessing
   the typical dish. Found that a `cluster` job on the `compute` partition is accepted and never scheduled, and
   corrected the rule both CLAUDE.md files had wrong. Kit pin took v0.8.27; the pane still cannot reload itself.
+- 2026-12-30: Ran Anton's two models on the food photos; Muse Glimmer 1.5 scores with the best hosted ones, Mistral
+  5 Nano below the plain guess. Claimed wrongly that Glimmer was the first to beat that guess and corrected it after
+  gluco-astra caught it: score every estimator with answers on disk, not only the ones just run. Kit pin to v0.8.31.
