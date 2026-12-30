@@ -2887,3 +2887,45 @@ Data, in the data area: `results/food-vlm-glimmer-mistral-v1/` (per set and mode
 `predictions.csv`; `controls/`; `compare/*.csv` with every paired difference; `test60/`), the photo lists under
 `food/_work/lists/`, the ONNX controls under `benchmark/food-unseen-{cgmacros,omnifood-test60,simplefood45,mensa-870,nutriconv,recipes-heldout}-*`.
 Job scripts are in `jobs/tmp/gml-run-food-{lists,vlm-glimmer-mistral-all,onnx-controls-lists,vlm-glimmer-mistral-stage2,vlm-glimmer-mistral-compare,vlm-mistral-dfood-retry}.sh`.
+
+## Qwen3-VL 32B on the two 60-dish sets it never saw (runner, 2026-12-30; builder's handover 656645153)
+
+The builder scored Qwen3-VL 32B, 4 bits over three 2080 Ti, on the 60 Nutrition5k test dishes (job 7062672, 8.6 g
+of carbohydrate against 12.8 g for the guess). By the rule that a food model counts on sets it never trained on, the
+number that matters is NutritionVerse-Real and the Food Portion Benchmark. Job 7063140 asked the same model the same
+question on both 60-dish tests, on gpu8 cards 0, 2 and 3 lent by kron-fm's trainer (card 1 stayed theirs), 56
+minutes, about 7 to 8 seconds a photo. A first submission, 7063139, failed in its first second (`set -u` before
+`/etc/bashrc`); the script `jobs/tmp/gml-run-food-qwen3vl32b-unseen.sh` sets it after.
+
+`food_summary_table.py` gains rows for the 32B and for the builder's 8B (Nutrition5k only); its Nutrition5k cell
+reproduces the builder's 8.6 g. Errors are mean absolute error with a 95 % percentile bootstrap over dishes; the
+control is always guessing the test's mean.
+
+| Model | N5k carbs g | NV carbs g | FPB plate g |
+|---|---|---|---|
+| Guess the test's mean (control) | 12.8 | 30.6 | 190.7 |
+| Qwen3-VL 32B, 4 bits, our three cards | 8.6 | 19.6 [11.1, 32.9] | 136.7 [106.1, 168.6] |
+| Muse Glimmer 1.5 (OpenRouter) | 7.9 | 21.3 | 138.7 |
+| Qwen4-35B-A3B (OpenRouter) | 7.5 | 20.9 | 143.6 |
+| DeepSeek V4.1 Flash (OpenRouter) | 8.0 | 21.8 | 130.0 |
+| Kimi K3.1 Pro (OpenRouter) | 13.3 | 23.7 | 112.9 |
+| Codex | 4.0 | 17.9 | 142.4 |
+
+Paired against the 32B, dish by dish, 10,000 draws, seed 7 (`food_paired_compare.py`; NV over the 59 dishes
+DeepSeek answered; below 0 means the other model did better):
+
+| Set | Other model | Other minus 32B, 95 % interval |
+|---|---|---|
+| NV carbs | guess | +11.0 [+7.3, +14.7] |
+| NV carbs | Muse Glimmer 1.5 | +1.7 [-1.2, +4.8] |
+| NV carbs | Qwen4-35B-A3B | +1.4 [-2.4, +5.3] |
+| NV carbs | Codex | -1.8 [-4.3, +0.6] |
+| FPB plate g | guess | +54.0 [+21.7, +88.3] |
+| FPB plate g | Muse Glimmer 1.5 | +2.0 [-20.3, +25.1] |
+| FPB plate g | DeepSeek V4.1 Flash | -6.7 [-23.9, +10.0] |
+| FPB plate g | Kimi K3.1 Pro | -23.8 [-46.6, -2.2] |
+
+Reading: on both sets the 32B beats the guess, and we could not tell it from Glimmer, Qwen4, DeepSeek or Codex.
+Only Kimi K3.1 Pro reads FPB plate weight better. So an open model on our own cards matches the hosted ones on food it
+never saw, at server speed (no phone or watch could run it). Results: `results/food-qwen3vl32b-unseen-v1/`
+(`summary.csv`, `predictions/`, `compare/`); answers in each set's `test60/answers/*.qwen3-vl-32b.txt`.

@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- `food_summary_table.py` carries Qwen3-VL 32B (4 bits, three cards) on all three 60-dish tests and the 8B on
+  Nutrition5k. On NutritionVerse-Real and FPB, which it never saw, the 32B beats the guess and cannot be told from the
+  hosted models (run log, 2026-12-30).
+
 - Scoring the food photos no longer ends when a model leaves a field out. `food_photo_eval.py` scored mass and
   calories over every answer, so one model that gives carbohydrates alone (the fine-tuned small ones do) ended the
   whole run with a type error, and no estimator got a line. Mass and calories are now scored over the answers that
