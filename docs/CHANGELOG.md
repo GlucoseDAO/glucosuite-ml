@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- Scoring the food photos no longer ends when a model leaves a field out. `food_photo_eval.py` scored mass and
+  calories over every answer, so one model that gives carbohydrates alone (the fine-tuned small ones do) ended the
+  whole run with a type error, and no estimator got a line. Mass and calories are now scored over the answers that
+  carry them, with the count beside each, and a model that never gives them reads nothing rather than a number that
+  looks measured; the mean-of-all-models row skips an absent field instead of averaging it as nought. Three tests
+  cover it.
+
 - Every food photo set with nutrition truths can now be scored by an exported model and a hosted model on the
   same photos. `scripts/food_photo_lists.py` writes CGMacros, OmniFood8K's 60 test dishes, SimpleFood45,
   Mensa-870, NutriConv and the recipe photos the recipe fine-tune held back as one list each, and the scorers read

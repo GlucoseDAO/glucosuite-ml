@@ -57,6 +57,39 @@ ESTIMATORS = {
 }
 
 
+def mean_present(group: list[dict], field: str):
+    """The mean of one field over the answers of a group that carry it; None when none of them does.
+
+    An estimator may answer carbohydrates and leave mass or calories out. Averaging such a group with
+    `float(None)` ended the whole scoring run (30 December), and filling the gap with a zero would have been
+    worse: a missing value is unknown, not nought.
+    """
+    values = [float(r[f"est_{field}"]) for r in group if r.get(f"est_{field}") is not None]
+    return statistics.mean(values) if values else None
+
+
+def summary_row(name: str, scored: list[dict]) -> dict:
+    """One estimator's line of the summary, scored over the dishes it answered.
+
+    Carbohydrates are scored over every row here, which the caller has already filtered to answers that carry
+    them. Mass and calories are scored over the rows that carry those, with the count beside each: an estimator
+    that never gives them reads `None` and `0`, never a number that looks measured.
+    """
+    errors = [float(r["est_carbs_g"]) - r["true_carbs_g"] for r in scored]
+    row = {
+        "estimator": name, "dishes": len(scored),
+        "carbs_mae_g": round(statistics.mean(map(abs, errors)), 2),
+        "carbs_bias_g": round(statistics.mean(errors), 2),
+        "carbs_within_10g": round(sum(abs(e) <= 10 for e in errors) / len(errors), 3),
+        "carbs_within_20pct_or_5g": round(sum(abs(e) <= max(5, 0.2 * r["true_carbs_g"]) for e, r in zip(errors, scored)) / len(errors), 3),
+    }
+    for field in ("mass_g", "kcal"):
+        have = [r for r in scored if r.get(f"est_{field}") is not None]
+        row[f"{field}_mae"] = round(statistics.mean(abs(float(r[f"est_{field}"]) - r[f"true_{field}"]) for r in have), 2) if have else None
+        row[f"{field}_dishes"] = len(have)
+    return row
+
+
 def openrouter_key() -> str:
     """OPENROUTER_API_KEY from the environment, else from the clone's git-ignored .env (python-dotenv); never printed."""
     from dotenv import load_dotenv
@@ -211,21 +244,13 @@ def main():
             for row in rows:
                 if row["est_carbs_g"] is not None:
                     by_dish.setdefault(row["dish"], []).append(row)
-            scored = [{**group[0], **{f"est_{f}": statistics.mean(float(r[f"est_{f}"]) for r in group) for f in FIELDS}}
+            scored = [{**group[0], **{f"est_{f}": mean_present(group, f) for f in FIELDS}}
                       for group in by_dish.values() if len(group) == len(names)]
         else:
             scored = [r for r in rows if r["estimator"] == name and r["est_carbs_g"] is not None]
         if not scored:
             continue
-        errors = [float(r["est_carbs_g"]) - r["true_carbs_g"] for r in scored]
-        summary.append({
-            "estimator": name, "dishes": len(scored),
-            "carbs_mae_g": round(statistics.mean(map(abs, errors)), 2),
-            "carbs_bias_g": round(statistics.mean(errors), 2),
-            "carbs_within_10g": round(sum(abs(e) <= 10 for e in errors) / len(errors), 3),
-            "carbs_within_20pct_or_5g": round(sum(abs(e) <= max(5, 0.2 * r["true_carbs_g"]) for e, r in zip(errors, scored)) / len(errors), 3),
-            **{f"{f}_mae": round(statistics.mean(abs(float(r[f"est_{f}"]) - r[f"true_{f}"]) for r in scored), 2) for f in ("mass_g", "kcal")},
-        })
+        summary.append(summary_row(name, scored))
     summary.append({"estimator": "always the test mean", "dishes": len(sample),
                     "carbs_mae_g": round(statistics.mean(abs(truth[d]["carbs_g"] - statistics.mean(truth[s]["carbs_g"] for s in sample)) for d in sample), 2)})
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
