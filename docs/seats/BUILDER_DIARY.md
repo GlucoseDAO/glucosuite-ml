@@ -21,3 +21,8 @@ One dated line a day, the middle memory between the notes and the decisions. Lin
 - 2026-12-30: Ran Anton's two models on the food photos; Muse Glimmer 1.5 scores with the best hosted ones, Mistral
   5 Nano below the plain guess. Claimed wrongly that Glimmer was the first to beat that guess and corrected it after
   gluco-astra caught it: score every estimator with answers on disk, not only the ones just run. Kit pin to v0.8.31.
+- 2026-12-30, second half: Qwen3-VL 32B held up on the two food sets it never saw (the runner's run), and the roadmap
+  item shrank to a small model that reads as well. Anton asked whether our face pulse model can beat ME-flow: a better
+  readout does it without retraining, and went into the published selfie model. Told him 9.4 to 7.4 bpm from the wrong
+  face finder and corrected it to 9.5 to 8.5: score in the app's own setup before giving a number. The session moved
+  to Opus 5.6; the pane still cannot be cleared by the kit.
