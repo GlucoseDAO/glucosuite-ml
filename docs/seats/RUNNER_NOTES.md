@@ -24,11 +24,10 @@ First seated 2026-12-09, on the cluster login node.
   16 cores, `CUDA_VISIBLE_DEVICES=` empty): it started at once on 2026-12-29 after 16 h queued under itmz. `compute`
   refuses cluster without saying so (Reason None forever), and `requeue` under cluster did not schedule in an hour.
 
-## Running jobs and their watchers (2026-12-30 11:00)
+## Running jobs and their watchers (2027-01-01 11:00)
 
-- open-rppg zoo on MCD-rPPG: 13 of 15 logged (168e7de) and posted to research (656503696). PhysMamba.pure
-  (7061373_3, gpu5, half done after 14 h) and PhysMamba.rlap (7061373_4, throttle raised to 2) still run; add
-  their rows to the RUN_LOG table when they end (`score_rppg_zoo_mcd.py`, results `rppg-zoo-mcd-v1/`).
+- No job of ours runs. open-rppg zoo on MCD-rPPG: all 15 logged (3bb9ef0), PhysMamba posted to research
+  (657722282). Anton's question on beating ME-flow and an ensemble is the builder's (answered, 1ba466e).
 - Glimmer and Mistral on every food set: done, logged (2a163ef), posted to food (656536345), replied under
   656318752. OpenRouter is out of credits (402); any further call waits for Anton to add some.
 - Qwen3-VL 32B on NV-Real and FPB test60: done (job 7063140 on gpu8 lent by kron-fm, fd5f5e6), posted to food
