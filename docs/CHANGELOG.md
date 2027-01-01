@@ -4,6 +4,15 @@ Newest first.
 
 ## Unreleased
 
+- Three scorers answer the standby-pilot brief's questions on people never trained on, each against a named
+  control with 95 % intervals bootstrapped over people: `standby_pulse_forecast.py` (next-hour pulse against the same
+  hour on previous days, with the gaps that prevent a forecast counted), `standby_illness_alert.py` (prompts before an
+  illness against a personal resting-pulse rule and a chance floor, at a fixed number of false prompts per
+  person-month; days with too little watch data are counted apart and never treated as normal) and
+  `standby_glucose_hr.py` (HUPA-UCM's 30-minute glucose with and without heart rate and steps, fed and scored on raw
+  readings only). Each runs KronLSTM (kron-fm's block, trained from scratch), a GRU, gradient boosting and the
+  baselines; `standby_common.py` holds the splits, the bootstrap and a training loop that resumes after a requeue.
+
 - The standby-pilot inputs can be built: `scripts/standby_build.py` turns the two Stanford COVID-19 wearable
   releases (about 2,200 people, Fitbit and Apple Watch, 131 dated illnesses from the papers' own tables) into minute
   heart rate and steps per person, read straight from the release zips, and HUPA-UCM into a 5-minute grid of raw
