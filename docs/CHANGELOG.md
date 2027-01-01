@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- NormWear-2 scored on the standby questions (run log, "NormWear-2 on questions 2 and 1"). As a frozen encoder of each
+  day's minute heart rate and steps, with a small logistic head, it catches more illnesses than the personal
+  resting-pulse rule at 0.25, 0.5 and 1.0 false prompts per person-month (46 of 92 against 32 at 0.5). Zero-shot it
+  forecasts the next hour's pulse 1.4 bpm better than the same-hour rule, but 0.5 bpm worse than the models trained
+  here. Its forecast batch is now 64 windows.
+
 - NormWear-2 (Apache 2.0, pinned Hub revision, run frozen with its own code) is a method of both standby scorers. In
   the illness scorer it embeds each day's minute heart rate and steps, z-scored against the person's own previous 28
   days, and a logistic head is fitted in the same person folds (`--methods normwear2`). In the pulse scorer it

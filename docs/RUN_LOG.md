@@ -3140,9 +3140,62 @@ is in each `scores.json` under `per_person`.
   day they begin. Sequence models move some prompts earlier; the evidence is 92 self-reported, date-shifted events.
 - Watch pulse and steps do not improve 30-minute glucose forecasts on HUPA-UCM.
 - Not tested: a Galaxy Watch through Health Connect (whether it gives minute heart rate), beat-to-beat HRV (the
-  Stanford release has none), NormWear-2 (not cheap on minute heart rate), Homekit2020 (postponed: Anton's PI must
+  Stanford release has none), Homekit2020 (postponed: Anton's PI must
   sign the Synapse validation). Outputs: `standby-v1/` in the data area (`q1-pulse`, `q2-illness`, `q3-glucose`,
   `q3-glucose-kron3seeds`).
+
+### NormWear-2 on questions 2 and 1 (runner, the same evening; the builder's and Anton's request)
+
+[NormWear-2](https://huggingface.co/mosaic-laboratory/normwear2) (Luo et al. 2026,
+[arXiv 2605.15465](https://arxiv.org/abs/2605.15465); Apache 2.0; 187 M parameters) was run frozen with its own Hub
+code at revision `3d1281c`. Its code defines the input: any number of channels at any sampling rate (it takes no
+rate), cut into 16-sample patches, at most 256 patches (4,096 samples), and no missing values. `get_embedding` reads
+the values as given, while `predict` z-scores each window itself. So the minute Fitbit data was fitted to it like this:
+
+- **Question 2:** each scored day's 1,440 minutes of heart rate and log steps, two channels of 90 patches. Each
+  channel is z-scored against the person's own days with enough data among the 28 before it, so a day's raised pulse
+  stays visible; the model's own per-window scaling would erase it. Heart-rate gaps inside the day are interpolated
+  (such a day has at least 10 hours of heart rate), and missing steps are 0. The day's embedding is the mean over
+  patches per channel (1,536 numbers). The head, fitted in each of the same 5 person folds, is a logistic regression
+  on 64 principal components of three things: the day's embedding, its 3-day mean, and its difference from the
+  person's previous 28 days. Thresholds, scoring and the control are those of the table above. Job 7065493: 1,142
+  Fitbit wearers embedded in 31 minutes on one 2080 Ti on gpu3, then fitted and scored.
+- **Question 1:** zero-shot, with its own forecaster over the last 7 days of 5-minute heart rate and log steps (2,016
+  samples of two channels). It forecasts the next 12 five-minute steps, and their mean is the next hour. Gaps are
+  interpolated, steps filled with 0. It is not trained here. Job 7065577 (gpu8, 80 min) scored the same 263,675 and
+  151,877 hours as the other models.
+- **First try:** the same job 7065493 lost its card between its two steps. Another seat's job saw the card empty
+  and took it, and the forecast ran out of memory beside it. The question 2 part had already finished. Our launcher
+  (`jobs/gpu-run.sbatch`) now keeps a claim file per card and holds the card with a small CUDA process for the
+  job's whole life. The forecast batch is now 64 windows. The question 2 embeddings are cached
+  (`q2-illness/normwear2-embeddings.pkl`), so a rerun does not embed again.
+
+Question 2, events caught of 92 (and a day or more ahead), with the difference from the control:
+
+| False prompts per person-month | Resting-pulse rule (control) | NormWear-2 head | Caught minus control | A day ahead minus control |
+|---|---|---|---|---|
+| 0.25 (realised 0.25 [0.22, 0.28]) | 26 (10 ahead) | 40 (14 ahead) | +0.15 [+0.04, +0.27] better | +0.04 [-0.04, +0.12] could not tell |
+| 0.5 (realised 0.49 [0.45, 0.53]) | 32 (13 ahead) | 46 (21 ahead) | +0.15 [+0.02, +0.28] better | +0.09 [-0.01, +0.18] could not tell |
+| 1.0 (realised 1.03 [0.97, 1.09]) | 46 (22 ahead) | 61 (34 ahead) | +0.16 [+0.05, +0.28] better | +0.13 [+0.02, +0.24] better |
+
+Question 1, next-hour pulse, error in bpm (the rows above, plus NormWear-2):
+
+| Method | Phase 2, 200 held-out people | minus control | Phase 1, another study | minus control |
+|---|---|---|---|---|
+| Same hour on previous 7 days (control) | 6.31 | | 6.64 | |
+| NormWear-2, zero-shot | 4.88 | -1.42 [-1.55, -1.30] better | 4.95 | -1.69 [-1.94, -1.50] better |
+| KronLSTM (trained here) | 4.42 | -1.89 [-2.01, -1.78] better | 4.51 | -2.13 [-2.36, -1.94] better |
+
+Reading:
+- **Question 2:** NormWear-2's frozen day embeddings catch more illnesses than the resting-pulse rule at every
+  false-prompt level, the only method here whose lead holds at all three. At one false prompt every two months it
+  catches 46 of 92 (50 %) against 32. That is level with gradient boosting on the daily z-scores (45), and no paired
+  test between them was run. Its prompts still mostly fall on the event's day (median notice 0 days at 0.5). It
+  catches more a day or more ahead than the control only at one false prompt a month.
+- **Question 1:** zero-shot, NormWear-2 forecasts the next hour 1.4 to 1.7 bpm better than the same-hour rule, but
+  0.5 bpm worse than the models trained on these people's data.
+- **What can ship:** the licence (Apache 2.0) allows a company to use it. The model is 187 M parameters; whether it
+  runs on a watch or a phone was not tested.
 
 ## Selfie heart rate on an even frame clock, and ME-flow beside ours on the phone (builder, 2027-01-01)
 

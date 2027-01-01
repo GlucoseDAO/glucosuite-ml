@@ -269,10 +269,10 @@ def run_normwear(people: dict, test_hours: dict, log) -> dict:
             xs.append(np.stack([sc.fill_gaps(hr), st], 1))
             rows.append(i)
         with torch.inference_mode():
-            for s in range(0, len(xs), 128):
-                batch = torch.from_numpy(np.stack(xs[s:s + 128]).astype(np.float32)).to(dev)
+            for s in range(0, len(xs), 64):
+                batch = torch.from_numpy(np.stack(xs[s:s + 64]).astype(np.float32)).to(dev)
                 f = model.predict(batch, PER_HOUR, max_pred_length=NORMWEAR_STEP)[:, :, 0].float().cpu().numpy()
-                out[rows[s:s + 128]] = f.mean(1)
+                out[rows[s:s + 64]] = f.mean(1)
         preds[k] = out
         if (n + 1) % 50 == 0:
             log(f"  NormWear-2 forecast {n + 1}/{len(test_hours)} people")
