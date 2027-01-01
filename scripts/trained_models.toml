@@ -1,0 +1,177 @@
+# The models we trained that worked, for the kept post in #glucosuite-ml > models (Anton, 2027-01-01).
+#
+# `scripts/trained_models_post.py` makes the post from this file. Genomic, RNA and glucose forecasting models have
+# repositories of their own and are not listed. Numbers are copied from the model's card on the Hub, or from
+# docs/RUN_LOG.md for an unpublished one (`source`, a heading there); change them there first.
+#
+# A [[model]] beats its baseline on people, photos or recordings it was not trained on. `result` and `baseline` are on
+# the same test, each with its unit; `verdict` opens with one of the marks in `[marks]`, as `mark`.
+# `repo` is the GlucoseDao repository that holds it; a model without one is not published.
+# [[packaged]] are others' weights that we only converted. [[left_out]] are ours that did not work well enough.
+
+updated = "2027-01-01"
+
+[marks]
+good = "✅"
+limited = "🟡"
+research = "🔬"
+
+[mark_meaning]
+good = "works on data it never saw"
+limited = "works, with a limit that matters in use"
+research = "promising, not published or not tried on our devices"
+
+[[model]]
+name = "Face age from a selfie"
+repo = "face-age-dinov3"
+how = "DINOv3 ConvNeXt-tiny, fine-tuned"
+trained_on = "349,174 faces from seven open sets, the largest [B3FD](https://github.com/kbesenic/B3FD)"
+tested_on = "[AgeDB](https://ibug.doc.ic.ac.uk/resources/agedb/), 16,488 faces"
+result = "5.5 years off"
+baseline = "15.8, guessing the average age"
+mark = "good"
+verdict = "Our best face-age model. It reads people over 60 as about 5 years too young."
+
+[[model]]
+name = "Gym exercise from a watch"
+repo = "watch-exercise-mmfit"
+how = "small network, from scratch"
+trained_on = "[MM-Fit](https://mmfit.github.io/), 5 people"
+tested_on = "MM-Fit, 5 other people"
+result = "95 % of windows right"
+baseline = "79 %, always answering \"rest\""
+mark = "good"
+verdict = "Names ten exercises on a Wear OS watch. Tried on one dataset only."
+
+[[model]]
+name = "Steps from a phone in a pocket"
+repo = "gait-steps-phone-pocket"
+how = "small network, from scratch"
+trained_on = "[FDA phone gait data](https://www.synapse.org/Synapse:syn51664250), 20 people"
+tested_on = "the same 20 people, each scored by a model that never saw them"
+result = "step score (F1) 0.89"
+baseline = "0.39, a simple peak finder"
+mark = "good"
+verdict = "Finds steps well in a trouser pocket. Its figure for uneven walking is still rough."
+
+[[model]]
+name = "Selfie heart rate: the quality check"
+repo = "face-heart-rate-selfie"
+how = "logistic model; the pulse network inside is [ME-rPPG](https://github.com/KegangWangCCNU/ME-rPPG), not ours"
+trained_on = "[MCD-rPPG](https://huggingface.co/datasets/kyegorov/mcd_rppg), 400 people"
+tested_on = "MCD-rPPG, 200 other people"
+result = "2.7 bpm off on the 61 % of readings it shows; 6.7 on all"
+baseline = "11.1 on all, guessing the median"
+mark = "good"
+verdict = "Good when it shows a number. Not tested on pulses below 53 bpm or on hand-held selfies."
+
+[[model]]
+name = "Food from a photo: carbs, fat, protein, kcal, weight"
+repo = "food-photo-nutrition-finetuned"
+how = "DINOv2-small, fine-tuned"
+trained_on = "[MM-Food-100K](https://huggingface.co/datasets/Humanbased-AI/MM-Food-100K) and four weighed food sets"
+tested_on = "[DFood-TJ](https://www.nature.com/articles/s41597-026-07334-9), 3,280 Chinese meals"
+result = "carbs 17.3 g off"
+baseline = "27.7 g, guessing the average meal"
+mark = "limited"
+verdict = "Our best published food model. On [people's own phone photos](https://physionet.org/content/cgmacros/1.0.0/) it loses to guessing (33.1 g against 27.6 g)."
+
+[[model]]
+name = "Fingertip heart rate: the quality check"
+repo = "finger-heart-rate-camera"
+how = "logistic model; the beat finder is fixed code"
+trained_on = "[BUT PPG](https://physionet.org/content/butppg/2.0.0/), 30 people"
+tested_on = "the same 30 people, each scored by a model that never saw them"
+result = "4.9 bpm off on the 12 % of recordings it accepts; 20.5 on all"
+baseline = "11.2 on all, guessing the average"
+mark = "limited"
+verdict = "Accepts few recordings, and many in this dataset are poor on purpose. Expect several tries."
+
+[[model]]
+name = "Age from a fingertip pulse wave"
+repo = "kron-ppg-age"
+how = "KronLSTM, from scratch"
+trained_on = "[VitalDB](https://vitaldb.net/) surgical patients; GalaxyPPG in pretraining"
+tested_on = "VitalDB, 897 other patients"
+result = "6.4 years off"
+baseline = "11.7, guessing the median age"
+mark = "limited"
+verdict = "Works on hospital finger sensors. It did not carry over to intensive-care patients, and says nothing about health."
+
+[[model]]
+name = "Illness prompt from a watch's pulse and steps"
+source = "NormWear-2 on questions 2 and 1"
+how = "our small classifier on frozen [NormWear-2](https://huggingface.co/mosaic-laboratory/normwear2)"
+trained_on = "[Stanford COVID-19 Wearables](https://pmc.ncbi.nlm.nih.gov/articles/PMC8799466/), 1,142 Fitbit wearers"
+tested_on = "the same people, each scored by a model that never saw them"
+result = "46 of 92 illnesses flagged"
+baseline = "32 of 92, each person's resting-pulse rule"
+mark = "research"
+verdict = "Best illness method so far, at one false prompt every two months. Most prompts come on the day the illness starts."
+
+[[model]]
+name = "Next-hour pulse"
+source = "Question 1: next-hour pulse on people never trained on"
+how = "KronLSTM, from scratch"
+trained_on = "Stanford COVID-19 Wearables, Phase 2, Fitbit wearers"
+tested_on = "[Phase 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC9020268/), another study, 118 people"
+result = "4.5 bpm off"
+baseline = "6.6, the same hour on the last 7 days"
+mark = "research"
+verdict = "Holds on a second study. A GRU (4.6) and gradient boosting (4.7) come close, and we did not test which is best."
+
+[[model]]
+name = "Irregular heart rhythm (atrial fibrillation) from a watch"
+source = "Two pulse foundation models on a watch's atrial fibrillation"
+how = "our small classifier on frozen [AnyPPG](https://github.com/Ngk03/AnyPPG)"
+trained_on = "[PulseWatch](https://doi.org/10.1101/2024.12.03.24318445), 106 people"
+tested_on = "the same people, each scored by a model that never saw them"
+result = "AUROC 0.992"
+baseline = "0.944, one beat-irregularity number"
+mark = "research"
+verdict = "Very strong, but only 34 people had the rhythm. The data is for research only. Our model on beat features gives 0.982."
+
+[[model]]
+name = "Sleep or wake from a wristband"
+source = "SleepNet fitted on DREAMT (2026-12-25)"
+how = "[SleepNet](https://github.com/OxWearables/asleep), fine-tuned"
+trained_on = "[DREAMT](https://physionet.org/content/dreamt/2.2.0/), 100 sleep-clinic patients"
+tested_on = "the same people, each scored by a model that never saw them"
+result = "agreement (kappa) 0.50"
+baseline = "0.32, the Cole-Kripke movement rule"
+mark = "research"
+verdict = "Our best sleep model. Recorded with an Empatica E4, so a Wear OS watch is still to be tested."
+
+[[model]]
+name = "Ingredients from a meal photo"
+source = "Food: an ingredient model that marks what a photo usually hides"
+how = "our small head on frozen DINOv3-base"
+trained_on = "37,660 photos: [FoodSeg103](https://xiongweiwu.github.io/foodseg103.html), [Food Recognition 2022](https://huggingface.co/datasets/zhiyingzou0202/food_recognition_2022_processed), [Nutrition5k](https://github.com/google-research-datasets/Nutrition5k)"
+tested_on = "[ACETADA](https://skynet.ecn.purdue.edu/~coburn6/ACETADA/), 802 hospital meals"
+result = "average precision 0.32"
+baseline = "0.09, guessing common ingredients"
+mark = "research"
+verdict = "Names ingredients far better than guessing. Its warning about hidden fat or sugar is weak."
+
+[[packaged]]
+name = "MiVOLO face age"
+repo = "face-age-mivolo"
+
+[[packaged]]
+name = "EmotiEffLib face expression"
+repo = "face-expression-emotiefflib"
+
+[[left_out]]
+name = "watch activity and eating"
+repo = "watch-activity-wisdm"
+why = "right on scripted recordings, but on ordinary days it finds only walking"
+
+[[left_out]]
+name = "age from a watch's pulse wave"
+repo = "kron-ppg-wrist-age"
+why = "no closer than guessing the median age"
+
+[[left_out]]
+name = "the two older food models"
+repo = ["food-photo-nutrition-dinov2", "food-photo-nutrition-dinov2-small"]
+why = "the fine-tuned one above reads unseen meals better"

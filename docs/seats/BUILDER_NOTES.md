@@ -17,6 +17,12 @@ only the files that changed. Score only with `--clock-hz 30` from now on, as the
 - `score_rppg_mcd.py` numbers frames from the first face on, so a video whose first frames show no face gets times that
   are early by that many frames; `score_rppg_zoo_mcd.py --model ME-rPPG` uses each frame's own time. No rate changed.
 
+## The `models` post: ours to keep (Anton, 1 January)
+
+Anton: "keep it updated as top post". When a model is trained, published, rescored or dropped (ours or the runner's),
+change `scripts/trained_models.toml` (and its `updated`), then `uv run --script scripts/trained_models_post.py OUT.md
+--check-hub` and `watchdog.sh keep builder models '#glucosuite-ml>models' OUT.md`, which edits the same post.
+
 ## Where the work is
 
 - `$DATA_ROOT` is glucowatch's data folder, `glucowatch-data` in this account's large-file area on the cluster

@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- One table of the models we trained that worked, kept as the first post of the chat's `models` topic (Anton's ask,
+  2027-01-01). `scripts/trained_models.toml` lists them with their training data, test, baseline and verdict, and
+  `scripts/trained_models_post.py --check-hub` makes the post, refusing when a model on the Hub is in none of its lists.
+
 - NormWear-2 scored on the standby questions (run log, "NormWear-2 on questions 2 and 1"). As a frozen encoder of each
   day's minute heart rate and steps, with a small logistic head, it catches more illnesses than the personal
   resting-pulse rule at 0.25, 0.5 and 1.0 false prompts per person-month (46 of 92 against 32 at 0.5). Zero-shot it

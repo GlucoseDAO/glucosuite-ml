@@ -28,6 +28,7 @@ Moved out of the app's repository on 2026-12-08, with its history
 | Facial expression and facial age | `scripts/export_face_onnx.py`, `scripts/faceage_*.py` |
 | Face age in a browser from the laptop camera ([live page](https://huggingface.co/spaces/GlucoseDao/face-age-web)) and its check | `web/face-age.html`, `scripts/web_face_age_check.py` |
 | The Hugging Face collection and its cards | `scripts/hf_collection.py` |
+| The models we trained that worked, one table with data, scores and verdicts | `scripts/trained_models.toml`, `scripts/trained_models_post.py` |
 | Workshop kit: a starter forecaster and the scoring of forecast files | `scripts/workshop_*.py` |
 | Held-out glucose benchmark | `scripts/build_benchmark_set.py`, `scripts/benchmark_heldout.py` |
 | Survey of models and datasets, checked against the Hub and GitHub | `docs/model-survey.json`, `scripts/validate_model_survey.py`, `scripts/model_survey_page.py` |

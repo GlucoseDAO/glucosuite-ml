@@ -26,3 +26,6 @@ One dated line a day, the middle memory between the notes and the decisions. Lin
   readout does it without retraining, and went into the published selfie model. Told him 9.4 to 7.4 bpm from the wrong
   face finder and corrected it to 9.5 to 8.5: score in the app's own setup before giving a number. The session moved
   to Opus 5.6; the pane still cannot be cleared by the kit.
+
+- 2027-01-01: the selfie heart rate reads frames on an even clock, its miss down from 8.5 to 6.7 bpm, and is published;
+  the Canadian fund's own rules read for the standby pilot; the `models` post started, one table of what we trained.
