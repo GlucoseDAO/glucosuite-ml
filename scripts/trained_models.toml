@@ -4,7 +4,7 @@
 # repositories of their own and are not listed. Numbers are copied from the model's card on the Hub, or from
 # docs/RUN_LOG.md for an unpublished one (`source`, a heading there); change them there first.
 #
-# "We" is GlucoseDAO: a model another of its repositories trained says so in `how`, or in `name` when left out.
+# "We" is GlucoseDAO: a model another of its repositories trained says so in `how`, or in `why` when left out.
 #
 # A [[model]] beats its baseline on people, photos or recordings it was not trained on. `result` and `baseline` are on
 # the same test, each with its unit; `verdict` opens with one of the marks in `[marks]`, as `mark`.
@@ -169,9 +169,9 @@ repo = "watch-activity-wisdm"
 why = "right on scripted recordings, but on ordinary days it finds only walking"
 
 [[left_out]]
-name = "age from a watch's pulse wave (trained by [kron-fm](https://github.com/antonkulaga/kron-fm))"
+name = "age from a watch's pulse wave"
 repo = "kron-ppg-wrist-age"
-why = "no closer than guessing the median age"
+why = "no closer than guessing the median age; trained by the [kron-fm](https://github.com/antonkulaga/kron-fm) team"
 
 [[left_out]]
 name = "the two older food models"
