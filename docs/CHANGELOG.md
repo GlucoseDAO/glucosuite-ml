@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The standby pilot's results are in the run log: next-hour pulse (KronLSTM, GRU and gradient boosting all about
+  1.8 bpm under the same-hour control on people never trained on), prompts before an illness (92 events on Stanford's
+  Fitbit wearers), and glucose with the watch's pulse and steps on HUPA-UCM (no help; KronLSTM worse).
+
 - The standby illness scorer says how many events each method caught a day or more before the event's day (not only
   within the span from 7 days before to 3 after), with its difference from the control. It also says why an event
   could not be scored: outside the wearable record, too early for a 28-day baseline, or too little watch data. An

@@ -3015,3 +3015,131 @@ rate from `windows.csv`, whose peak may be as low as 30 bpm, and gave 9.7; the p
 the scorer now uses the gate's own rate and gives 9.5. The 9.7 in the December section has the same flaw. The graph
 matches numpy on all 1,995 windows (7.6e-6 bpm, 7.1e-7 quality). Files: `benchmark/rppg-quality-v3-readout`,
 `rppg-quality-v4-highest-peak`, `rppg-gate-onnx-v3`, `rppg-face-package-v3`.
+
+## Standby pilot: next-hour pulse, prompts before an illness, glucose with a watch's pulse (runner, 2027-01-01; Anton's grant brief)
+
+Anton's ask, with the brief "GlucoWatch Canada Standby Pilot" (Biostasis Response, DHIF Competition II, letter of
+intent due 2027-01-27): "can you do research and train some KronLSTM and similar models on the most promising
+datasets?" The brief uses only minute heart rate, steps and sleep from a watch, compares each person with their own
+history, and treats a missing reading as missing, never as distress. Its three questions are answered below. Every
+split is by person: nobody scored was trained on.
+
+### Datasets (`scripts/standby_datasets.toml`)
+
+| Dataset | Device | People | Dated events | Licence | Access |
+|---|---|---|---|---|---|
+| [Stanford COVID-19 Wearables, Phase 2](https://storage.googleapis.com/gbsc-gcp-project-ipop_public/COVID-19-Phase2/COVID-19-Phase2-Wearables.zip) ([Alavi 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8799466/)) | Fitbit 1,024; Apple Health 1,070 (871 Apple Watch, 92 probably Garmin Connect) | 2,094 built | 84 COVID-19 positives ([Source Data](https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-021-01593-2/MediaObjects/41591_2021_1593_MOESM3_ESM.xlsx)): 49 Fitbit, 35 Apple | none named, open source (D4) | public zip, 5.5 GB |
+| [Stanford COVID-19 Wearables, Phase 1](https://storage.googleapis.com/gbsc-gcp-project-ipop_public/COVID-19/COVID-19-Wearables.zip) ([Mishra 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC9020268/)) | mostly Fitbit | 118 | 32 COVID-19, 15 other illnesses ([Supplementary Data 1](https://static-content.springer.com/esm/art%3A10.1038%2Fs41551-020-00640-6/MediaObjects/41551_2020_640_MOESM3_ESM.xlsx)) | none named, open source (D4) | public zip, 378 MB |
+| [HUPA-UCM](https://data.mendeley.com/datasets/3hbcscwz44/1) | Fitbit Ionic, FreeStyle Libre 2 | 25 | none | CC BY 4.0 | headless browser (Mendeley refuses scripts) |
+| [Homekit2020](https://www.synapse.org/Synapse:syn22803188/wiki/609492) | Fitbit | thousands | PCR-confirmed flu | Synapse conditions | refused: needs a validated Synapse profile and the [access team](https://www.synapse.org/Team:3434178); skipped (default b) |
+
+Build (`standby_build.py`, job 7065157, 16 cores on gpu5, 7 min): 2,212 people. 29 Phase 2 people have files that
+hold a BigQuery error message instead of data; they are listed in the manifest and left out. 139,606 heart rates
+outside 30 to 220 bpm and 16 empty files were dropped, counted. A first build missed 156,000 Apple rows written on a
+12-hour clock; they are now parsed, and 4 unreadable rows remain. Of the 131 events, 3 belong to people without
+wearable files and 1 (Phase 1, A0KX894) has no date: those are left out, so 92 events are scored on Fitbit
+wearers. HUPA-UCM: the authors' Preprocessed glucose and heart rate are linear interpolations, so the grid takes raw
+sensor readings only. The source for each person is the raw export closest to the authors' series: the Medtronic
+pump sensor for HUPA0001P, the Libre for the others. HUPA0009P is left out because the authors' own raw file is
+marked empty ("está vacío"), so its glucose cannot be checked against a raw reading.
+
+### Question 2: do pulse and activity change before an illness? (`standby_illness_alert.py`)
+
+Scored: 1,142 Fitbit wearers (Phase 2's 1,024 and Phase 1's 118), 4,114 person-months outside illness spans, and 92
+dated events (81 COVID-19, 11 other illnesses). An event's day is the symptom onset, or the positive test where no
+onset is given. A day counts when it has at least 10 hours of heart rate and 60 resting minutes, plus 14 such days
+among the 28 before it. 43,720 of the 192,310 person-days (23 %) have too little watch data, and 20,222 more have no
+28-day baseline yet. Those days get no score and no prompt, and they are counted apart, never treated as normal
+days. Ten events have no scored day in their span: 8 fall outside the wearable record and 2 come too early in it for
+a baseline. They count as missed for want of data, apart from events the method missed.
+
+Five folds of people; the prompt threshold is set on people held out of training to give the stated false prompts
+per person-month; one prompt at most per 7 days. Caught: a prompt from 7 days before to 3 days after the event's day.
+Control: the resting-pulse rule (z-score against the person's own previous 28 days, 3-day mean). Job ids: 7065166
+(chance, rules, gradient boosting, CPU), 7065165 (KronLSTM and GRU, one 2080 Ti on gpu3, 3,000 steps a fold). 95 %
+intervals: 2,000 bootstrap resamples of people.
+
+At 0.5 false prompts per person-month (one unwanted prompt every two months):
+
+| Method | Caught of 92 | Caught a day or more ahead | Caught minus control | A day ahead minus control |
+|---|---|---|---|---|
+| Chance (random score) | 7 (8 %) | 3 (3 %) | -0.27 [-0.38, -0.16] worse | -0.11 [-0.20, -0.02] worse |
+| Resting-pulse rule (control) | 32 (35 %) | 13 (14 %) | | |
+| Pulse up and steps down rule | 38 (41 %) | 14 (15 %) | +0.07 [-0.01, +0.14] could not tell | +0.01 [-0.04, +0.07] could not tell |
+| Gradient boosting, daily z-scores | 45 (49 %) | 18 (20 %) | +0.14 [+0.04, +0.24] better | +0.05 [-0.03, +0.13] could not tell |
+| GRU, 28 days hour by hour | 33 (36 %) | 25 (27 %) | +0.01 [-0.11, +0.13] could not tell | +0.13 [+0.02, +0.24] better |
+| KronLSTM, 28 days hour by hour | 32 (35 %) | 23 (25 %) | +0.00 [-0.14, +0.13] could not tell | +0.11 [+0.00, +0.22] could not tell |
+
+At 0.25 and 1.0 false prompts per person-month (caught, then caught a day or more ahead, of 92):
+
+| Method | 0.25 caught | 0.25 ahead | 1.0 caught | 1.0 ahead |
+|---|---|---|---|---|
+| Chance | 2 | 1 | 22 | 15 |
+| Resting-pulse rule (control) | 26 | 10 | 46 | 22 |
+| Pulse up and steps down rule | 28 | 9 | 51 | 23 |
+| Gradient boosting | 26 | 9 | 55 | 31 |
+| GRU | 21 | 16 | 42 | 30 |
+| KronLSTM | 22 | 16 | 39 | 29 |
+
+No difference from the control at 0.25 or 1.0 is clear of zero. Reading: the personal resting-pulse rule catches about
+a third of illnesses at one false prompt every two months, well above chance. The rules and gradient boosting mostly
+prompt on or after the event's day (median notice 0 to -1 days). The two sequence models prompt earlier (median 2 to
+2.5 days ahead), and the GRU catches more events a day or more ahead than the control; KronLSTM's interval touches
+zero. With 92 events every interval is wide, and the sequence models' training loss fell to about 0.001: they
+memorise the few positive days, so a second seed could move them. Apple Watch wearers (35 events, evidence only):
+183,549 of 184,051 days have too little heart rate by the same definition, because those exports hold a reading
+every few minutes. Not one event is scorable, so the Apple rows say nothing about illness.
+
+### Question 1: next-hour pulse on people never trained on (`standby_pulse_forecast.py`)
+
+The forecast is the mean heart rate of the next clock hour, made from what the watch recorded before it. Trained on
+Phase 2 Fitbit people outside a held-out 200; scored on those 200 and, untouched, on Phase 1 (118 people, another
+study). Control: the mean of the same clock hour on the previous 7 days. Error is the mean absolute error in bpm per
+person, then averaged over people; 95 % intervals from 2,000 bootstrap resamples of people. Every model is scored on
+the same hours as the control. Jobs: 7065162 (control, last hour, gradient boosting, CPU), 7065231 (KronLSTM and GRU,
+one 2080 Ti on gpu3, 52 min). The first try, 7065165, ran out of the 11 GB card in KronLSTM's backward pass at 128
+windows of 2,016 five-minute steps at once; the rerun takes the same 128 windows a step in 4 parts of 32 and sums
+their gradients (`--accum 4`, `1b202b5`), so the model and its settings are unchanged.
+
+| Method | Phase 2, 200 held-out people: error, bpm | minus control | Phase 1, another study: error, bpm | minus control |
+|---|---|---|---|---|
+| Same hour on previous 7 days (control) | 6.31 | | 6.64 | |
+| Last hour | 5.82 | -0.46 [-0.62, -0.31] better | 5.88 | -0.75 [-1.01, -0.53] better |
+| Gradient boosting | 4.55 | -1.76 [-1.87, -1.65] better | 4.69 | -1.95 [-2.17, -1.78] better |
+| GRU | 4.50 | -1.81 [-1.93, -1.70] better | 4.61 | -2.03 [-2.26, -1.85] better |
+| KronLSTM | 4.42 | -1.89 [-2.01, -1.78] better | 4.51 | -2.13 [-2.36, -1.94] better |
+
+KronLSTM is the best of the five on both sets, but its lead over the GRU and gradient boosting (0.1 bpm) was not
+tested as a paired difference here, so which of the three is best stays open. Gaps: of the Phase 2 held-out hours,
+211,329 of 776,004 (27 %) have under 30 minutes of heart rate, so no forecast can be checked there. Of the 564,675
+checkable hours, 3,483 have no same-hour history and 674 no heart rate at all in the previous 24 hours.
+
+### Question 3: HUPA-UCM, 30-minute glucose with and without the watch's pulse and steps (`standby_glucose_hr.py`)
+
+24 people, 88,527 forecasts, all scored on real sensor readings, five folds of people. Models read only raw readings;
+KronLSTM is trained from scratch, because MetaboNet, which a pretrained KronLSTM would bring, includes HUPA-UCM.
+Control: the last glucose reading carried forward. RMSE per person, averaged over people. Jobs: 7065160 (one seed,
+all models), 7065168 (KronLSTM and GRU, 3 seeds averaged, one 2080 Ti on gpu3, 56 min).
+
+| Model | Without pulse and steps, RMSE mg/dL | With | With minus without | People better with |
+|---|---|---|---|---|
+| Last reading carried forward (control) | 26.1 | | | |
+| Gradient boosting (1 seed) | 20.8 | 20.8 | -0.00 [-0.11, +0.12] could not tell | 14 of 24 |
+| GRU (3 seeds) | 20.0 | 20.1 | +0.13 [-0.09, +0.41] could not tell | 11 of 24 |
+| KronLSTM (3 seeds) | 21.0 | 21.6 | +0.59 [+0.16, +1.04] worse | 6 of 24 |
+
+Every model beats the control by 4.5 to 6.1 mg/dL. The watch's pulse and steps do not help any model, and they make
+KronLSTM worse. The mean over people weighs HUPA0010P (10 forecasts) as much as HUPA0027P (50,259); per-person RMSE
+is in each `scores.json` under `per_person`.
+
+### What this gives the brief, and what stays unsure
+
+- Next-hour pulse is forecast well from minute Fitbit heart rate (about 4.5 bpm, 30 % under the same-hour rule), on
+  people and a study never trained on; a quarter of hours lack enough heart rate to check.
+- A personal resting-pulse rule flags about a third of illnesses at one false prompt every two months, mostly on the
+  day they begin. Sequence models move some prompts earlier; the evidence is 92 self-reported, date-shifted events.
+- Watch pulse and steps do not improve 30-minute glucose forecasts on HUPA-UCM.
+- Not tested: a Galaxy Watch through Health Connect (whether it gives minute heart rate), beat-to-beat HRV (the
+  Stanford release has none), NormWear-2 (not cheap on minute heart rate), Homekit2020 (postponed: Anton's PI must
+  sign the Synapse validation). Outputs: `standby-v1/` in the data area (`q1-pulse`, `q2-illness`, `q3-glucose`,
+  `q3-glucose-kron3seeds`).
