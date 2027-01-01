@@ -8,9 +8,11 @@ roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what th
 ## ME-flow beside our face pulse model, in the app's setup (1 January, roadmap RM18 step 2)
 
 ME-flow is ME-rPPG's near twin (each block looks back 12 frames instead of 4; trained separately), so it took one torch
-rewrite to export: `scripts/me_flow_onnx.py`, file in `benchmark/me-flow-onnx-v1`, equal to the package to 1e-5. Running:
-7065176 (UltraFace boxes, 200 test people), 7065177 (its pulses on the 400 tune people), 7065178 (on the 200), then
-7065179 (`rppg_ensemble.py` against ours, into `results/rppg-ensemble-v2-app/`). Then: run log, and tell Anton in
+rewrite to export: `scripts/me_flow_onnx.py`, file in `benchmark/me-flow-onnx-v1`, equal to the package to 1e-5. In the
+app's setup (UltraFace, each frame's own time step; `results/rppg-ensemble-v2-app/`) ours alone misses by 8.4 bpm and the
+pair by 7.5, but ME-flow with the plain readout fell from 8.6 to 13.6. Face finder or timing? Running, to tell them
+apart: 7065299 and 7065300 (ME-flow by its package, on its 30 Hz clock, with UltraFace), then 7065301
+(`results/rppg-ensemble-v3-clock/`). One thread on a login core: 8.9 ms a frame for ours, 5.9 for ME-flow. Then: run log, and tell Anton in
 research under 656732219 whether two models on the phone are worth it. glucowatch's face video input holds one pulse
 model, so a pair needs their word first.
 
