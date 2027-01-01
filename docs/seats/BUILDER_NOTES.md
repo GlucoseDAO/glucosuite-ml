@@ -12,7 +12,8 @@ rewrite to export: `scripts/me_flow_onnx.py`, file in `benchmark/me-flow-onnx-v1
 app's setup (UltraFace, each frame's own time step; `results/rppg-ensemble-v2-app/`) ours alone misses by 8.4 bpm and the
 pair by 7.5, but ME-flow with the plain readout fell from 8.6 to 13.6. Face finder or timing? Running, to tell them
 apart: 7065299 and 7065300 (ME-flow by its package, on its 30 Hz clock, with UltraFace), then 7065301
-(`results/rppg-ensemble-v3-clock/`). One thread on a login core: 8.9 ms a frame for ours, 5.9 for ME-flow. Then: run log, and tell Anton in
+(`results/rppg-ensemble-v3-clock/`). It is the timing: 9.1 on the clock. So ours on the clock too
+(`--clock-hz 30`): 7065366, 7065367, then 7065368 (`results/rppg-ensemble-v4-bothclock/`). One thread on a login core: 8.9 ms a frame for ours, 5.9 for ME-flow. Then: run log, and tell Anton in
 research under 656732219 whether two models on the phone are worth it. glucowatch's face video input holds one pulse
 model, so a pair needs their word first.
 
