@@ -3181,3 +3181,19 @@ export was refused on one window whose two best neighbouring rates tie to 6e-7, 
 check now knows that kind of tie, and the graph matches numpy on all 1,998 windows (6e-7 quality). Results:
 `results/rppg-ensemble-v2-app`, `-v3-clock`, `-v4-bothclock`; `benchmark/rppg-quality-v5-clock`, `rppg-gate-onnx-v7`,
 `rppg-face-package-v4`.
+
+## Anton's Hugging Face list of clinical risk models, read for the standby pilot (builder, 2027-01-01; 657873988)
+
+Question: which entries of his list of pre-stroke and acute-risk models and datasets fit a standby team that wants danger
+signals from its clients' watches. Read on the Hub on 1 January 2027; nothing was run.
+
+- **Test:** NormWear-2 (Apache 2.0, weights present). Forecasts signals; its abstract claims no event prediction.
+- **Non-commercial, so not usable by a company as they are:** CARMEN (PolyForm Noncommercial), SleepFM, MOTOR and CLMBR
+  (CC BY-NC; the last two gated), BrainIAC (Mass General Brigham, non-commercial).
+- **Not usable:** PhysioJEPA's repository holds code and no weights, and its training set
+  (`lucky9-cyou/mimic-iv-aligned-ppg-ecg`) is no longer public.
+- **Side test only:** PhysioNet Sepsis 2019 (ODbL, 40,311 stays, hourly bedside vitals with the onset hour).
+- **Missing from the list: loss of pulse.** DETECT-1C (PMC13427576): a wristband caught 23 of 23 arrests in dying
+  intensive care patients, one false alarm in 172.5 h. Google's Pixel Watch 3: 67 % sensitivity on simulated events, one
+  false call in 21.67 user-years. A Samsung Watch5 Pro's green PPG showed one real arrest, read afterwards (PMC12914423).
+  No open wrist dataset of arrests was found.
