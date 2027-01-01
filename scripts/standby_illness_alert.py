@@ -1,7 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = ["numpy>=2.0", "polars>=1.20", "scikit-learn>=1.6", "torch>=2.9.1", "einops>=0.8",
-#                 "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69"]
+#                 "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69",
+#                 "transformers>=4.56,<5", "safetensors>=0.4"]
 # ///
 """Do resting pulse, pulse spread and activity change days before an illness starts, seen by a wrist band? (the
 standby-pilot brief's question 2), against a personal resting-pulse baseline rule.
@@ -30,7 +31,11 @@ Methods (`--methods`), each giving one score per day with enough data:
 - `gbm`: gradient boosting on the day's z-scores (resting pulse, night resting pulse, spread, steps, wear) and their
   3- and 7-day means;
 - `gru`, `kronlstm`: a GRU or kron-fm's KronLSTM block over the last 28 days hour by hour (672 steps: mean and
-  resting pulse relative to the first 21 days, steps, how much was measured), trained from scratch.
+  resting pulse relative to the first 21 days, steps, how much was measured), trained from scratch;
+- `normwear2`: NormWear-2 (Apache 2.0, pinned Hub revision), frozen, embeds each scored day's minute heart rate and
+  steps (two channels of 1,440 samples, each z-scored against the person's own previous 28 days, heart-rate gaps
+  within the day interpolated); a logistic regression on 64 principal components of the day's embedding, its 3-day
+  mean and its difference from the person's previous 28 days is fitted in each fold.
 Trained methods learn "within 7 days before to 3 days after an event's day" against days far from any event.
 
 People are split into 5 folds (seeded, people with an event dealt evenly); each fold is scored by methods fitted on
@@ -74,7 +79,9 @@ DAY_FEATURES = ["rhr", "rhr_night", "rest_sd", "steps", "wear"]
 
 # ---------------------------------------------------------------- days and hours of a person
 
-def person_days(path: Path) -> dict | None:
+def minute_grid(path: Path) -> tuple | None:
+    """A person's minutes -> (first day, days, heart rate, steps) on a gap-free minute grid from midnight of the first
+    day; NaN where the watch recorded nothing, and 0 steps in a minute with heart rate and no step row."""
     d = pl.read_parquet(path).sort("minute")
     if d.height == 0:
         return None
@@ -87,6 +94,15 @@ def person_days(path: Path) -> dict | None:
     st = np.full(n, np.nan, np.float32)
     st[idx] = d["steps"].fill_null(float("nan")).to_numpy()
     st = np.where(np.isnan(st) & np.isfinite(hr), 0.0, st)        # heart rate and no step row: 0 steps
+    return t0, n_days, hr, st
+
+
+def person_days(path: Path) -> dict | None:
+    grid = minute_grid(path)
+    if grid is None:
+        return None
+    t0, n_days, hr, st = grid
+    n = n_days * 1440
     still = (st == 0).astype(np.int32)
     run = np.convolve(still, np.ones(11, np.int32), mode="full")[:n]   # this minute and the 10 before
     rest = (run == 11) & np.isfinite(hr)
@@ -303,6 +319,100 @@ def fit_gbm(people: dict, anchors: dict, keys: list[str], seed: int):
     return score
 
 
+def normwear_inputs(hr: np.ndarray, st: np.ndarray, enough: np.ndarray, days: np.ndarray) -> np.ndarray:
+    """(N, 2, 1440): each day's minute heart rate and log steps, as NormWear-2 reads them (two channels of 1,440
+    samples, 90 of its 16-sample patches), each z-scored against the person's own days with enough data among the
+    28 before it, so a day's raised pulse stays visible; heart-rate gaps inside the day are interpolated (the model
+    cannot read a missing value; a day with enough data has at least 10 hours of it) and missing steps are 0."""
+    n_days = len(enough)
+    hr_d, st_d = hr.reshape(n_days, 1440), np.log1p(np.maximum(st, 0)).reshape(n_days, 1440)
+    out = np.zeros((len(days), 2, 1440), np.float32)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        for i, d in enumerate(days):
+            base = np.flatnonzero(enough[max(0, d - BASELINE):d]) + max(0, d - BASELINE)
+            mu, sd = np.nanmean(hr_d[base]), max(float(np.nanstd(hr_d[base])), 1.0)
+            smu, ssd = np.nanmean(st_d[base]), max(float(np.nanstd(st_d[base])), 0.1)
+            out[i, 0] = (sc.fill_gaps(hr_d[d]) - mu) / sd
+            out[i, 1] = (np.nan_to_num(st_d[d], nan=smu) - smu) / ssd
+    return out
+
+
+def normwear_embeddings(people: dict, keys: list[str], data: Path, out: Path, log) -> dict:
+    """Person -> (N, 1536) NormWear-2 embeddings (its mean over patches, per channel) of every scored day, frozen;
+    cached in OUT/normwear2-embeddings.pkl so a requeued job does not embed again."""
+    cache = out / "normwear2-embeddings.pkl"
+    emb = pickle.loads(cache.read_bytes()) if cache.is_file() else {}
+    todo = [k for k in keys if k not in emb]
+    if not todo:
+        return emb
+    import torch
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    model = sc.load_normwear(dev)
+    for n, k in enumerate(todo):
+        days = scored_days(people[k])
+        if len(days):
+            set_, person = k.split("/")
+            _, _, hr, st = minute_grid(data / "minutes" / set_ / f"{person}.parquet")
+            x = normwear_inputs(hr, st, people[k]["days"]["enough"], days)
+            parts = []
+            with torch.inference_mode():
+                for s in range(0, len(x), 64):
+                    parts.append(model.normwear.get_embedding(torch.from_numpy(x[s:s + 64]).to(dev)).float().cpu()
+                                 .numpy().astype(np.float16))
+            emb[k] = np.concatenate(parts)
+        else:
+            emb[k] = np.zeros((0, 1536), np.float16)
+        if (n + 1) % 100 == 0 or n + 1 == len(todo):
+            log(f"  NormWear-2 embedded {n + 1}/{len(todo)} people")
+            tmp = cache.with_suffix(".tmp")
+            tmp.write_bytes(pickle.dumps(emb))
+            os.replace(tmp, cache)
+    return emb
+
+
+def normwear_table(p: dict, e: np.ndarray) -> np.ndarray:
+    """A scored day's embedding, its mean over the last 3 days, and its difference from the mean of the person's
+    scored days in the 28 before (none: no difference)."""
+    days = scored_days(p)
+    e = e.astype(np.float32)
+    c = np.concatenate([np.zeros((1, e.shape[1]), np.float32), np.cumsum(e, 0)])
+    lo3 = np.searchsorted(days, days - 2)
+    lo28, hi28 = np.searchsorted(days, days - BASELINE), np.searchsorted(days, days)
+    idx = np.arange(len(days))
+    mean3 = (c[idx + 1] - c[lo3]) / (idx + 1 - lo3)[:, None]
+    n28 = (hi28 - lo28)[:, None]
+    prior = np.where(n28 > 0, (c[hi28] - c[lo28]) / np.maximum(n28, 1), e)
+    return np.concatenate([e, mean3, e - prior], 1)
+
+
+def fit_normwear(people: dict, anchors: dict, keys: list[str], emb: dict, seed: int):
+    """A small head on frozen NormWear-2 embeddings: standardise, 64 principal components, logistic regression with
+    the two classes weighted equally."""
+    from sklearn.decomposition import PCA
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    xs, ys = [], []
+    for k in keys:
+        p = people[k]
+        if not len(emb.get(k, ())):
+            continue
+        y = labels(p, anchors[k])[scored_days(p)]
+        keep = y >= 0
+        xs.append(normwear_table(p, emb[k])[keep])
+        ys.append(y[keep])
+    m = make_pipeline(StandardScaler(), PCA(64, random_state=seed),
+                      LogisticRegression(C=0.1, class_weight="balanced", max_iter=2000))
+    m.fit(np.concatenate(xs), np.concatenate(ys))
+
+    def score(k):
+        if not len(emb.get(k, ())):
+            return np.zeros(0, np.float32)
+        return m.predict_proba(normwear_table(people[k], emb[k]))[:, 1]
+    return score
+
+
 def hour_windows(p: dict, days: np.ndarray):
     """(N, 672, 7) hour-by-hour inputs of the 28 days ending with each day, relative to their first 21 days."""
     h = p["hours"]
@@ -369,6 +479,7 @@ def cmd_run(a) -> None:
     log(f"Fitbit people {len(fitbit)} (with an event {sum(bool(anchors[k]) for k in fitbit)}, events "
         f"{sum(len(anchors[k]) for k in fitbit)}); Apple Watch people {len(apple)}")
     targets = [float(t) for t in a.targets.split(",")]
+    emb = normwear_embeddings(people, fitbit, Path(a.data), out, log) if "normwear2" in a.methods.split(",") else {}
     for method in a.methods.split(","):
         path = out / f"judged-{method}.parquet"
         if path.is_file():
@@ -388,6 +499,8 @@ def cmd_run(a) -> None:
                 scorer = lambda k, m=method: rule_scores(people[k], m)[scored_days(people[k])]  # noqa: E731
             elif method == "gbm":
                 scorer = fit_gbm(people, anchors, fit_keys, a.seed)
+            elif method == "normwear2":
+                scorer = fit_normwear(people, anchors, fit_keys, emb, a.seed)
             else:
                 scorer = fit_sequence(method, people, anchors, fit_keys, a, out / "checkpoints" / f"{method}-fold{f}.pt",
                                       log)

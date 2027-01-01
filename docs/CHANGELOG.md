@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- NormWear-2 (Apache 2.0, pinned Hub revision, run frozen with its own code) is a method of both standby scorers. In
+  the illness scorer it embeds each day's minute heart rate and steps, z-scored against the person's own previous 28
+  days, and a logistic head is fitted in the same person folds (`--methods normwear2`). In the pulse scorer it
+  forecasts the next hour zero-shot from 7 days of 5-minute heart rate and steps (`--models normwear2`). The model
+  cannot read a missing value, so heart-rate gaps are interpolated and missing steps are 0.
+
 - The published selfie heart-rate model takes its frames on an even 30 Hz clock (`input.clock` in its manifest) and
   misses by 6.7 bpm on average instead of 8.5, with the quality gate refitted for it (run log, 2027-01-01). The gate's
   export check knows one more kind of float32 tie.

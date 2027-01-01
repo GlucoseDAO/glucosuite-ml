@@ -1,7 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = ["numpy>=2.0", "polars>=1.20", "scikit-learn>=1.6", "torch>=2.9.1", "einops>=0.8",
-#                 "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69"]
+#                 "kron-fm @ git+https://github.com/antonkulaga/kron-fm@2a72a358dd525bdbe70eb3f9127b7e773f312d69",
+#                 "transformers>=4.56,<5", "safetensors>=0.4"]
 # ///
 """Next-hour pulse from a wrist band's minute heart rate, on people never trained on (the standby-pilot brief's
 question 1), against the same hour on previous days.
@@ -25,6 +26,8 @@ Methods (`--models`):
 - `gru`, `kronlstm`: a GRU or kron-fm's KronLSTM block over the last 7 days in 5-minute steps (2,016 steps: heart
   rate relative to the week's mean, whether it was measured, steps, the clock), trained from scratch; each step's
   128 windows are taken in `--accum` parts of 32 so the KronLSTM backward fits one 11 GB card.
+- `normwear2`: NormWear-2 (Apache 2.0, pinned Hub revision), zero-shot with its own forecaster over the last 7
+  days of 5-minute heart rate and steps; not trained here.
 Test forecasts are capped at `--cap` per person (a seeded sample), the same hours for every method.
 
 `score` compares each method with the control on the hours where the control exists, per person first and then
@@ -51,6 +54,7 @@ PER_HOUR = 60 // WIDTH
 WEEK = 7 * 24
 WINDOW = WEEK * PER_HOUR  # 2,016 five-minute steps
 MIN_TRUTH, MIN_LAST = 30, 15
+NORMWEAR_STEP = 16   # NormWear-2 forecasts in rounds of one 16-sample patch; 12 five-minute steps fit in one
 
 
 def load(path: Path) -> dict | None:
@@ -187,6 +191,8 @@ def cmd_run(a) -> None:
             m.fit(np.concatenate(xs), np.concatenate(ys), sample_weight=np.concatenate(ws))
             preds = {k: m.predict(gbm_features(people[k], h)) if len(h) else np.zeros(0)
                      for k, h in test_hours.items()}
+        elif name == "normwear2":
+            preds = run_normwear(people, test_hours, log)
         else:
             preds = run_sequence(name, people, train, test_hours, a, out / "checkpoints", log)
         pl.concat([pl.DataFrame({"key": k, "hour": (people[k]["hour0"] + h.astype("timedelta64[h]")).astype("datetime64[us]"),
@@ -239,6 +245,37 @@ def run_sequence(kind, people, train, test_hours, a, ckpt_dir, log) -> dict:
         mus = windows(k, h)[1].cpu().numpy()
         o = sc.predict(model, lambda j, k=k, h=h: (windows(k, h[j])[0],), len(h), batch=64)[:, 0]
         preds[k] = mus + 15 * o
+    return preds
+
+
+def run_normwear(people: dict, test_hours: dict, log) -> dict:
+    """NormWear-2 zero-shot: its own forecaster (`predict`, which z-scores each window) reads the last 7 days of
+    5-minute heart rate and steps (2,016 samples of two channels, under its 4,096-sample limit) and forecasts the
+    next 12 five-minute steps; their mean is the next hour's forecast. Heart-rate gaps are interpolated and missing
+    steps are 0, since the model cannot read a missing value; a window with no heart rate at all gets no forecast."""
+    import torch
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    model = sc.load_normwear(dev)
+    preds = {}
+    for n, (k, h) in enumerate(test_hours.items()):
+        p = people[k]
+        out = np.full(len(h), np.nan)
+        xs, rows = [], []
+        for i, x in enumerate(h):
+            hr = p["hr"][x * PER_HOUR - WINDOW:x * PER_HOUR]
+            if not np.isfinite(hr).any():
+                continue
+            st = np.nan_to_num(np.log1p(np.maximum(p["steps"][x * PER_HOUR - WINDOW:x * PER_HOUR], 0)))
+            xs.append(np.stack([sc.fill_gaps(hr), st], 1))
+            rows.append(i)
+        with torch.inference_mode():
+            for s in range(0, len(xs), 128):
+                batch = torch.from_numpy(np.stack(xs[s:s + 128]).astype(np.float32)).to(dev)
+                f = model.predict(batch, PER_HOUR, max_pred_length=NORMWEAR_STEP)[:, :, 0].float().cpu().numpy()
+                out[rows[s:s + 128]] = f.mean(1)
+        preds[k] = out
+        if (n + 1) % 50 == 0:
+            log(f"  NormWear-2 forecast {n + 1}/{len(test_hours)} people")
     return preds
 
 

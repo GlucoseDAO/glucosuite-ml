@@ -211,3 +211,33 @@ def minute_bins(path: Path, width: int) -> dict:
     return {"start": np.datetime64(start), "hr": g["hr"].cast(pl.Float32).fill_null(float("nan")).to_numpy(),
             "hr_minutes": g["hr_minutes"].fill_null(0).cast(pl.Int16).to_numpy(), "steps": steps,
             "hours": (g["bin"].dt.hour() + g["bin"].dt.minute() / 60).cast(pl.Float32).to_numpy()}
+
+
+# ---------------------------------------------------------------- NormWear-2, a frozen outside model
+
+#: NormWear-2 (Luo et al. 2026, arXiv 2605.15465; Apache 2.0), pinned to the Hub revision read on 2027-01-01. Its code
+#: comes with the weights (`trust_remote_code`), so the revision is pinned and nothing of it is copied here.
+NORMWEAR_REPO = "mosaic-laboratory/normwear2"
+NORMWEAR_REVISION = "3d1281c9994140056edfbbdedab57f2e6493dfaa"
+#: How NormWear-2 reads a series, from its config and code: channels of any sampling rate, no rate given, cut into
+#: patches of 16 samples, at most 256 patches (4,096 samples); no missing values (a NaN reaches its first
+#: convolution); `get_embedding` takes the values as given, while `predict` z-scores each window itself.
+NORMWEAR_PATCH = 16
+NORMWEAR_MAX_SAMPLES = 4096
+
+
+def load_normwear(device: str):
+    """The pinned NormWear-2, in eval mode on `device`. Needs `transformers` (below 5) in the calling script."""
+    from transformers import AutoModel
+    model = AutoModel.from_pretrained(NORMWEAR_REPO, trust_remote_code=True, revision=NORMWEAR_REVISION)
+    return model.eval().to(device)
+
+
+def fill_gaps(x: np.ndarray) -> np.ndarray:
+    """A 1-D series with NaN gaps -> the same series, gaps linearly interpolated (ends held), for a model that
+    cannot read a missing value. All NaN stays all NaN: the caller decides what that means."""
+    ok = np.isfinite(x)
+    if ok.all() or not ok.any():
+        return x.copy()
+    i = np.arange(len(x))
+    return np.interp(i, i[ok], x[ok]).astype(x.dtype)

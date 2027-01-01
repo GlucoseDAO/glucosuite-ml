@@ -235,3 +235,42 @@ def test_accumulated_halves_take_the_same_step_as_the_whole_batch(tmp_path):
         return sum(grads), float(logged[-1].split("loss ")[1])
     (g1, l1), (g2, l2) = run(1), run(2)
     assert torch.allclose(g1, g2, atol=1e-6) and l1 == pytest.approx(l2, abs=1e-4)
+
+
+# ---------------------------------------------------------------- NormWear-2's inputs
+
+def test_gaps_are_interpolated_and_an_empty_series_stays_empty():
+    x = np.array([np.nan, 1.0, np.nan, np.nan, 4.0, np.nan], np.float32)
+    assert sc.fill_gaps(x).tolist() == [1.0, 1.0, 2.0, 3.0, 4.0, 4.0]
+    assert np.isnan(sc.fill_gaps(np.full(4, np.nan, np.float32))).all()
+
+
+@need_min
+def test_normwear_days_are_z_scored_against_the_persons_previous_28_days():
+    p = q2.person_days(PERSON)
+    p["z"] = q2.zscores(p)
+    _, n_days, hr, st = q2.minute_grid(PERSON)
+    days = q2.scored_days(p)[:5]
+    x = q2.normwear_inputs(hr, st, p["days"]["enough"], days)
+    assert x.shape == (5, 2, 1440) and np.isfinite(x).all()
+    d = int(days[0])
+    hr_d = hr.reshape(n_days, 1440)
+    base = [b for b in range(max(0, d - 28), d) if p["days"]["enough"][b]]
+    mu, sd = np.nanmean(hr_d[base]), max(np.nanstd(hr_d[base]), 1.0)
+    seen = np.isfinite(hr_d[d])
+    assert np.allclose(x[0, 0][seen], (hr_d[d][seen] - mu) / sd, atol=1e-4)   # real minutes keep their value
+
+
+def test_the_normwear_head_reads_a_day_its_3_day_mean_and_its_change_from_the_28_before():
+    p = {"z": {"rhr": np.array([np.nan, 0, 0, np.nan, 0, 0] + [0] * 40, np.float32)}}
+    days = q2.scored_days(p)
+    rng = np.random.default_rng(0)
+    e = rng.normal(size=(len(days), 4)).astype(np.float16)
+    t = q2.normwear_table(p, e)
+    ef = e.astype(np.float32)
+    for i, d in enumerate(days):
+        last3 = [j for j, b in enumerate(days) if d - 2 <= b <= d]
+        prior = [j for j, b in enumerate(days) if d - 28 <= b < d]
+        assert np.allclose(t[i, 4:8], ef[last3].mean(0), atol=1e-5)
+        want = ef[i] - ef[prior].mean(0) if prior else np.zeros(4)
+        assert np.allclose(t[i, 8:], want, atol=1e-5)
