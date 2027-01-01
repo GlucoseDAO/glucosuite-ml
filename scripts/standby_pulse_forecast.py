@@ -23,7 +23,8 @@ Methods (`--models`):
 - `gbm`: gradient boosting on the last three hours, the last 15 minutes, the same hour on each of the last 7 days,
   the week's level and low, steps, and the clock;
 - `gru`, `kronlstm`: a GRU or kron-fm's KronLSTM block over the last 7 days in 5-minute steps (2,016 steps: heart
-  rate relative to the week's mean, whether it was measured, steps, the clock), trained from scratch.
+  rate relative to the week's mean, whether it was measured, steps, the clock), trained from scratch; each step's
+  128 windows are taken in `--accum` parts of 32 so the KronLSTM backward fits one 11 GB card.
 Test forecasts are capped at `--cap` per person (a seeded sample), the same hours for every method.
 
 `score` compares each method with the control on the hours where the control exists, per person first and then
@@ -213,7 +214,7 @@ def run_sequence(kind, people, train, test_hours, a, ckpt_dir, log) -> dict:
     model = sc.sequence_net(kind, 7, 1, d_model=128, layers=2).to(dev)
 
     def batch(rng):
-        who = rng.choice(len(train), a.batch)
+        who = rng.choice(len(train), a.batch // a.accum)
         xs, mus, ys = [], [], []
         for j in np.unique(who):
             k = train[j]
@@ -228,14 +229,15 @@ def run_sequence(kind, people, train, test_hours, a, ckpt_dir, log) -> dict:
     def loss(o, y):
         return (o[:, 0] - y).abs().mean()
 
-    sc.fit(model, batch, loss, a.steps, a.lr, ckpt_dir / f"{kind}.pt", seed=a.seed, every=500, log=log)
+    sc.fit(model, batch, loss, a.steps, a.lr, ckpt_dir / f"{kind}.pt", seed=a.seed, every=500, log=log,
+           accum=a.accum)
     preds = {}
     for k, h in test_hours.items():
         if not len(h):
             preds[k] = np.zeros(0)
             continue
         mus = windows(k, h)[1].cpu().numpy()
-        o = sc.predict(model, lambda j, k=k, h=h: (windows(k, h[j])[0],), len(h), batch=256)[:, 0]
+        o = sc.predict(model, lambda j, k=k, h=h: (windows(k, h[j])[0],), len(h), batch=64)[:, 0]
         preds[k] = mus + 15 * o
     return preds
 
@@ -292,7 +294,9 @@ def main() -> None:
     r.add_argument("--models", default="same-hour,last-hour,gbm,gru,kronlstm")
     r.add_argument("--cap", type=int, default=1500)
     r.add_argument("--steps", type=int, default=6000)
-    r.add_argument("--batch", type=int, default=128)
+    r.add_argument("--batch", type=int, default=128, help="windows per optimiser step")
+    r.add_argument("--accum", type=int, default=4,
+                   help="parts each step's batch is taken in (gradients summed), so 2,016-step windows fit 11 GB")
     r.add_argument("--lr", type=float, default=1e-3)
     r.add_argument("--seed", type=int, default=7)
     r.add_argument("--workers", type=int, default=0)

@@ -117,12 +117,15 @@ def sequence_net(kind: str, in_dim: int, out_dim: int, d_model: int = 128, layer
 
 
 def fit(model, batch: Callable[[np.random.Generator], tuple], loss: Callable, steps: int, lr: float,
-        checkpoint: Path, seed: int = 0, every: int = 250, log: Callable[[str], None] = print) -> None:
+        checkpoint: Path, seed: int = 0, every: int = 250, log: Callable[[str], None] = print,
+        accum: int = 1) -> None:
     """Train for `steps` optimiser steps with AdamW and a cosine schedule (5 % warm-up), saving to `checkpoint`
     every `every` steps and resuming from it when it exists, so a requeued job carries on where it stopped.
 
     `batch(rng)` returns tensors already on the model's device; its generator is seeded by `seed` and the step, so a
-    resumed run draws the same batches it would have drawn.
+    resumed run draws the same batches it would have drawn. With `accum` above 1 each optimiser step sums the
+    gradients of `accum` such batches (each loss divided by `accum`), so a batch too large for the card's memory is
+    taken in parts: the KronLSTM backward over 2,016 steps ran out of an 11 GB 2080 Ti at 128 windows at once.
     """
     import torch
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
@@ -141,14 +144,17 @@ def fit(model, batch: Callable[[np.random.Generator], tuple], loss: Callable, st
     running = []
     for step in range(start, steps):
         rng = np.random.default_rng([seed, step])
-        *inputs, target = batch(rng)
-        value = loss(model(*inputs), target)
         opt.zero_grad(set_to_none=True)
-        value.backward()
+        value = 0.0
+        for _ in range(accum):
+            *inputs, target = batch(rng)
+            part = loss(model(*inputs), target) / accum
+            part.backward()
+            value = value + part.detach()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
-        running.append(float(value.detach()))
+        running.append(float(value))
         if (step + 1) % every == 0 or step + 1 == steps:
             log(f"step {step + 1}/{steps} loss {np.mean(running):.4f}")
             running = []

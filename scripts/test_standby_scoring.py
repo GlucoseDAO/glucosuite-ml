@@ -209,3 +209,29 @@ def test_glucose_inputs_keep_missing_readings_missing():
     real = np.isfinite(g[idx - 6])
     assert np.allclose(t[real, 2], (g[idx] - g[idx - 6])[real])   # the 30-minute change, where that reading exists
     assert q3.tabular_features(p, idx, True).shape[1] == t.shape[1] + 8
+
+
+def test_accumulated_halves_take_the_same_step_as_the_whole_batch(tmp_path):
+    torch = pytest.importorskip("torch")
+    x = torch.randn(8, 3, generator=torch.Generator().manual_seed(0))
+    y = x @ torch.tensor([1.0, -2.0, 0.5]) + 0.3
+
+    def run(accum):
+        calls = iter(range(100))
+
+        def batch(rng):
+            if accum == 1:
+                return x, y
+            i = next(calls) % 2
+            return x[4 * i:4 * i + 4], y[4 * i:4 * i + 4]
+        torch.manual_seed(0)
+        model = torch.nn.Linear(3, 1)
+        grads = []
+        model.weight.register_hook(lambda g: grads.append(g.clone()))
+        logged = []
+        sc.fit(model, batch, lambda o, t: ((o[:, 0] - t) ** 2).mean(), 1, 0.1, tmp_path / f"a{accum}.pt",
+               log=logged.append, accum=accum)
+        # Adam's first step hides a gradient's scale, so the summed gradient and the logged loss are compared
+        return sum(grads), float(logged[-1].split("loss ")[1])
+    (g1, l1), (g2, l2) = run(1), run(2)
+    assert torch.allclose(g1, g2, atol=1e-6) and l1 == pytest.approx(l2, abs=1e-4)

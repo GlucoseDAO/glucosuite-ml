@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- The standby illness scorer says how many events each method caught a day or more before the event's day (not only
+  within the span from 7 days before to 3 after), with its difference from the control. It also says why an event
+  could not be scored: outside the wearable record, too early for a 28-day baseline, or too little watch data. An
+  event with no date in the paper's table is left out and named. A random-score floor (`chance`) is scored beside the
+  rules. The shared training loop can take each step's batch in parts (`accum`), because the pulse KronLSTM over
+  2,016 steps ran out of an 11 GB card at 128 windows at once.
+
 - ME-flow, the best face-video pulse model of the open-rppg package, runs as one ONNX file (`scripts/me_flow_onnx.py`),
   2.6 MB, with the same inputs and outputs in kind as the ME-rPPG in our app package. On a real face video its pulse is
   the package's to 1e-5 of the pulse's spread. `score_rppg_zoo_mcd.py --model ME-flow.onnx` scores it.

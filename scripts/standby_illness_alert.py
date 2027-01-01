@@ -41,8 +41,8 @@ day); a false prompt is one more than 21 days before or 28 days after every even
 count days with enough data outside those spans. Events with no day of enough data in their span are missed for
 want of data, said apart from events the method missed.
 
-`score` reports, per method and target: events caught, missed, missed for want of data, median notice, false prompts
-per person-month, and the difference from the control in the share caught with a 95 % interval from 2,000
+`score` reports, per method and target: events caught (and caught a day or more ahead of the event's day), missed,
+missed for want of data (and why), median notice, false prompts per person-month, and the difference from the control in the share caught with a 95 % interval from 2,000
 bootstrap resamples of people.
 """
 from __future__ import annotations
@@ -436,6 +436,9 @@ def score(out: Path, n_boot: int = 2000) -> dict:
                     e = ev[i].sum()
                     return ca[i].sum() / e if e else np.nan
                 notice = [n for ns in x["notice"].to_list() for n in ns]
+                ahead = np.array([sum(n >= 1 for n in ns) for ns in x["notice"].to_list()])
+                c_ahead = (np.array([sum(n >= 1 for n in ns) for ns in c["notice"].to_list()])
+                           if cca is not None else None)
                 entry = {"people": x.height, "person_months": float(mo.sum()), "events": int(ev.sum()),
                          "caught": int(ca.sum()), "missed_by_method": int(ev.sum() - ca.sum() - nd.sum()),
                          "missed_for_want_of_data": int(nd.sum()),
@@ -448,7 +451,14 @@ def score(out: Path, n_boot: int = 2000) -> dict:
                          "notice_days": sorted(notice),
                          "days": int(x["days"].sum()), "days_too_little_data": int(x["days_too_little"].sum()),
                          "days_without_baseline": int(x["days_no_baseline"].sum())}
+                entry["caught_a_day_ahead"] = int(ahead.sum())
+                entry["share_caught_a_day_ahead"] = list(sc.bootstrap(
+                    x.height, lambda i: ahead[i].sum() / ev[i].sum() if ev[i].sum() else np.nan, n_boot))
                 if cca is not None and m != ctrl_name:
+                    d2 = sc.bootstrap(x.height, lambda i: (ahead[i].sum() - c_ahead[i].sum()) / ev[i].sum()
+                                      if ev[i].sum() else np.nan, n_boot)
+                    entry["caught_a_day_ahead_minus_control"] = list(d2)
+                    entry["verdict_a_day_ahead"] = sc.verdict(d2[1], d2[2], better_when="higher")
                     diff = sc.bootstrap(x.height, lambda i: (ca[i].sum() - cca[i].sum()) / ev[i].sum()
                                         if ev[i].sum() else np.nan, n_boot)
                     entry["caught_minus_control"] = list(diff)
@@ -471,7 +481,12 @@ def cmd_score(a) -> None:
                 if "caught_minus_control" in v:
                     d = v["caught_minus_control"]
                     extra = f" minus control {d[0]:+.2f} [{d[1]:+.2f}, {d[2]:+.2f}] {v['verdict']}"
-                print(f"  {m:26s} caught {v['caught']}/{v['events']} ({s[0]:.2f} [{s[1]:.2f}, {s[2]:.2f}]) "
+                ah = v["share_caught_a_day_ahead"]
+                if "caught_a_day_ahead_minus_control" in v:
+                    d2 = v["caught_a_day_ahead_minus_control"]
+                    extra += f"; a day ahead minus control {d2[0]:+.2f} [{d2[1]:+.2f}, {d2[2]:+.2f}] {v['verdict_a_day_ahead']}"
+                print(f"  {m:26s} caught {v['caught']}/{v['events']} ({s[0]:.2f} [{s[1]:.2f}, {s[2]:.2f}]), a day or "
+                      f"more ahead {v['caught_a_day_ahead']} ({ah[0]:.2f} [{ah[1]:.2f}, {ah[2]:.2f}]) "
                       f"no data {v['missed_for_want_of_data']} notice {v['median_notice_days']} d, false "
                       f"{fpm[0]:.2f} [{fpm[1]:.2f}, {fpm[2]:.2f}] per person-month{extra}")
 
