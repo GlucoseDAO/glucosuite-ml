@@ -3197,3 +3197,15 @@ signals from its clients' watches. Read on the Hub on 1 January 2027; nothing wa
   intensive care patients, one false alarm in 172.5 h. Google's Pixel Watch 3: 67 % sensitivity on simulated events, one
   false call in 21.67 user-years. A Samsung Watch5 Pro's green PPG showed one real arrest, read afterwards (PMC12914423).
   No open wrist dataset of arrests was found.
+
+### The fund's own rules, and what they change (the same day; 657878751)
+
+Read in the official RFA, FAQ v1, LOI checklist and LOI template of DHIF Competition II
+(https://www.dhdp.ca/funding-opportunities/dhif-2026--competition-ii). The team needs a Canadian company and a Canadian data
+provider, and the work must be federated analysis on the DHDP platform between a data user and a separate data site.
+Oncology and neurology come first; other fields are considered. OMOP 5.4 is preferred. 25 % of costs is paid back; in-kind
+does not count. Project IP stays in Canada until four years after the agreement ends. The provider's written commitment is
+asked with the full application, not the letter; data "not collected yet" and "wearable, sensor" are boxes on the template.
+
+So the advice changed: unplanned hospital stays from watch data and records as the main question, rhythm after stroke
+(AnyPPG on PulseWatch, above) as the second, and loss of pulse not as the main topic, for want of Canadian data.
