@@ -28,7 +28,7 @@ import json
 import shutil
 from pathlib import Path
 
-QUALITY_MIN = 0.7  # as the fingertip model; on 200 people the gate was not fitted on: 58 % kept, 2.9 bpm, 191/200
+QUALITY_MIN = 0.7  # as the fingertip model; on 200 people the gate was not fitted on: 61 % kept, 2.7 bpm, 192/200
 RATE_HZ, SECONDS, CROP = 30, 30, 36
 
 
@@ -60,7 +60,14 @@ def manifest(model_in: list, model_out: list, state_keys: list[str], reference: 
             "rate_hz": RATE_HZ,
             "seconds": SECONDS,
             "time_step_tensor": names[-1],
-            "time_step_unit": "seconds since the previous frame, shape [1]",
+            "time_step_unit": f"seconds since the previous tick, shape [1]: always 1/{RATE_HZ}",
+            "clock": {
+                "hz": RATE_HZ,
+                "start": "the first frame with a face",
+                "due": 0.3,
+                "rule": "tick n is due at start + (n - 0.3) / hz; each frame runs the model once for every tick due by the "
+                        "frame's own time and not yet run, so a slow camera's frame repeats and a fast one's is dropped",
+            },
             "state": {"file": "state.json", "inputs": names[1:-1], "outputs": [n for n, _ in model_out[1:]]},
             "detector": {
                 "file": "face_detector.onnx",
@@ -79,8 +86,8 @@ def manifest(model_in: list, model_out: list, state_keys: list[str], reference: 
             "file": "rppg_gate.onnx",
             "tensor": "pulse",
             "shape": [1, 900],
-            "resample": f"the last {SECONDS} s of output, linearly interpolated onto a uniform {RATE_HZ} Hz grid by "
-                        "each frame's time",
+            "resample": f"the last {SECONDS} s of output: tick n's pulse is at start + n / {RATE_HZ} s, so {RATE_HZ * SECONDS} ticks "
+                        "in a row are the input as they are",
             "heart_rate": "heart_rate",
             "quality": "quality",
         },

@@ -163,15 +163,12 @@ doi:10.1038/s41598-026-65514-4, CC BY 4.0; data location from its data-availabil
 script is refused); score the Hub's skin models (glowlytics-skin-models, MIT; varun1505/face-characteristics; skin-type
 classifiers) on it against guessing; the one that beats guessing on wrinkles or texture to ONNX for the photo input.
 
-## RM18 — Selfie heart rate: slow hearts, then a second model beside ours
+## RM18 — Selfie heart rate: slow hearts
 
 State: `unattended`. Owner: `builder`.
-The better pulse readout is in the published model since 30 December (run log, "The better pulse readout in the
-published selfie heart-rate model"). Open:
-
-1. Slow resting hearts on real data: MCD-rPPG has none below 53 bpm, and recordings played slower only stand in for them.
-2. ME-flow beside ours, spectra summed: 5.8 bpm against 7.4 for ours alone, with MediaPipe's faces. It needs ME-flow as
-   ONNX, a score with the app's face finder, and the phone to run a second model.
+The published model reads the pulse better and takes its frames on an even clock (run log, 2026-12-30 and 2027-01-01).
+Open: slow resting hearts on real data. MCD-rPPG has none below 53 bpm, and recordings played slower only stand in.
+ME-flow beside ours would take off about half a bpm more for a second model on the phone; its file is kept, not shipped.
 
 ## RM8 — Glucose and the wrist together: BIG IDEAs
 

@@ -31,3 +31,23 @@ def test_notes_give_the_scores_on_other_people_when_there_are_some():
     n = notes(q)
     assert (n["auroc"], n["kept"], n["kept_at_the_apps_cut"]) == (0.87, {"1.0": "test"}, "cut")
     assert "200 people" in n["scored_on"] and "400 other people" in n["scored_on"]
+
+
+def test_the_manifests_clock_rule_is_the_one_the_model_was_scored_with():
+    """The rule as the manifest words it, followed on a 24 fps camera with uneven steps and on a 60 fps one, gives the
+    ticks of the scorer's own clock."""
+    import numpy as np
+    pytest.importorskip("scipy")
+    pytest.importorskip("cv2")
+    from score_rppg_zoo_mcd import on_clock
+    c = manifest(IN, OUT, STATE, None)["input"]["clock"]
+    rng = np.random.default_rng(0)
+    for steps in (rng.choice([0.031, 0.047, 0.048], 300), np.full(300, 1 / 60)):
+        times = 7.0 + np.cumsum(steps)
+        ran, n = [], 0
+        for k, t in enumerate(times):
+            while times[0] + (n - c["due"]) / c["hz"] <= t:
+                ran.append((n, k))
+                n += 1
+        assert ran == list(on_clock(times, ((k, k) for k in range(len(times))), c["hz"]))
+        assert abs(len(ran) - (times[-1] - times[0]) * 30) <= 2

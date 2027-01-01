@@ -5,23 +5,12 @@ roles `trainer` and `runner`. First seated 2026-12-09. One line a day of what th
 `BUILDER_DIARY.md` beside this file.
 
 
-## ME-flow beside our face pulse model, in the app's setup (1 January, roadmap RM18 step 2)
+## Selfie heart rate (1 January): done but for slow hearts (roadmap RM18)
 
-ME-flow is ME-rPPG's near twin (each block looks back 12 frames instead of 4; trained separately), so it took one torch
-rewrite to export: `scripts/me_flow_onnx.py`, file in `benchmark/me-flow-onnx-v1`, equal to the package to 1e-5. In the
-app's setup (UltraFace, each frame's own time step; `results/rppg-ensemble-v2-app/`) ours alone misses by 8.4 bpm and the
-pair by 7.5, but ME-flow with the plain readout fell from 8.6 to 13.6. Face finder or timing? Running, to tell them
-apart: 7065299 and 7065300 (ME-flow by its package, on its 30 Hz clock, with UltraFace), then 7065301
-(`results/rppg-ensemble-v3-clock/`). It is the timing: 9.1 on the clock. So ours on the clock too
-(`--clock-hz 30`): 7065370, 7065367, then 7065371 (`results/rppg-ensemble-v4-bothclock/`). One thread on a login core: 8.9 ms a frame for ours, 5.9 for ME-flow. Then: run log, and tell Anton in
-research under 656732219 whether two models on the phone are worth it. glucowatch's face video input holds one pulse
-model, so a pair needs their word first.
-
-## Our face pulse model against ME-flow, and the new readout published (30 December, Anton's 656732219): done
-
-Numbers in the run log; the published model carries the readout (Hub 5b99aa1a). Open is RM18: real slow hearts, and
-ME-flow beside ours on the phone. Refit the gate with `jobs/rppg-gate.sbatch`; pack with the detector
-`ultraface-rfb320-clean.onnx`, not `version-RFB-320.onnx`, and upload only the files that changed.
+The published model (GlucoseDao/face-heart-rate-selfie) takes frames on an even 30 Hz clock; the run log of 30 December and
+1 January has the numbers. ME-flow is exported and kept, not shipped: half a bpm for a second model. Refit the gate with
+`jobs/rppg-gate.sbatch LOW`; pack with the detector `ultraface-rfb320-clean.onnx`, not `version-RFB-320.onnx`, and upload
+only the files that changed. Score only with `--clock-hz 30` from now on, as the app is told to run it.
 
 - Jobs: `jobs/rppg-pulse.sbatch` (boxes, or a model's pulses) and `jobs/rppg-ensemble.sbatch`, CPU on GPUrequeue.
 - Some fingertip truths are false (person 7445 after squats: 85, 85, 34, 84, 30). `mcd_ecg_reference.py` marks them.

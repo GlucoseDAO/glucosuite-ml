@@ -69,8 +69,10 @@ def spectra(x: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
     return f[keep] * 60, q[:, keep]
 
 
-def weighted(bpm: np.ndarray, q: np.ndarray, low: float, tilt: float, harmonic: float) -> tuple[np.ndarray, np.ndarray]:
-    """(bpm, the readout's score of each rate) over the rates it may answer."""
+def weighted(bpm: np.ndarray, q: np.ndarray, low: float, tilt: float, harmonic: float,
+             slack: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """(bpm, the readout's score of each rate) over the rates it may answer. With `slack`, a rate that is lower than its
+    neighbour by no more than that share counts as a peak too: what float32 may make of a tie."""
     keep = (bpm > low) & (bpm < HIGH_BPM)
     i = np.flatnonzero(keep)
     s = q[:, i] * bpm[i] ** tilt
@@ -79,7 +81,7 @@ def weighted(bpm: np.ndarray, q: np.ndarray, low: float, tilt: float, harmonic: 
         # only a peak has a harmonic (not the side of a slow wave that lies at half the pulse), and it counts for no more
         # than the peak itself (else a small bump at half the pulse would be given the pulse's power)
         top = np.zeros(s.shape, bool)
-        top[:, 1:-1] = (s[:, 1:-1] >= s[:, :-2]) & (s[:, 1:-1] >= s[:, 2:])
+        top[:, 1:-1] = (s[:, 1:-1] >= s[:, :-2] * (1 - slack)) & (s[:, 1:-1] >= s[:, 2:] * (1 - slack))
         s = s + harmonic * top * np.minimum(q[:, j] * bpm[j] ** tilt, s)
     return bpm[i], s
 

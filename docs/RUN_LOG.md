@@ -3143,3 +3143,41 @@ is in each `scores.json` under `per_person`.
   Stanford release has none), NormWear-2 (not cheap on minute heart rate), Homekit2020 (postponed: Anton's PI must
   sign the Synapse validation). Outputs: `standby-v1/` in the data area (`q1-pulse`, `q2-illness`, `q3-glucose`,
   `q3-glucose-kron3seeds`).
+
+## Selfie heart rate on an even frame clock, and ME-flow beside ours on the phone (builder, 2027-01-01)
+
+Roadmap RM18 step 2 asked whether ME-flow beside our ME-rPPG is worth a second model on the phone. It turned out that
+our own model was fed badly. MCD-rPPG's phone gives 24 frames a second, 31 to 48 ms apart. The published package told the
+app to run each frame as it comes with its own time step; open-rppg first puts frames on an even 30 Hz clock, repeating
+or dropping them. ME-flow as an ONNX file (`scripts/me_flow_onnx.py`; the package's pulse to 1e-5 of its spread) fell
+from 9.1 to 13.6 bpm without that clock, so ours was tried with it.
+
+Everything below uses the app's face finder (UltraFace), the 200 test people (1,995 windows) and settings chosen on the
+400 tune people. Mean miss in bpm, lower is better, readout tuned for each row:
+
+| | Frames as they come | Even 30 Hz clock |
+|---|---|---|
+| Ours (ME-rPPG) | 8.4 [7.2, 9.6] | **6.5 [5.6, 7.5]** |
+| ME-flow | 8.2 [7.2, 9.4] | 7.0 [6.1, 8.0] |
+| Both, spectra summed | 7.4 [6.4, 8.5] | 6.0 [5.1, 6.8] |
+
+- The clock takes 1.8 bpm [1.3, 2.4] off ours, paired by window; on the 400 tune people 7.9 fell to 6.0.
+- On the clock we could not tell ours from ME-flow (ME-flow 0.5 worse [0.0, 1.0]).
+- ME-flow beside ours takes off another 0.6 [0.2, 0.9]. The errors correlate at 0.58.
+
+So the clock went into the published model and ME-flow did not. Its file is kept (`benchmark/me-flow-onnx-v1`).
+
+**The published gate, refitted** on the clocked pulses of the 400 (readout 40, 0.5, 1; the floor stays 40 bpm), on the 200:
+all windows 6.7 [5.8, 7.7] bpm, 74 % within 5; at the cut of 0.7 it shows 61 % of windows and misses by 2.7 [2.0, 3.4].
+The version of 30 December: 8.5, 70 %, 58 %, 2.9. Pulses played at 0.7 of their speed are within 5 bpm 82 % of the time,
+84 % with the highest peak, against 87 % without the clock: a stand-in for slow hearts, still to be checked on real ones.
+
+The test people have now been scored many times. Each choice was made on the 400, but the idea of the clock for ours
+came from ME-flow's fall on the 200.
+
+Jobs: 7065176, 7065177, 7065178, 7065179 (as they come); 7065299, 7065300, 7065301 (ME-flow on its clock); 7065370, 7065367,
+7065371 (ours on the clock; 7065366 died in 7 s on gpu9, no reason found, the same code passed on gpu6); 7065389 (gate). Its
+export was refused on one window whose two best neighbouring rates tie to 6e-7, which float32 breaks the other way; the
+check now knows that kind of tie, and the graph matches numpy on all 1,998 windows (6e-7 quality). Results:
+`results/rppg-ensemble-v2-app`, `-v3-clock`, `-v4-bothclock`; `benchmark/rppg-quality-v5-clock`, `rppg-gate-onnx-v7`,
+`rppg-face-package-v4`.

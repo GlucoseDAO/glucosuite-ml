@@ -112,9 +112,22 @@ def numpy_gate(x: np.ndarray, quality: dict) -> tuple[float, float]:
 TIE = 1e-5  # two bins whose powers differ by less than this share are a tie float32 may break either way
 
 
+def could_win(strict: np.ndarray, loose: np.ndarray) -> np.ndarray:
+    """The bins float32 may call the highest: those within TIE of the top score, and those that only miss being a peak,
+    and so the harmonic, by a tie with a neighbour (`loose` scores them with it), when they would then beat every bin but
+    that neighbour, whose harmonic they would have taken."""
+    out = strict >= strict.max() * (1 - TIE)
+    for j in np.flatnonzero(loose > strict):
+        rest = strict.copy()
+        rest[max(j - 1, 0):j + 2] = -np.inf
+        out[j] |= loose[j] >= rest.max() * (1 - TIE)
+    return np.flatnonzero(out)
+
+
 def tied_qualities(x: np.ndarray, quality: dict) -> list[float]:
     """The gate's quality for every way a near-tie of the two halves' peaks could break, from numpy alone: each half's
-    heart rate may be any bin within TIE of that half's highest power. One value when neither half has a tie."""
+    heart rate may be any bin within TIE of that half's highest power, or any that could win when two
+    neighbours tie for being a peak (`could_win`). One value when neither half has a tie."""
     from itertools import product
     readout = quality.get("readout")
     f = features(x, FS, readout)
@@ -122,7 +135,7 @@ def tied_qualities(x: np.ndarray, quality: dict) -> list[float]:
     halves = []
     for s in (slice(0, N // 2), slice(N // 2, None)):
         bpm, q = scored(x[s], FS, readout)
-        halves.append(bpm[q >= q.max() * (1 - TIE)])
+        halves.append(bpm[could_win(q, q if readout is None else scored(x[s], FS, readout, slack=TIE)[1])])
     out = []
     for h1, h2 in product(*halves):
         v = np.array([f["snr"], np.log(np.clip(f["peak_ratio"], 1e-3, 1e3)), abs(h1 - h2), 0.0])

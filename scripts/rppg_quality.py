@@ -65,11 +65,11 @@ def spectrum(x: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
     return bpm[keep], q[keep]
 
 
-def scored(x: np.ndarray, fs: float, readout: dict | None) -> tuple[np.ndarray, np.ndarray]:
+def scored(x: np.ndarray, fs: float, readout: dict | None, slack: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     """(bpm, what the readout takes the highest of): the spectrum itself, or its weighted form under `readout`."""
     if readout is None:
         return spectrum(x, fs)
-    bpm, s = rppg_ensemble.weighted(*rppg_ensemble.spectra((x - x.mean())[None], fs), **readout)
+    bpm, s = rppg_ensemble.weighted(*rppg_ensemble.spectra((x - x.mean())[None], fs), **readout, slack=slack)
     return bpm, s[0]
 
 

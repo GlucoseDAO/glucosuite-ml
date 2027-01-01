@@ -55,3 +55,22 @@ def test_tied_qualities_is_the_numpy_gate_without_a_tie_and_widens_with_one(monk
     x = next(pulses())
     alt = rppg_gate_onnx.tied_qualities(x, QUALITY)
     assert len(alt) > 1 and min(abs(v - numpy_gate(x, QUALITY)[1]) for v in alt) < 1e-12
+
+
+def test_two_neighbours_that_tie_for_a_halfs_peak_are_both_allowed():
+    """Two rates one bin apart, as high as each other to 1e-6: float32 may credit either with the harmonic, which moves
+    that half's rate by a bin (0.54 bpm; seen on MCD-rPPG's 8706_before, window 3)."""
+    import rppg_ensemble
+    bpm = np.arange(0, 361, 0.54)
+    q = np.exp(-((bpm - 58.0) / 4) ** 2)[None] + 0.5 * np.exp(-((bpm - 116.0) / 4) ** 2)[None]
+    k = int(np.argmax(q[0]))
+    q[0, k + 1] = q[0, k] * bpm[k] / bpm[k + 1] * (1 - 1e-6)  # equal once multiplied by the rate
+    q[0, k - 1] = q[0, k] * 0.9
+    b, strict = rppg_ensemble.weighted(bpm, q, 40, 1, 1)
+    _, loose = rppg_ensemble.weighted(bpm, q, 40, 1, 1, slack=1e-5)
+    from rppg_gate_onnx import could_win
+    assert b[could_win(strict[0], strict[0])].tolist() == [bpm[k]]
+    assert b[could_win(strict[0], loose[0])].tolist() == [bpm[k], bpm[k + 1]]
+    q[0, k + 40] = 3.0  # a clear winner elsewhere: the tie no longer matters
+    strict, loose = (rppg_ensemble.weighted(bpm, q, 40, 1, 1, slack=v)[1][0] for v in (0.0, 1e-5))
+    assert b[could_win(strict, loose)].tolist() == [bpm[k + 40]]

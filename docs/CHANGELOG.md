@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The published selfie heart-rate model takes its frames on an even 30 Hz clock (`input.clock` in its manifest) and
+  misses by 6.7 bpm on average instead of 8.5, with the quality gate refitted for it (run log, 2027-01-01). The gate's
+  export check knows one more kind of float32 tie.
+
 - The standby pilot's results are in the run log: next-hour pulse (KronLSTM, GRU and gradient boosting all about
   1.8 bpm under the same-hour control on people never trained on), prompts before an illness (92 events on Stanford's
   Fitbit wearers), and glucose with the watch's pulse and steps on HUPA-UCM (no help; KronLSTM worse).
