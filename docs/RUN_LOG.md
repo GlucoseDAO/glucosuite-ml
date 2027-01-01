@@ -2658,7 +2658,7 @@ own best model and 2.5 g closer than DeepSeek. On the 119 Danish home dishes it 
 could not tell any of them from our best model. Mistral 5 Nano is worse than our best model on carbs on both sets and
 barely better than guessing; it overestimates (Danish bias +13 g carbs, median answer 1.8 times the truth).
 
-## The open-rppg camera-pulse zoo on a phone's face video (runner, 2026-12-29; Anton's 655785018)
+## The open-rppg camera-pulse zoo on a phone's face video (runner, 2026-12-29 to 2027-01-01; Anton's 655785018)
 
 open-rppg 0.1.1 (Kegang Wang, MIT, https://github.com/KegangWangCCNU/open-rppg) carries 15 weight files, eight
 architectures each trained on PURE (`.pure`) or on RLAP (`.rlap`); gluco-astra found and checked them, and the
@@ -2672,7 +2672,7 @@ min, `benchmark/rppg-zoo-mcd-boxes-v1/`; 400 videos, 268 frames with no face), t
 open-rppg's own `Model` on those crops with each frame's wall-clock time (`benchmark/rppg-zoo-mcd-v1/<model>/`).
 The control is ME-rPPG at bec0855, job 6827757 at 762aea8, `benchmark/rppg-mcd-phone-v3-pulse/`: mean error
 9.4 bpm against 11.5 for guessing the mean of everyone else's windows. All runs are compared on the 1,995 windows
-they share with it (`results/rppg-zoo-mcd-v1/table-13-of-15.csv`).
+they share with it (`results/rppg-zoo-mcd-v1/table-15-of-15.csv`).
 
 The jobs ran CPU only on GPUrequeue under account cluster (itmz's 320 cores were full for 16 hours; the first
 submission, 7058470 and 7058471, was cancelled). Restarts are safe since f7b78e2. Four tasks died for memory with
@@ -2693,6 +2693,8 @@ was at most 2.5 GB, below what the kills implied: the killed peaks were not reco
 | PhysFormer.rlap | 11.7 | 18.5 | 0.25 | -7.3 | 50 % | 0.17 |
 | PhysFormer.pure | 13.7 | 21.0 | 0.21 | -9.4 | 46 % | 0.22 |
 | RhythmMamba.rlap | 14.7 | 22.8 | 0.15 | -10.7 | 46 % | 0.19 |
+| PhysMamba.rlap | 15.6 | 22.4 | 0.13 | -10.3 | 38 % | 0.18 |
+| PhysMamba.pure | 16.3 | 22.9 | 0.07 | -6.0 | 33 % | 0.07 |
 | ME-flow.pure | 16.4 | 25.1 | 0.16 | -11.7 | 46 % | 0.22 |
 | PhysNet.pure | 17.7 | 24.8 | 0.11 | -14.6 | 37 % | 0.17 |
 | EfficientPhys.rlap | 17.9 | 25.8 | 0.09 | -14.7 | 41 % | 0.15 |
@@ -2713,8 +2715,10 @@ MCD-rPPG's phone camera is nearer the first. Every model reads low, as ME-rPPG
 does: the slow peak from movement or light wins the window. Nothing here replaces ME-rPPG plus its quality gate for
 the app; ME-flow.rlap could take its place under the same gate, a small gain that would need its own export.
 
-PhysMamba (both weight files) is still to come: PhysMamba.pure has run 9 h 50 min in job 7061373_3 on gpu5 (8
-cores, 12 GB a worker), and PhysMamba.rlap, 7061373_4, waits behind it.
+PhysMamba, both weight files, came last: job 7061373 on gpu5, 8 cores, 12 GB a worker, PhysMamba.pure in 27 h
+(7061373_3) and PhysMamba.rlap in 28 h (7061373_4), each worker peaking at 3.5 GB. Against the control: +6.9
+[5.8, 8.0] and +6.1 [5.2, 7.1] bpm, both worse than guessing. The slowest of the zoo on a CPU by far, and no better
+for it.
 
 ## Food: Muse Glimmer 1.5 and Mistral 5 Nano on every other food photo set with truths (runner, 2026-12-30; Anton's 656288768)
 
