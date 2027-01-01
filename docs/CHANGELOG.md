@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- ME-flow, the best face-video pulse model of the open-rppg package, runs as one ONNX file (`scripts/me_flow_onnx.py`),
+  2.6 MB, with the same inputs and outputs in kind as the ME-rPPG in our app package. On a real face video its pulse is
+  the package's to 1e-5 of the pulse's spread. `score_rppg_zoo_mcd.py --model ME-flow.onnx` scores it.
+
 - Three scorers answer the standby-pilot brief's questions on people never trained on, each against a named
   control with 95 % intervals bootstrapped over people: `standby_pulse_forecast.py` (next-hour pulse against the same
   hour on previous days, with the gaps that prevent a forecast counted), `standby_illness_alert.py` (prompts before an

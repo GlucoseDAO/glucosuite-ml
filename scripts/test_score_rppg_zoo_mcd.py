@@ -179,6 +179,7 @@ def test_our_model_starts_each_video_afresh_and_keeps_the_frames_own_times():
 
     m = object.__new__(z.MeRppg)
     m.session, m.state = Session(), {"s": np.zeros(1, np.float32)}
+    m.crop, m.step = "arg_0.1", "onnx::Mul_37"
     times = np.array([10.0, 10.1, 10.3, 10.6, 11.0])
     frames = [(k, np.zeros((40, 40, 3), np.uint8)) for k in (1, 2, 3, 4, 5)]  # no face in frame 0; frame 5 has no time
     p1, t1 = m.pulse(times, iter(frames))

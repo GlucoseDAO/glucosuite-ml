@@ -58,6 +58,7 @@ WEIGHT_FILE = {"ME-flow.rlap": "ME.rlap", "ME-flow.pure": "ME.pure", "PhysNet.rl
 
 
 FINDER_MESH, FINDER_ULTRA = "MediaPipe face mesh 0.10.18", "UltraFace {}"
+ONNX_FLOW = "ME-flow.onnx"  # ME-flow as me_flow_onnx.py exports it, each frame with its own time step as in the app
 OURS = "ME-rPPG"  # the model in our app's package: not in the zoo, run on the same boxes for a like-for-like pulse
 
 
@@ -116,14 +117,19 @@ _MODEL = None
 
 
 class MeRppg:
-    """ME-rPPG (its ONNX file and first state) on one thread, giving the pulse `score_rppg_mcd.pulse_timed` gives."""
+    """ME-rPPG, or a file with its contract (crop first, then the memory, the time step last; the pulse first, then the
+    next memory), on one thread, giving the pulse `score_rppg_mcd.pulse_timed` gives."""
 
     def __init__(self, folder: Path):
         import onnxruntime as ort
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
         self.session = ort.InferenceSession(str(folder / "model.onnx"), opts)
+        names = [i.name for i in self.session.get_inputs()]
+        self.crop, self.step = names[0], names[-1]
         self.state = {k: np.array(v, dtype=np.float32) for k, v in json.loads((folder / "state.json").read_text()).items()}
+        if names[1:-1] != list(self.state):
+            raise ValueError(f"{folder}: the file's inputs are not the crop, state.json's tensors in order and the time step")
 
     def pulse(self, times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
         """The pulse of (frame index, uint8 crop) pairs, each given the time since the frame before it, and the frames' times."""
@@ -134,7 +140,7 @@ class MeRppg:
             if k >= len(times):
                 break
             x = cv2.resize(img.astype("float32") / 255, (36, 36), interpolation=cv2.INTER_AREA)
-            got = self.session.run(None, {"arg_0.1": x[None, None], "onnx::Mul_37": np.array([steps[k]], np.float32), **state})
+            got = self.session.run(None, {self.crop: x[None, None], self.step: np.array([steps[k]], np.float32), **state})
             out.append(float(np.asarray(got[0]).ravel()[0]))
             kept.append(times[k])
             state = dict(zip(self.state, got[1:]))
@@ -144,7 +150,7 @@ class MeRppg:
 def load_model(name: str, me_rppg: Path | None = None):
     """One model per worker process, its threads cut to one, its first state kept to start each video afresh."""
     global _MODEL
-    if name == OURS:
+    if name in (OURS, ONNX_FLOW):
         _MODEL = MeRppg(me_rppg)
         return
     os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
@@ -288,8 +294,8 @@ def main():
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--workers", type=int, default=1)
     s = sub.add_parser("score", help="score one zoo model on the boxed videos")
-    s.add_argument("--model", required=True, choices=[*MODELS, OURS])
-    s.add_argument("--me-rppg", type=Path, help=f"the ME-rPPG folder (model.onnx, state.json), needed for {OURS}")
+    s.add_argument("--model", required=True, choices=[*MODELS, OURS, ONNX_FLOW])
+    s.add_argument("--me-rppg", type=Path, help=f"the folder with model.onnx and state.json, needed for {OURS} and {ONNX_FLOW}")
     s.add_argument("--save-pulse", action="store_true", help="also write each video's window signals to OUT/pulse/")
     s.add_argument("--boxes", type=Path, required=True)
     s.add_argument("--mcd", type=Path, required=True)
@@ -326,8 +332,8 @@ def main():
         todo = sorted(tuple(Path(v["video"]).stem.replace("_IriunWebcam", "").split("_")) for v in meta["per_video"])
         if args.limit:
             todo = todo[:args.limit]
-        if (args.model == OURS) != (args.me_rppg is not None):
-            raise SystemExit(f"--me-rppg goes with --model {OURS}, and only with it")
+        if (args.model in (OURS, ONNX_FLOW)) != (args.me_rppg is not None):
+            raise SystemExit(f"--me-rppg goes with --model {OURS} or {ONNX_FLOW}, and only with them")
         import importlib.util
         wpath = (args.me_rppg / "model.onnx" if args.me_rppg else
                  Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model))
@@ -356,7 +362,7 @@ def main():
                                  f"(--gb-per-worker) or the job more --mem. Nothing was written; a rerun starts over.")
         if not rows:
             raise SystemExit("no windows scored")
-        extra = {"package": "ME-rPPG at bec0855" if args.me_rppg else "open-rppg 0.1.1", "weights": wpath.name,
+        extra = {"package": "ME-rPPG at bec0855" if args.model == OURS else "open-rppg 0.1.1", "weights": wpath.name,
                  "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
                  "face_finder": meta.get("face_finder", FINDER_MESH),  # boxes made before the choice existed are the mesh's
                  "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),
