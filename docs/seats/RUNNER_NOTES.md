@@ -26,12 +26,9 @@ First seated 2026-12-09, on the cluster login node.
 
 ## Running jobs and their watchers (2027-01-01 11:00)
 
-- Standby pilot (Anton's 657779523, the Canada cryonics-standby brief, LOI due 2027-01-27). Code def3e62, 7f2884b,
-  1b202b5; outputs in the data area, standby-v1/. Questions 2 and 3 scored and posted (657813191).
-  Waiting: 7065168 (glucose, KronLSTM and GRU, 3 seeds) and 7065231 (next-hour pulse KronLSTM and GRU, rerun
-  after an out-of-memory failure; if it fails again, `--accum 8`). Then: write the RUN_LOG section from the
-  subagent's draft (scratchpad runlog_draft.md; if lost, rebuild from each scores.json), changelog, post.
-  Homekit2020 postponed (Anton's PI must sign, 657811505).
+- Standby pilot (Anton's 657779523, the Canada cryonics-standby brief, LOI due 2027-01-27): done. All three
+  questions in the run log (dbf1f06), posted (final under 657779523). Homekit2020 postponed (Anton's PI must sign,
+  657811505); if it comes back, the steps and the data-use draft are at 657811214.
 - No other job of ours runs. open-rppg zoo on MCD-rPPG: all 15 logged (3bb9ef0), PhysMamba posted to research
   (657722282). Anton's question on beating ME-flow and an ensemble is the builder's (answered, 1ba466e).
 - Glimmer and Mistral on every food set: done, logged (2a163ef), posted to food (656536345), replied under
