@@ -1,0 +1,62 @@
+# The datasets of the standby-pilot questions (GlucoWatch Canada Standby Pilot brief, 2027-01-01).
+# One list, read by standby_build.py; RUN_LOG's dataset table is made from it.
+# Paths are relative to the download folder (`--raw` or STANDBY_RAW). Nothing here is committed data: the files stay
+# on the cluster.
+#
+# `devices` maps each device group of a release to its role: "pilot-like" is a Fitbit or Garmin wrist device, the kind the pilot's Wear OS watch stands in for;
+# "evidence only" is an Apple Watch (the app never supports it; glucosuite-ml CLAUDE.md §8).
+
+[sets.stanford-phase2]
+name = "Stanford COVID-19 Wearables, Phase 2 (Alavi et al. 2022)"
+paper = "https://pmc.ncbi.nlm.nih.gov/articles/PMC8799466/"
+download = "https://storage.googleapis.com/gbsc-gcp-project-ipop_public/COVID-19-Phase2/COVID-19-Phase2-Wearables.zip"
+events_url = "https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-021-01593-2/MediaObjects/41591_2021_1593_MOESM3_ESM.xlsx"
+licence = "none named; used as open source (D4)"
+archive = "stanford-covid-phase2/COVID-19-Phase2-Wearables.zip"
+archive_bytes = 5537624129
+events_file = "stanford-covid-phase2/MOESM3_ESM.xlsx"
+events_sheet = "SourceData_COVID19_Positives"
+layout = "phase2"
+# Orig_Fitbit_*.csv hold a Fitbit's heart rate (every 5 to 15 s) and steps per minute; Orig_NonFitbit_*.csv an Apple
+# Health export, its device named on each row: 871 of 1,070 people an Apple Watch (heart rate every few minutes),
+# 92 "HK Connect" (most likely Garmin Connect), the rest Google Fit, iPhones and others.
+devices = { Fitbit = "pilot-like", NonFitbit = "evidence only" }
+dates_note = "the authors shifted every date to hide identity (some fall in 2027); intervals within a person hold"
+
+[sets.stanford-phase1]
+name = "Stanford COVID-19 Wearables, Phase 1 (Mishra et al. 2020)"
+paper = "https://pmc.ncbi.nlm.nih.gov/articles/PMC9020268/"
+download = "https://storage.googleapis.com/gbsc-gcp-project-ipop_public/COVID-19/COVID-19-Wearables.zip"
+events_url = "https://static-content.springer.com/esm/art%3A10.1038%2Fs41551-020-00640-6/MediaObjects/41551_2020_640_MOESM3_ESM.xlsx"
+licence = "none named; used as open source (D4)"
+archive = "stanford-covid-phase1/COVID-19-Wearables.zip"
+archive_bytes = 378380920
+events_file = "stanford-covid-phase1/MOESM3_ESM.xlsx"
+events_sheet = "SuppTable3_Fig2a_COVID-19"
+layout = "phase1"
+# The release names no device per person; the paper's cohort is mostly Fitbit (heart rate every 10 s here).
+devices = { Fitbit = "pilot-like" }
+dates_note = "the authors shifted every date to hide identity; intervals within a person hold"
+
+[sets.hupa-ucm]
+name = "HUPA-UCM Diabetes Dataset (Hidalgo et al. 2024)"
+paper = "https://doi.org/10.1016/j.dib.2024.110559"
+download = "https://data.mendeley.com/datasets/3hbcscwz44/1"
+licence = "CC BY 4.0"
+archive = "hupa-ucm/hupa-ucm-v1.zip"
+archive_bytes = 81460176
+root = "hupa-ucm/extracted/HUPA-UCM Diabetes Dataset"
+layout = "hupa"
+devices = { Fitbit = "pilot-like" }
+# The Preprocessed files interpolate glucose and heart rate linearly onto a 5-minute grid, so their values are not
+# readings. standby_build.py takes glucose from the raw sensor exports and heart rate and steps from the raw Fitbit
+# files; only basal, bolus and carbohydrates come from Preprocessed.
+preprocessed_note = "glucose and heart rate interpolated by the authors; never used as readings"
+
+[sets.homekit2020]
+name = "Homekit2020 (Evidation, flu@home)"
+paper = "https://github.com/behavioral-data/Homekit2020"
+download = "https://www.synapse.org/Synapse:syn22803188/wiki/609492"
+licence = "Synapse conditions for use; no redistribution"
+layout = "none"
+access = "refused: a validated Synapse profile and the homekit2020_access team (https://www.synapse.org/Team:3434178) are needed; skipped"

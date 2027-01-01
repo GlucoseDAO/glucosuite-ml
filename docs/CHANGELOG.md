@@ -4,6 +4,16 @@ Newest first.
 
 ## Unreleased
 
+- The standby-pilot inputs can be built: `scripts/standby_build.py` turns the two Stanford COVID-19 wearable
+  releases (about 2,200 people, Fitbit and Apple Watch, 131 dated illnesses from the papers' own tables) into minute
+  heart rate and steps per person, read straight from the release zips, and HUPA-UCM into a 5-minute grid of raw
+  sensor glucose and raw Fitbit heart rate and steps. HUPA-UCM's own Preprocessed files interpolate glucose and heart
+  rate, so their values are never used as readings. Empty files, files holding an error message instead of data,
+  12-hour Apple clocks and out-of-range pulses are counted in the build's manifest, never silently dropped. The
+  datasets, their licences and their access are listed once, in `scripts/standby_datasets.toml`.
+- `fetch_with_browser.py` accepts a cookie banner before clicking Download: on Mendeley Data the banner took the click,
+  so the fetch timed out. HUPA-UCM now comes down through it with the same md5 as the first copy.
+
 - The face-video quality gate can carry the better pulse readout (`rppg_quality.py --readout`, built into the graph by
   `rppg_gate_onnx.py`), be scored on people it was not fitted on (`--test`), and be stressed with pulses played slower,
   since MCD-rPPG has no slow resting hearts.

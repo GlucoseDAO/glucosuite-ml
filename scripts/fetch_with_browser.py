@@ -6,8 +6,8 @@
 
     uv run --script scripts/fetch_with_browser.py URL OUT_FILE [--md5 HEX] [--timeout-min 120]
 
-Opens URL in headless Chromium; if the page does not start a download itself, clicks its first visible "Download"
-button or link. The file is saved to OUT_FILE (refused when it exists) and its md5 compared with --md5 when given (a
+Opens URL in headless Chromium; if the page does not start a download itself, accepts a cookie banner if one shows
+and clicks its first visible "Download" button or link (Mendeley Data's "Download All" included). The file is saved to OUT_FILE (refused when it exists) and its md5 compared with --md5 when given (a
 mismatch deletes the file and fails). The proxy is taken from `https_proxy`. `PLAYWRIGHT_BROWSERS_PATH` must name
 the folder of Playwright's browsers (on the large-file disk; Playwright's own default is the home folder, so an
 unset variable is refused rather than filling the home quota).
@@ -40,6 +40,21 @@ def sharepoint_download(viewer_url: str) -> str | None:
         return None
     base = u.path[: -len("onedrive.aspx")]
     return f"{u.scheme}://{u.netloc}{base}download.aspx?SourceUrl={quote(path, safe='/')}"
+
+
+COOKIE_BUTTONS = ("Accept all cookies", "Accept All Cookies", "Accept all", "Accept cookies", "I agree")
+
+
+def dismiss_cookie_banner(page) -> str | None:
+    """Click a cookie banner's accept button when one shows: its overlay otherwise takes the click meant for the
+    Download button (Mendeley Data, 2027-01-01). Returns the button's text, or None when there was no banner."""
+    for name in COOKIE_BUTTONS:
+        b = page.get_by_role("button", name=name, exact=True)
+        if b.count() and b.first.is_visible():
+            b.first.click(timeout=5_000)
+            page.wait_for_timeout(1_000)
+            return name
+    return None
 
 
 def md5(path: Path) -> str:
@@ -76,6 +91,7 @@ def main() -> None:
             how = "the page started it"
         except PWTimeout:
             page.wait_for_load_state("networkidle", timeout=120_000)
+            dismiss_cookie_banner(page)
             button = page.get_by_role("button", name="Download").or_(page.get_by_role("link", name="Download")).first
             direct = sharepoint_download(page.url)
             if direct:
