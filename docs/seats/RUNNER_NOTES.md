@@ -27,7 +27,7 @@ First seated 2026-12-09, on the cluster login node.
 ## Running jobs and their watchers (2027-01-01 11:00)
 
 - Standby pilot (Anton's 657779523, the Canada cryonics-standby brief, LOI due 2027-01-27): done. All three
-  questions in the run log (dbf1f06), posted (final under 657779523). Homekit2020 postponed (Anton's PI must sign,
+  questions in the run log (dbf1f06), posted (final under 657779523). NormWear-2 added (fdb5e0d), posted 657929579. Homekit2020 postponed (Anton's PI must sign,
   657811505); if it comes back, the steps and the data-use draft are at 657811214.
 - No other job of ours runs. open-rppg zoo on MCD-rPPG: all 15 logged (3bb9ef0), PhysMamba posted to research
   (657722282). Anton's question on beating ME-flow and an ensemble is the builder's (answered, 1ba466e).
