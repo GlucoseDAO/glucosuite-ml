@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import os
 import sys
@@ -116,12 +117,29 @@ def crops_from_boxes(video: Path, box: np.ndarray):
 _MODEL = None
 
 
+def on_clock(times: np.ndarray, crops, hz: float):
+    """(tick number, crop) pairs on an even clock that starts at the first crop: open-rppg's own rule
+    (`Model.update_face_resized`). A frame fills every tick due by 0.3 of a tick after its time, so a slow camera's
+    frames repeat and a fast one's are dropped."""
+    tick, t0 = 0, None
+    for k, img in crops:
+        if k >= len(times):
+            break
+        t0 = times[k] if t0 is None else t0
+        while (tick - 0.3) / hz <= times[k] - t0:
+            yield tick, img
+            tick += 1
+
+
 class MeRppg:
     """ME-rPPG, or a file with its contract (crop first, then the memory, the time step last; the pulse first, then the
     next memory), on one thread, giving the pulse `score_rppg_mcd.pulse_timed` gives."""
 
-    def __init__(self, folder: Path):
+    clock_hz = 0.0  # 0: each frame as it comes, with its own time step; else the frames on an even clock
+
+    def __init__(self, folder: Path, clock_hz: float = 0.0):
         import onnxruntime as ort
+        self.clock_hz = clock_hz
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
         self.session = ort.InferenceSession(str(folder / "model.onnx"), opts)
@@ -134,6 +152,14 @@ class MeRppg:
     def pulse(self, times: np.ndarray, crops) -> tuple[np.ndarray, np.ndarray]:
         """The pulse of (frame index, uint8 crop) pairs, each given the time since the frame before it, and the frames' times."""
         import cv2
+        if self.clock_hz:
+            crops = iter(crops)
+            first = next(crops, None)
+            if first is None or first[0] >= len(times):
+                return np.array([]), np.array([])
+            crops = on_clock(times, itertools.chain([first], crops), self.clock_hz)
+            length = int((times[-1] - times[first[0]]) * self.clock_hz) + 2
+            times = times[first[0]] + np.arange(length) / self.clock_hz
         steps = np.diff(times, prepend=times[0] - np.median(np.diff(times)))
         state, out, kept = self.state, [], []
         for k, img in crops:
@@ -147,11 +173,11 @@ class MeRppg:
         return np.array(out), np.array(kept)
 
 
-def load_model(name: str, me_rppg: Path | None = None):
+def load_model(name: str, me_rppg: Path | None = None, clock_hz: float = 0.0):
     """One model per worker process, its threads cut to one, its first state kept to start each video afresh."""
     global _MODEL
     if name in (OURS, ONNX_FLOW):
-        _MODEL = MeRppg(me_rppg)
+        _MODEL = MeRppg(me_rppg, clock_hz)
         return
     os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
     import rppg
@@ -296,6 +322,8 @@ def main():
     s = sub.add_parser("score", help="score one zoo model on the boxed videos")
     s.add_argument("--model", required=True, choices=[*MODELS, OURS, ONNX_FLOW])
     s.add_argument("--me-rppg", type=Path, help=f"the folder with model.onnx and state.json, needed for {OURS} and {ONNX_FLOW}")
+    s.add_argument("--clock-hz", type=float, default=0.0, help="put an ONNX model's frames on an even clock of this rate, "
+                   "as open-rppg does at 30 for its own models (default: each frame with its own time step)")
     s.add_argument("--save-pulse", action="store_true", help="also write each video's window signals to OUT/pulse/")
     s.add_argument("--boxes", type=Path, required=True)
     s.add_argument("--mcd", type=Path, required=True)
@@ -334,6 +362,8 @@ def main():
             todo = todo[:args.limit]
         if (args.model in (OURS, ONNX_FLOW)) != (args.me_rppg is not None):
             raise SystemExit(f"--me-rppg goes with --model {OURS} or {ONNX_FLOW}, and only with them")
+        if args.clock_hz and not args.me_rppg:
+            raise SystemExit("--clock-hz is for the ONNX models: the package's own models always run on its 30 Hz clock")
         import importlib.util
         wpath = (args.me_rppg / "model.onnx" if args.me_rppg else
                  Path(importlib.util.find_spec("rppg").origin).parent / "weights" / weight_name(args.model))
@@ -345,7 +375,7 @@ def main():
             print(f"{args.model}: {workers} workers, not {args.workers}: the job's {limit:.0f} GB holds {workers} of "
                   f"{args.gb_per_worker} GB", flush=True)
         rows, peak, done = [], 0.0, 0
-        with pool(workers, load_model, (args.model, args.me_rppg)) as p:
+        with pool(workers, load_model, (args.model, args.me_rppg, args.clock_hz)) as p:
             futs = [p.submit(score_video, args.mcd, args.boxes, pid, st, pulse_dir) for pid, st in todo]
             try:
                 for k, f in enumerate(futs):
@@ -366,7 +396,7 @@ def main():
                  "weights_sha256": hashlib.sha256(wpath.read_bytes()).hexdigest(),
                  "face_finder": meta.get("face_finder", FINDER_MESH),  # boxes made before the choice existed are the mesh's
                  "dataset": "MCD-rPPG, phone camera (IriunWebcam, right side), fingertip PPG truth", "videos": len(todo),
-                 "workers": workers, "worker_peak_rss_gb": round(peak, 2),
+                 "clock_hz": args.clock_hz or (None if args.me_rppg else 30.0), "workers": workers, "worker_peak_rss_gb": round(peak, 2),
                  "frames_without_face": int(sum({(r["person"], r["step"]): r["frames_without_face"] for r in rows}.values()))}
         sc = scores_of(rows, args.model, extra)
         args.out.mkdir(parents=True, exist_ok=True)

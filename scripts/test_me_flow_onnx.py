@@ -56,3 +56,23 @@ def test_the_scorer_and_the_apps_manifest_take_the_file(exported):
     state = [n for n, _ in inputs[1:-1]]
     made = manifest([("arg_0.1", inputs[0][1]), *inputs[1:]], outputs, state, None)
     assert made["input"]["state"]["outputs"] == [f"next_{k}" for k in range(len(state))]
+
+
+def test_on_the_even_clock_an_uneven_video_gives_the_packages_own_pulse(exported):
+    """24 frames a second with steps of 31 to 48 ms, as MCD-rPPG's phone: the file on the 30 Hz clock against the
+    package fed the same frames and times (the package in half precision, so not to the last digit)."""
+    import score_rppg_zoo_mcd as z
+    d, _, _ = exported
+    rng = np.random.default_rng(1)
+    times = 100 + np.cumsum(rng.choice([0.031, 0.047, 0.048], 240))
+    beat = 3 * np.sin(2 * np.pi * 1.2 * times)
+    face = rng.integers(60, 180, (36, 36, 3))
+    frames = [(k, np.clip(face + beat[k], 0, 255).astype(np.uint8)) for k in range(5, 240)]  # no face in the first five
+    z.load_model("ME-flow.rlap")
+    want, want_t = z.zoo_pulse(times, iter(frames))
+    got, got_t = z.MeRppg(d, 30.0).pulse(times, iter(frames))
+    assert len(got) == len(want) and np.allclose(got_t, want_t) and np.corrcoef(got, want)[0, 1] > 0.999
+    free, _ = z.MeRppg(d).pulse(times, iter(frames))
+    assert len(free) == len(frames) < len(got)
+    empty = z.MeRppg(d, 30.0).pulse(times, iter([]))
+    assert len(empty[0]) == len(empty[1]) == 0
